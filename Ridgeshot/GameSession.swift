@@ -331,6 +331,22 @@ final class GameSession: ObservableObject {
             matchOrigin = .local
             route = .game(match)
 
+        case "scope-aim-bottle":
+            // Same auto-scope behaviour as scope-aim but the match
+            // runs in bottleBlast mode so we can verify the bottle-
+            // mode zoom boost reads the small bottles as visible.
+            var match = Match(
+                format: .classic,
+                player1: hero,
+                player2: villain,
+                targetMode: .bottleBlast,
+                rangeSeed: 12345
+            )
+            match = seedPracticeShots(into: match, p1Total: 22, p2Total: 18)
+            matchOrigin = .local
+            screenshotAutoScope = true
+            route = .game(match)
+
         case "scope-aim":
             // Mid-match Olympic shot, but engine auto-driven into the
             // scope-picture state so the App Store screenshot actually

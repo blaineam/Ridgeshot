@@ -31,6 +31,17 @@ struct GameView: View {
     /// back via Messages" CTA. Cleared when the user navigates away.
     @State private var pendingIMessageReturn: Bool = false
 
+    /// True the instant the final shot of a match has been recorded,
+    /// before the route swaps to `.results`. Drives a fast black-fade
+    /// overlay on top of the game so the SwiftUI/SceneKit teardown +
+    /// ResultsView compose work is HIDDEN behind a clean transition
+    /// instead of reading as a frozen scope picture. The user reported
+    /// the game "kind of locks up or freezes near the game over results
+    /// being presented" — that perceived freeze was the static last
+    /// frame of the lane while we waited for the popup/teardown/route
+    /// to chain through.
+    @State private var routingToResults: Bool = false
+
     init(initialMatch: Match) {
         self.initialMatch = initialMatch
         _match = State(initialValue: initialMatch)
@@ -98,6 +109,19 @@ struct GameView: View {
                         // transition = instant appear/disappear.
                         .transition(.identity)
                 }
+            }
+
+            // Match-complete fade. Painted on top of EVERYTHING the
+            // moment we know this was the last shot — covers the lane,
+            // the HUD, the popup, the reticle. Animates in over ~250 ms
+            // so the user sees IMMEDIATE feedback that the match ended
+            // (no frozen-game perception) and the actual SwiftUI route
+            // swap to ResultsView happens behind the curtain.
+            if routingToResults {
+                Color.black
+                    .ignoresSafeArea()
+                    .transition(.opacity)
+                    .allowsHitTesting(false)
             }
 
             if showEndSummary {
@@ -457,8 +481,25 @@ struct GameView: View {
         let isEndBoundary = endChanged && !match.isComplete
         let nowComplete = match.isComplete
 
+        // The instant we know this shot ended the match, raise the
+        // black-fade curtain so the game LOOKS like it's transitioning
+        // immediately instead of sitting on a frozen last frame. The
+        // actual route swap still happens on a shorter timer below;
+        // the difference is the user gets responsive visual feedback
+        // the moment the last bullet lands.
+        if nowComplete {
+            withAnimation(.easeIn(duration: 0.25)) {
+                routingToResults = true
+            }
+        }
+
         let landedShotID = shot.id
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+        // Shorten the post-shot delay for the COMPLETED-match path
+        // from 0.6 s to 0.25 s — by the time the curtain has faded
+        // in we're ready to swap routes. For non-final shots keep the
+        // 0.6 s so the popup gets its full read.
+        let postShotDelay: TimeInterval = nowComplete ? 0.25 : 0.6
+        DispatchQueue.main.asyncAfter(deadline: .now() + postShotDelay) {
             if nowComplete {
                 // PRE-CLEAR the heavy GameView state BEFORE the route
                 // change so SwiftUI's diff between GameView and ResultsView
@@ -489,8 +530,13 @@ struct GameView: View {
                         session.finishMatch(finalMatch)
                     }
                 } else if isIMessageMatch {
-                    // Save final payload + bounce to Messages.
-                    IMessageMatchBridge.savePendingTurn(match)
+                    // Save final payload + bounce to Messages. The
+                    // JSON encode happens off-main so it doesn't
+                    // contend with the route-swap compose.
+                    let finalMatch = match
+                    Task.detached(priority: .utility) {
+                        IMessageMatchBridge.savePendingTurn(finalMatch)
+                    }
                     pendingIMessageReturn = true
                 } else {
                     DispatchQueue.main.async {
@@ -519,8 +565,14 @@ struct GameView: View {
                 // ONE arrow = ONE iMessage turn. Save the payload and
                 // surface the "Send your turn" CTA. The actual bubble
                 // send happens in the extension when the user re-opens
-                // the conversation.
-                IMessageMatchBridge.savePendingTurn(match)
+                // the conversation. The save runs through a
+                // synchronous JSONEncoder — push it off-main so it
+                // doesn't compete with the route-swap compose on the
+                // main thread.
+                let pendingMatch = match
+                Task.detached(priority: .utility) {
+                    IMessageMatchBridge.savePendingTurn(pendingMatch)
+                }
                 displayLink?.invalidate()
                 displayLink = nil
                 shotEngine = nil

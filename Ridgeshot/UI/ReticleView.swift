@@ -101,7 +101,7 @@ struct ReticleView: View {
     /// compensation (BulletPhysics handles all drop/wind from aim alone).
     private func reticleOffset(for size: CGSize) -> CGSize {
         let dist = max(1, engine.station.distanceMeters)
-        let mPerPoint = AimCalibration.metersPerPoint(forDistanceMeters: dist, screenWidth: Double(size.width))
+        let mPerPoint = AimCalibration.metersPerPoint(forDistanceMeters: dist, screenWidth: Double(size.width), target: engine.station.target)
         let totalX = engine.aimAdjust.x + engine.sightOffset.x
         let totalY = engine.aimAdjust.y + engine.sightOffset.y
         return CGSize(width: totalX / mPerPoint, height: -totalY / mPerPoint)
@@ -124,20 +124,51 @@ enum AimCalibration {
     /// 8–50× lifts the floor (a 1.22 m boss now reads ~44 pt at 100 yd
     /// and ~34 pt at 800 yd) and matches ELR muscle memory — real
     /// shooters dial 40–50× on long-range scopes for the bombers.
-    static func holdingFOVDegrees(forDistanceMeters d: Double) -> Double {
+    ///
+    /// Bottle mode bumps the magnification by an extra factor (default
+    /// 2.4×) on top of the base curve. The bottles are TINY in real
+    /// terms (a beer bottle is 7 cm, a wine bottle 14 cm — 8–17× smaller
+    /// than the 1.22 m Olympic boss) so at the base zoom the small
+    /// bottles read as 2–3 pt and the player can't even see them. The
+    /// bottle multiplier lifts a 7 cm bottle at 100 yd from ~2.5 pt to
+    /// ~6 pt and a 14 cm at 100 yd to ~12 pt, which is the smallest
+    /// readable target the mode can support without redesigning the
+    /// distance distribution. Resolution above this falls back to the
+    /// base curve via `target == nil` (used by call sites that don't
+    /// know the target yet — e.g. the iPad iframe peek).
+    static func holdingFOVDegrees(forDistanceMeters d: Double, target: TargetKind? = nil) -> Double {
         let yards = d / 0.9144
         let t = max(0, min(1, (yards - 100) / 700))
-        let zoom = 8.0 + t * 42.0   // 8× → 50×
+        let baseZoom = 8.0 + t * 42.0   // 8× → 50×
+        let modeMultiplier = bottleZoomMultiplier(for: target)
+        let zoom = baseZoom * modeMultiplier
         return 60.0 / zoom
     }
 
     /// Meters of target-plane motion per screen point of aim drag, at
     /// the given station distance. Caller-visible math: how far the
     /// bullet impact moves when the player drags by 1 pt on screen.
-    static func metersPerPoint(forDistanceMeters d: Double, screenWidth: Double) -> Double {
-        let halfFOV = holdingFOVDegrees(forDistanceMeters: d) * .pi / 180 / 2
+    /// Passes `target` through so the drag scale stays consistent with
+    /// the scope FOV — at higher bottle-mode zoom, one pt on screen
+    /// corresponds to LESS movement on the target plane, so the player
+    /// can make finer corrections (which is the whole point of zoom).
+    static func metersPerPoint(forDistanceMeters d: Double, screenWidth: Double, target: TargetKind? = nil) -> Double {
+        let halfFOV = holdingFOVDegrees(forDistanceMeters: d, target: target) * .pi / 180 / 2
         let constant = 2 * tan(halfFOV)
         return d / screenWidth * constant
+    }
+
+    /// Bottle mode gets an additional 2.4× crunch on top of the base
+    /// zoom curve so the 7-14 cm bottles are actually visible. All
+    /// other target kinds pass through at 1.0×.
+    private static func bottleZoomMultiplier(for target: TargetKind?) -> Double {
+        guard let target else { return 1.0 }
+        switch target {
+        case .bottleSmall, .bottleMedium, .bottleLarge:
+            return 2.4
+        default:
+            return 1.0
+        }
     }
 }
 

@@ -220,7 +220,7 @@ struct MarksmanSceneView: UIViewRepresentable {
             // Distance-dependent scope FOV: 6× at 100 yd → 20× at 800 yd.
             // Pulled from AimCalibration so the reticle, drag math, and
             // camera zoom all agree on the magnification for this station.
-            let scopeFOV = CGFloat(AimCalibration.holdingFOVDegrees(forDistanceMeters: station.distanceMeters))
+            let scopeFOV = CGFloat(AimCalibration.holdingFOVDegrees(forDistanceMeters: station.distanceMeters, target: station.target))
             let aimProgress: CGFloat
             let targetFOV: CGFloat
             switch stage {

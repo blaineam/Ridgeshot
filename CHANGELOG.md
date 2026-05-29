@@ -5,6 +5,36 @@ All notable changes to Ridgeshot will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.5] — 2026-05-29
+
+### Changed
+
+- **Game → Results no longer reads as a freeze.** The moment the final
+  shot lands the match-end transition raises a fast 250 ms black-fade
+  overlay on top of the lane so the user gets immediate visual feedback
+  that the round is over. The actual SwiftUI route swap (which has to
+  tear down the SceneKit scene + compose ResultsView) happens behind
+  the curtain, so the previously-perceived freeze on the static last
+  frame is gone. Final-shot post-delay also cut 0.6 s → 0.25 s.
+- **Bottle mode auto-zoom 2.4× tighter.** A beer bottle is 7 cm and the
+  Olympic boss is 1.22 m — at the base 8–50× curve the small bottles
+  read as 2–3 pt on screen and were effectively invisible. Bottle mode
+  now applies a 2.4× multiplier on top of the base zoom curve, so a
+  7 cm bottle at 100 yd lifts from ~2.5 pt to ~6 pt and a 14 cm at
+  100 yd from ~5 pt to ~12 pt. Reticle, drag scale, and scope FOV all
+  read the new zoom through `AimCalibration.holdingFOVDegrees(...,
+  target:)` so the math agrees end-to-end. Olympic / steel / animals
+  modes pass through at the base 1.0× zoom unchanged.
+
+### Fixed
+
+- **iMessage match payload JSON encode no longer runs on main.** The
+  `IMessageMatchBridge.savePendingTurn(_:)` call (which fires after
+  every iMessage turn and on match completion) was a synchronous
+  JSONEncoder.encode + UserDefaults.set on the main thread, competing
+  with the route-swap compose. Now dispatched to a utility-priority
+  detached Task.
+
 ## [1.0.4] — 2026-05-29
 
 ### Added
