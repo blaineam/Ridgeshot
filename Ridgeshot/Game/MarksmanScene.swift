@@ -76,7 +76,7 @@ final class MarksmanScene: SCNScene {
         rootNode.addChildNode(rangeMarkersGroup)
         buildRangeMarkers()
         buildFirstPersonRig()
-        buildFlyingArrow()
+        buildFlyingBullet()
         buildTarget()
         buildWindFlag()
     }
@@ -677,38 +677,39 @@ final class MarksmanScene: SCNScene {
         cameraNode.addChildNode(rig.root)
     }
 
-    private func buildFlyingArrow() {
-        // Anchor the arrow at the TIP (local z=0). The shaft + vanes extend BACKWARD
-        // (+z) from the anchor. When flyingBullet.position = impactPoint, the tip
-        // lands at the target plane and the shaft/fletching stick out toward the
-        // shooter — like a real stuck arrow, not a shaft poking out the back of the boss.
-        let shaft = SCNCylinder(radius: 0.006, height: 0.72)
-        shaft.materials = [MaterialMaker.lambert(color: UIColor(white: 0.92, alpha: 1))]
-        let shaftNode = SCNNode(geometry: shaft)
-        shaftNode.eulerAngles.x = Float.pi / 2
-        shaftNode.position = SCNVector3(0, 0, 0.36)   // shaft centered behind tip
-        flyingBullet.addChildNode(shaftNode)
+    private func buildFlyingBullet() {
+        // Anchor at the bullet TIP (local z=0). The bullet body + tracer
+        // streak extend BACKWARD (+z) so when flyingBullet.position lands
+        // at the target plane the impact point is the tip — same model
+        // the trajectory math assumes.
+        //
+        // Real rifle rounds are virtually invisible in flight; the eye
+        // needs a streak to track during the follow-cam. We render a
+        // tiny brass-coloured bullet at the tip plus a short additive
+        // tracer cylinder trailing it — reads as a high-velocity round
+        // without looking like an actual visible projectile.
 
-        // Broadhead — tip is at local z=0 (the anchor). The cone extends from z=0 to
-        // z=-0.05 (in front of the anchor). When stuck in target it pokes ~5cm in.
-        let head = SCNCone(topRadius: 0.0, bottomRadius: 0.014, height: 0.05)
-        head.materials = [MaterialMaker.lambert(color: UIColor(white: 0.5, alpha: 1))]
-        let headNode = SCNNode(geometry: head)
-        headNode.position = SCNVector3(0, 0, -0.025)
-        headNode.eulerAngles.x = -Float.pi / 2
-        flyingBullet.addChildNode(headNode)
+        // Bullet body — small brass capsule at the tip.
+        let bullet = SCNCapsule(capRadius: 0.005, height: 0.028)
+        bullet.materials = [MaterialMaker.constant(color: UIColor(red: 0.92, green: 0.78, blue: 0.42, alpha: 1))]
+        let bulletNode = SCNNode(geometry: bullet)
+        bulletNode.eulerAngles.x = Float.pi / 2
+        bulletNode.position = SCNVector3(0, 0, 0.014)
+        flyingBullet.addChildNode(bulletNode)
 
-        // Fletching — at the back end of the shaft.
-        for i in 0..<3 {
-            let vane = SCNPlane(width: 0.018, height: 0.06)
-            let mat = MaterialMaker.lambert(color: i == 0 ? palette.accent : .white)
-            mat.isDoubleSided = true
-            vane.materials = [mat]
-            let vaneNode = SCNNode(geometry: vane)
-            vaneNode.position = SCNVector3(0, 0, 0.68)
-            vaneNode.eulerAngles.z = Float(i) * (2 * Float.pi / 3)
-            flyingBullet.addChildNode(vaneNode)
-        }
+        // Tracer streak — thin additive cylinder behind the bullet. The
+        // accent colour gives it a hot tracer look without resorting to
+        // a particle system per shot.
+        let tracer = SCNCylinder(radius: 0.0025, height: 0.40)
+        let tracerMat = SCNMaterial()
+        tracerMat.lightingModel = .constant
+        tracerMat.diffuse.contents = UIColor(red: 1.0, green: 0.65, blue: 0.20, alpha: 0.85)
+        tracerMat.blendMode = .add
+        tracer.materials = [tracerMat]
+        let tracerNode = SCNNode(geometry: tracer)
+        tracerNode.eulerAngles.x = Float.pi / 2
+        tracerNode.position = SCNVector3(0, 0, 0.22)
+        flyingBullet.addChildNode(tracerNode)
 
         flyingBullet.isHidden = true
         rootNode.addChildNode(flyingBullet)

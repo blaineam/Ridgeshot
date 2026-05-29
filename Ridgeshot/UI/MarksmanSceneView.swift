@@ -206,21 +206,19 @@ struct MarksmanSceneView: UIViewRepresentable {
             _ = aimAdjust
             let dist = max(1.0, station.distanceMeters); _ = dist
 
-            // Zoom: FOV crunches from 60° down to 10° at full draw (6× magnification).
-            // Matches AimCalibration.holdingFOVDegrees so the pin overlay and
-            // arrow-landing pixel line up. Tighter zoom is needed at 290 fps
-            // because the angular drop between pins is genuinely small (~0.33°
-            // per 10yd), so the only way to keep pins visually distinguishable
-            // on a phone is to magnify the whole sight picture.
+            // Distance-dependent scope FOV: 6× at 100 yd → 20× at 800 yd.
+            // Pulled from AimCalibration so the reticle, drag math, and
+            // camera zoom all agree on the magnification for this station.
+            let scopeFOV = CGFloat(AimCalibration.holdingFOVDegrees(forDistanceMeters: station.distanceMeters))
             let aimProgress: CGFloat
             let targetFOV: CGFloat
             switch stage {
             case .idle, .fired:
                 aimProgress = 0; targetFOV = 60
             case .raising(let p):
-                aimProgress = CGFloat(p); targetFOV = 60 - CGFloat(p) * 56
+                aimProgress = CGFloat(p); targetFOV = 60 - CGFloat(p) * (60 - scopeFOV)
             case .holding, .overheld:
-                aimProgress = 1; targetFOV = 4
+                aimProgress = 1; targetFOV = scopeFOV
             }
             // Only push into SCN when the value actually moved. The drawing
             // case still updates every tick (progress is continuously

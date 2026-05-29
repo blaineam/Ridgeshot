@@ -70,7 +70,7 @@ struct RifleControlOverlay: View {
             guard let anchor = fullDrawAnchor else { return }
             let dx = value.translation.width - anchor.width
             let dy = value.translation.height - anchor.height
-            let mPerPoint = engine.station.distanceMeters / Double(size.width) * AimCalibration.metersPerPointConstant
+            let mPerPoint = AimCalibration.metersPerPoint(forDistanceMeters: engine.station.distanceMeters, screenWidth: Double(size.width))
             engine.aimAdjustTarget = SIMD2<Double>(
                 x: Double(dx) * mPerPoint,
                 y: Double(-dy) * mPerPoint

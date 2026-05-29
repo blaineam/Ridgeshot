@@ -108,7 +108,7 @@ struct ReticleView: View {
     /// compensation (BulletPhysics handles all drop/wind from aim alone).
     private func reticleOffset(for size: CGSize) -> CGSize {
         let dist = max(1, engine.station.distanceMeters)
-        let mPerPoint = dist / Double(size.width) * AimCalibration.metersPerPointConstant
+        let mPerPoint = AimCalibration.metersPerPoint(forDistanceMeters: dist, screenWidth: Double(size.width))
         let totalX = engine.aimAdjust.x + engine.sightOffset.x
         let totalY = engine.aimAdjust.y + engine.sightOffset.y
         return CGSize(width: totalX / mPerPoint, height: -totalY / mPerPoint)
@@ -116,22 +116,33 @@ struct ReticleView: View {
 }
 
 /// Single source of truth for the screen-points ↔ target-plane-meters
-/// conversion. The camera doesn't tilt with aim adjust (see MarksmanScene),
-/// so the constant collapses to `2·tan(FOV/2)`. With a 10° full-draw FOV
-/// that's ~0.175. Any change to the full-draw FOV in MarksmanSceneView must
-/// be mirrored here, otherwise the reticle and the bullet impact desync.
+/// conversion. FOV is distance-dependent so closer targets get a wider
+/// scope picture (6×) and ELR shots crunch tighter (20×) — the target
+/// always reads as a target. The camera doesn't tilt with aim adjust
+/// (see MarksmanScene), so the per-distance mPerPoint collapses to
+/// `dist / screenWidth · 2·tan(FOV/2)`.
 enum AimCalibration {
-    /// 4° scope-picture FOV — roughly 15× magnification, real long-range
-    /// scope territory. At 10° an Olympic boss at 200 yd was ~17 pt
-    /// across (a dot), at 5° it was ~34 pt (visible but lost in
-    /// low-contrast terrain). 4° puts the boss at ~42 pt so the black
-    /// aiming bull actually reads as a target you can shoot at, while
-    /// still leaving the long-range hashes (700–800 yd) meaningful.
-    /// Must match MarksmanSceneView's `targetFOV` for `.holding`.
-    static let holdingFOVDegrees: Double = 4
-    static var metersPerPointConstant: Double {
-        let halfFOV = holdingFOVDegrees * .pi / 180 / 2
-        return 2 * tan(halfFOV)
+    /// Distance-dependent scope magnification. 6× at 100 yd grows
+    /// linearly to 20× at 800 yd. 60° FOV / zoom = scope FOV, so
+    /// 6× → 10°, 20× → 3°.
+    ///
+    /// Real long-range marksman scopes ride 6–25× — this matches the
+    /// muscle memory while keeping the target visible no matter how
+    /// far the station is.
+    static func holdingFOVDegrees(forDistanceMeters d: Double) -> Double {
+        let yards = d / 0.9144
+        let t = max(0, min(1, (yards - 100) / 700))
+        let zoom = 6.0 + t * 14.0   // 6× → 20×
+        return 60.0 / zoom
+    }
+
+    /// Meters of target-plane motion per screen point of aim drag, at
+    /// the given station distance. Caller-visible math: how far the
+    /// bullet impact moves when the player drags by 1 pt on screen.
+    static func metersPerPoint(forDistanceMeters d: Double, screenWidth: Double) -> Double {
+        let halfFOV = holdingFOVDegrees(forDistanceMeters: d) * .pi / 180 / 2
+        let constant = 2 * tan(halfFOV)
+        return d / screenWidth * constant
     }
 }
 
