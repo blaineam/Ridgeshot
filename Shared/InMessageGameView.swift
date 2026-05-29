@@ -124,6 +124,7 @@ private struct Content: View {
                     onShotLanded: handleShotLanded,
                     replayShot: replayShot,
                     opponentTrailColorRaw: match.player(at: match.currentShooter.opponent).trailColorRaw,
+                    onReplayReleaseSFX: { audio.playRelease() },
                     onReplayDone: { replayShot = nil }
                 )
                 .ignoresSafeArea()
@@ -207,17 +208,13 @@ private struct Content: View {
         displayLink = InMessageDisplayLink { engine.tick() }
         resetNonce += 1
 
-        // Queue the opponent's previous shot at this station for
-        // cinematic replay before the recipient takes their turn.
-        // Screenshot capture mode skips this so the App Store frames
-        // stay deterministic. The InMessage flow is one-shot per
-        // bubble open, so a simple presence check is enough — there
-        // are no re-mounts to dedupe against.
+        // Queue the opponent's most-recent shot for cinematic replay
+        // before the recipient takes their turn. The replayed shot
+        // may be at a different station than the current one —
+        // Coordinator handles the temporary station swap.
         let oppSlot = match.currentShooter.opponent
         if IMessageScreenshotStub.current != .expandedGameplay,
-           let candidate = match.shotsByPlayer[oppSlot]?.last,
-           candidate.endIndex == match.endIndex,
-           candidate.shotIndex == match.shotIndex {
+           let candidate = match.shotsByPlayer[oppSlot]?.last {
             replayShot = candidate
         } else {
             replayShot = nil
@@ -432,13 +429,16 @@ private struct InMessageReplayBanner: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 0)
+            RoundedRectangle(cornerRadius: DeviceScreenCorner.radius,
+                             style: .continuous)
                 .stroke(opponentTint.opacity(pulse ? 0.85 : 0.45), lineWidth: 5)
                 .ignoresSafeArea()
                 .animation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true),
                            value: pulse)
 
-            VStack {
+            VStack(spacing: 0) {
+                Spacer().frame(height: 95)
+                let ribbonText = opponentTint.bestReadableForeground
                 HStack(spacing: 10) {
                     Image(systemName: "play.rectangle.fill")
                         .font(.system(size: 18, weight: .bold))
@@ -448,7 +448,7 @@ private struct InMessageReplayBanner: View {
                             .tracking(1.5)
                         Text("Score: \(scoreLabel)")
                             .font(.system(size: 13, weight: .bold, design: .rounded))
-                            .foregroundStyle(.white.opacity(0.9))
+                            .foregroundStyle(ribbonText.opacity(0.9))
                     }
                     Spacer()
                 }
@@ -460,8 +460,9 @@ private struct InMessageReplayBanner: View {
                         startPoint: .leading, endPoint: .trailing
                     )
                 )
-                .foregroundStyle(.white)
-                .padding(.top, 36)
+                .foregroundStyle(ribbonText)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .padding(.horizontal, 10)
 
                 Spacer()
 
@@ -478,7 +479,7 @@ private struct InMessageReplayBanner: View {
                 .background(Color.black.opacity(0.7))
                 .clipShape(Capsule())
                 .overlay(Capsule().stroke(opponentTint.opacity(0.8), lineWidth: 1.2))
-                .padding(.bottom, 90)
+                .padding(.bottom, 130)
             }
         }
         .onAppear { pulse = true }

@@ -471,8 +471,31 @@ private struct TargetModePicker: View {
                             )
                         }
                     }
+                    .padding(.horizontal, 4)
                 }
             }
+            // **Explicit height + mask.** The horizontal ScrollView
+            // collapsed to 0 height when `.mask` was applied without
+            // a frame (the mask geometry and the scroll-content
+            // geometry deadlocked the layout pass on iOS 26). Pin
+            // the frame first, THEN apply the mask — the mask fades
+            // the content itself to transparent so whatever the
+            // menu's dusk-sky atmospheric background happens to be
+            // at this Y shows through cleanly, no hardcoded edge
+            // colour required.
+            .frame(height: 52)
+            .mask(
+                LinearGradient(
+                    gradient: Gradient(stops: [
+                        .init(color: .clear, location: 0.0),
+                        .init(color: .black, location: 0.05),
+                        .init(color: .black, location: 0.95),
+                        .init(color: .clear, location: 1.0)
+                    ]),
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+            )
         }
     }
 

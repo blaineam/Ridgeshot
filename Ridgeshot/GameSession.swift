@@ -57,6 +57,15 @@ final class GameSession: ObservableObject {
     /// short delay so the DisplayLink can stabilise before the engine
     /// transitions raising → holding (~0.3 s).
     var screenshotAutoScope: Bool = false
+    /// True iff the app was launched with `-ridgeshotScreenshotRoute`
+    /// (i.e. the App Store capture script is running). Used to
+    /// suppress the opponent-shot replay in gameplay routes —
+    /// `game-olympic` / `game-animals` seed practice shots into
+    /// `shotsByPlayer` so the HUD reads as a real mid-match, and
+    /// without this gate `setupNextShot` would queue those seeded
+    /// shots for cinematic replay and the capture would land on
+    /// the WATCHING banner instead of the scope picture.
+    var isScreenshotMode: Bool = false
 
     /// The Game Center match handle for the currently-active online match.
     /// Held strongly through the entire `.game` route so GameView can call
@@ -328,6 +337,12 @@ final class GameSession: ObservableObject {
     /// caller can set it once via `-ridgeshotScreenshotRoute <name>` launch
     /// argument and we pick it up at bootstrap time.
     private func applyScreenshotRoute(_ name: String) {
+        // Mark the session as screenshot-driven for ANY route — the
+        // GameView's replay queue checks this and skips queuing the
+        // opponent-shot cinematic so the capture lands on the
+        // intended UI state (scope picture / mid-match HUD / etc.)
+        // instead of the WATCHING banner.
+        isScreenshotMode = true
         // Deterministic players so the framing reads the same across runs.
         // Trail colors are hard-coded here (rather than derived through
         // SharedDefaults) so the App Store screenshots show the same
@@ -354,7 +369,9 @@ final class GameSession: ObservableObject {
 
         case "game-olympic":
             // Mid-match Olympic shot. A few shots recorded so the
-            // HUD shows a real-looking running score.
+            // HUD shows a real-looking running score. `screenshotAutoScope`
+            // drives the engine into .holding so the capture shows
+            // the zoomed scope picture, not the idle lane view.
             var match = Match(
                 format: .classic,
                 player1: hero,
@@ -364,6 +381,7 @@ final class GameSession: ObservableObject {
             )
             match = seedPracticeShots(into: match, p1Total: 25, p2Total: 22)
             matchOrigin = .local
+            screenshotAutoScope = true
             route = .game(match)
 
         case "game-animals":
@@ -382,6 +400,7 @@ final class GameSession: ObservableObject {
             )
             match = seedPracticeShots(into: match, p1Total: 18, p2Total: 15)
             matchOrigin = .local
+            screenshotAutoScope = true
             route = .game(match)
 
         case "scope-aim-bottle":

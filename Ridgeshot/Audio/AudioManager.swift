@@ -56,6 +56,9 @@ final class AudioManager: ObservableObject {
     /// Thwack buffers keyed by score (1...11). intensity = score / 11
     /// inside SFXGenerator.thwack — there are only 11 buckets to cache.
     private var cachedThwack: [Int: AVAudioPCMBuffer] = [:]
+    /// Foam-thud buffers for animal impacts. Same 1...11 score
+    /// bucketing as thwack; intensity scales body resonance.
+    private var cachedFoamThud: [Int: AVAudioPCMBuffer] = [:]
 
     @Published var musicEnabled: Bool = true {
         didSet {
@@ -101,9 +104,11 @@ final class AudioManager: ObservableObject {
             // 11 thwack buckets — score 1 → score 11. score 0 is miss
             // and uses the `miss` buffer, not thwack.
             var thwacks: [Int: AVAudioPCMBuffer] = [:]
+            var foams: [Int: AVAudioPCMBuffer] = [:]
             for score in 1...11 {
                 let intensity = Double(score) / 11.0
                 thwacks[score] = SFXGenerator.thwack(intensity: intensity, sampleRate: rate)
+                foams[score] = SFXGenerator.foamThud(intensity: intensity, sampleRate: rate)
             }
             DispatchQueue.main.async {
                 guard let self = self else { return }
@@ -113,6 +118,7 @@ final class AudioManager: ObservableObject {
                 self.cachedMiss = miss
                 self.cachedGlassBreak = glass
                 self.cachedThwack = thwacks
+                self.cachedFoamThud = foams
             }
         }
     }
@@ -224,11 +230,16 @@ final class AudioManager: ObservableObject {
         playImpact(score: score, target: nil)
     }
 
-    /// Target-aware impact playback. Bottles get a glass-shatter cue on
-    /// hit; steel plates still use the bright `thwack` ring (the SFX was
-    /// already designed as a steel ping); animals + Olympic continue to
-    /// use the same intensity-mapped thwack as before. A miss is always
-    /// the dirt thud regardless of what was missed.
+    /// Target-aware impact playback.
+    ///   * Miss      → dirt thud regardless of what was missed.
+    ///   * Bottle    → glass shatter.
+    ///   * **Animal → foam thud.** Earlier builds reused the steel
+    ///     `thwack` SFX for animals, which mixes a chest-felt sub-
+    ///     thump + sharp click and ended up reading as a "fleshy
+    ///     bullet hit". 3D archery / hunting targets are foam blocks
+    ///     — `foamThud` rebuilds the impact around that character
+    ///     (mid-band surface shock + damped foam body, no sub-thump).
+    ///   * Steel / Olympic → bright steel ring (`thwack`).
     func playImpact(score: Int, target: TargetKind?) {
         guard sfxEnabled else { return }
         let rate = sfxSampleRate
@@ -243,10 +254,16 @@ final class AudioManager: ObservableObject {
             return
         }
 
-        // Thwack is intensity-indexed; the cache buckets by score 1...11.
-        // Falling back to synth here gracefully handles any score outside
-        // that band (shouldn't happen in practice but safer than crashing).
         let bucket = max(1, min(11, score))
+        if let target, target.isAnimal {
+            let foam = cachedFoamThud[bucket]
+                ?? SFXGenerator.foamThud(intensity: Double(bucket) / 11.0, sampleRate: rate)
+            playOneShot(generator: foam)
+            return
+        }
+
+        // Steel / Olympic — bright steel ring. Falls back to live
+        // synth for any score outside the 1...11 cache band.
         let thwack = cachedThwack[bucket]
             ?? SFXGenerator.thwack(intensity: Double(bucket) / 11.0, sampleRate: rate)
         playOneShot(generator: thwack)

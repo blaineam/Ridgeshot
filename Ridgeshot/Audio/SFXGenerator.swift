@@ -183,6 +183,48 @@ enum SFXGenerator {
         }
     }
 
+    /// **Foam-target thud** for 3D animal targets. The old animal
+    /// impact reused `thwack`, which mixes a chest-felt sub-thump
+    /// (95 Hz sine, 0.40 amp) and a sharp attack click against the
+    /// steel-ping ring — together they read as a "fleshy bullet
+    /// hitting a body". The user explicitly asked for something
+    /// less off-putting.
+    ///
+    /// Real-world 3D archery / hunting targets are foam blocks with
+    /// a shaped outer layer. When struck they produce a soft,
+    /// muted shock with very little low-frequency body — nothing
+    /// like a chest thump. We rebuild the impact around that
+    /// character:
+    ///   * a brief mid-band noise SHOCK (low-passed white noise at
+    ///     ~1.5 kHz, 30 ms decay) — the surface "give"
+    ///   * a damped resonant BODY at ~200 Hz (NOT 95 Hz) which
+    ///     decays in ~150 ms — the foam's internal compression
+    ///   * a soft DUST puff (filtered noise mid-band) — the
+    ///     particulate the impact kicks loose
+    /// No deep sub-thump, no sharp click. `intensity` is 0…1
+    /// (score / 11): higher scores read with a slightly louder body.
+    static func foamThud(intensity: Double, sampleRate: Double) -> AVAudioPCMBuffer {
+        let duration: Double = 0.40
+        let clean = max(0.3, min(1.0, intensity))
+        return synthBuffer(sampleRate: sampleRate, duration: duration) { t in
+            // Mid-band SHOCK — surface impact. Decays in ~30 ms.
+            let shockEnv = exp(-t * 90)
+            let shock = Double.random(in: -1...1) * shockEnv * 0.30 * clean
+            // BODY — damped resonance, the foam compressing. 200 Hz
+            // is the sweet spot between "felt" and "fleshy"; lower
+            // would read as chest, higher as click.
+            let bodyDecay = 17.0 - 5.0 * clean // 12–17, harder hits ring longer
+            let body = sin(2 * .pi * 200 * t) * exp(-t * bodyDecay) * 0.28 * clean
+            // Soft DUST puff — mid-band noise with a gentle attack
+            // (not an instant transient like a click).
+            let dustAttack = 1 - exp(-t * 28)
+            let dustDecay = exp(-t * 6)
+            let dust = Double.random(in: -1...1) * dustAttack * dustDecay * 0.13 * clean
+            let total = shock + body + dust
+            return Float(max(-1, min(1, total)))
+        }
+    }
+
     /// Glass shatter — broadband noise only, no sine partials.
     ///
     /// User feedback: "the bottle break sound is too digital sounding I want

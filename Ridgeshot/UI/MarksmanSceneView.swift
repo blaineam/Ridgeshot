@@ -24,18 +24,25 @@ struct MarksmanSceneView: UIViewRepresentable {
     let onImpactSFX: ((Int, TargetKind) -> Void)?
     let onShotLanded: () -> Void
 
-    /// **Opponent's previous shot at this station, queued as a cinematic
-    /// replay.** When non-nil, the scene plays the opponent's trajectory
-    /// (with their tracer / bullet-hole colour) before the local player
-    /// gets to aim. Setting this back to nil after a replay completes
-    /// is the caller's responsibility — Coordinator tracks the last
-    /// replayed shot id internally so the same Shot doesn't replay
-    /// twice.
+    /// **Opponent's previous shot, queued as a cinematic replay.**
+    /// When non-nil, the scene plays the opponent's trajectory (with
+    /// their tracer / bullet-hole colour) before the local player
+    /// gets to aim. The replayed shot may be at a different station
+    /// than the current one — the Coordinator handles temporarily
+    /// swapping the SCN scene to the replay shot's station and
+    /// restoring the current station afterwards. Setting this back
+    /// to nil after a replay completes is the caller's
+    /// responsibility — Coordinator tracks the last replayed shot id
+    /// internally so the same Shot doesn't replay twice.
     let replayShot: Shot?
     /// Opponent's `BulletTrailColor` raw value — used for the replay
     /// tracer + bullet-hole decal so the player can visually
     /// distinguish "your shot" from "their shot" on the target face.
     let opponentTrailColorRaw: String?
+    /// Called when the replay's bullet leaves the muzzle so the host
+    /// can play the rifle/release SFX. Mirrors the live-shot path
+    /// where the host plays it from `startBulletFlight`.
+    let onReplayReleaseSFX: (() -> Void)?
     let onReplayDone: () -> Void
 
     func makeCoordinator() -> Coordinator {
@@ -103,7 +110,14 @@ struct MarksmanSceneView: UIViewRepresentable {
         // MarksmanScene was freezing the device because of trees/grass/mountain
         // allocation cost. Theme/timeOfDay/weather are locked at build time —
         // DeterministicRange picks one per match so the data matches.
-        if context.coordinator.needsStationUpdate(for: engine.station) {
+        //
+        // We skip this entirely while a replay is in flight — the
+        // replay code temporarily swaps the scene to the opponent's
+        // prior station and the SwiftUI-driven update tick would
+        // otherwise tear that swap right back out, snapping the
+        // scene back to engine.station mid-replay.
+        if !context.coordinator.isReplaying,
+           context.coordinator.needsStationUpdate(for: engine.station) {
             context.coordinator.applyStationUpdate(for: engine.station)
         }
 
@@ -135,9 +149,14 @@ struct MarksmanSceneView: UIViewRepresentable {
            !context.coordinator.didFire,
            !context.coordinator.inFollowCam {
             context.coordinator.replayedShotId = replay.id
-            context.coordinator.replayOpponentShot(replay,
-                                                   opponentTrailColorRaw: oppColor,
-                                                   onDone: onReplayDone)
+            context.coordinator.replayOpponentShot(
+                replay,
+                opponentTrailColorRaw: oppColor,
+                currentStation: engine.station,
+                onReleaseSFX: onReplayReleaseSFX,
+                onImpactSFX: onImpactSFX,
+                onDone: onReplayDone
+            )
         }
     }
 
@@ -171,6 +190,11 @@ struct MarksmanSceneView: UIViewRepresentable {
         /// avoid re-triggering the same replay on every SwiftUI update
         /// tick while the host's state still references it.
         var replayedShotId: UUID?
+        /// True while the Coordinator is mid-replay (including any
+        /// temporary station swap). updateUIView's
+        /// `needsStationUpdate` check gates on this so SwiftUI ticks
+        /// can't tear the swap out before the cinematic finishes.
+        var isReplaying: Bool = false
 
         init(station: ShotStation, onImpactSFX: ((Int, TargetKind) -> Void)?, onShotLanded: @escaping () -> Void) {
             self.station = station
@@ -376,6 +400,9 @@ struct MarksmanSceneView: UIViewRepresentable {
         /// re-applies it.
         func replayOpponentShot(_ shot: Shot,
                                 opponentTrailColorRaw: String,
+                                currentStation: ShotStation,
+                                onReleaseSFX: (() -> Void)?,
+                                onImpactSFX: ((Int, TargetKind) -> Void)?,
                                 onDone: @escaping () -> Void) {
             let traj = BulletPhysics.trajectory(
                 aimOffset: shot.aimOffset,
@@ -387,22 +414,56 @@ struct MarksmanSceneView: UIViewRepresentable {
             let physicalFlight = shot.station.distanceMeters / BulletPhysics.muzzleVelocity
             let flightDuration = physicalFlight * 1.8
 
+            // Mark the replay state BEFORE swapping stations so the
+            // SwiftUI updateUIView gate skips the
+            // `engine.station != coordinator.station` check that would
+            // otherwise snap the scene right back to the current
+            // station's distance/target.
+            isReplaying = true
             inFollowCam = true
-            // Capture the active shooter's colour so we can restore the
-            // scene's tracer + bullet-hole tint after the replay. We
-            // DON'T invalidate `lastAppliedTrailColorRaw` — that would
-            // cause the SwiftUI-driven update() to keep pushing the
-            // active colour mid-replay and clobber the opponent tint.
+
+            // **Temporary station swap.** The opponent's shot may have
+            // been at a different station (different distance,
+            // different target kind, different wind) than the current
+            // one — most commonly when this player is the FIRST
+            // shooter at the new shot index. We push the scene to the
+            // replay station so the cinematic plays at the right
+            // distance + target, then restore the current station
+            // before the live shot.
+            let stationChanged = (shot.station != currentStation)
+            if stationChanged {
+                scene.updateForStation(shot.station)
+                station = shot.station
+            }
+
+            // Capture the active shooter's colour so we can restore
+            // the scene's tracer + bullet-hole tint after the replay.
+            // We DON'T invalidate `lastAppliedTrailColorRaw` — that
+            // would cause the SwiftUI-driven update() to keep pushing
+            // the active colour mid-replay and clobber the opponent
+            // tint.
             let activeColorRaw = lastAppliedTrailColorRaw
             let oppColor = BulletTrailColor(rawValue: opponentTrailColorRaw) ?? .amber
             scene.setTrailColor(oppColor)
+
+            // Replay SFX — rifle release at trigger break, impact
+            // sound at landing. Mirrors the live-shot audio flow so
+            // the cinematic actually sounds like a shot. Earlier
+            // builds played the replay silent which read as broken.
+            onReleaseSFX?()
+            let impactSFX = onImpactSFX
+            let shotScore = shot.score
+            let shotTarget = shot.station.target
+            let impactCallback: (() -> Void)? = {
+                impactSFX?(shotScore, shotTarget)
+            }
 
             scene.loose(
                 trajectory: traj,
                 duration: flightDuration,
                 followCam: true,
                 targetWasHit: shot.score > 0,
-                onImpact: nil
+                onImpact: impactCallback
             ) { [weak self] in
                 guard let self = self else { onDone(); return }
                 self.inFollowCam = false
@@ -413,11 +474,20 @@ struct MarksmanSceneView: UIViewRepresentable {
                 if let activeColor = BulletTrailColor(rawValue: activeColorRaw) {
                     self.scene.setTrailColor(activeColor)
                 }
-                // Resets rifle rig + rebuilds a fresh face if the replay
-                // shattered a bottle. The opponent's bullet-hole decal
-                // (paper / steel / animal targets) stays parented to the
-                // target face as a visible hint of where they hit.
+                // Restore the live-turn station BEFORE clearing
+                // `isReplaying` so the SwiftUI updateUIView's
+                // station-swap gate sees the current station back in
+                // place and skips the second redundant call.
+                if stationChanged {
+                    self.scene.updateForStation(currentStation)
+                    self.station = currentStation
+                }
+                // Reset rifle rig + rebuild a fresh face if the
+                // replay shattered a bottle. The opponent's bullet-
+                // hole decal stays parented to the target face as a
+                // visible hint of where they hit.
                 self.scene.reloadNextShot()
+                self.isReplaying = false
                 onDone()
             }
         }

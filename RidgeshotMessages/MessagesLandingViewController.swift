@@ -301,26 +301,16 @@ private struct MessagesLandingView: View {
                 .clipShape(Capsule())
                 .padding(.top, 4)
             } else {
-                // Primary CTA — play the turn IN the bubble (no app redirect).
+                // **Single CTA — play the full game in the bubble.** The
+                // earlier "Open full app" fallback was dropped: the
+                // in-bubble experience now ships the entire 3D scene,
+                // SFX, opponent replays, the lot — there's nothing the
+                // main app does for a turn that the bubble doesn't, and
+                // surfacing two CTAs just diluted the obvious action.
                 AccentButton(title: "Take my turn", icon: "scope") {
                     onAction(.takeTurn(match))
                 }
                 .padding(.top, 4)
-
-                // Secondary CTA — fall back to the full 3D version in the
-                // main app. Small + low-emphasis so the in-bubble flow is the
-                // obvious default.
-                Button {
-                    onAction(.openApp)
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "arrow.up.right.square")
-                            .font(.system(size: 10, weight: .bold))
-                        Text("Open full app")
-                            .font(.system(size: 11, weight: .medium, design: .rounded))
-                    }
-                    .foregroundStyle(.white.opacity(0.55))
-                }
             }
         }
     }

@@ -129,6 +129,12 @@ private struct ScoreColumn: View {
 
     var body: some View {
         VStack(spacing: 4) {
+            // Avatar + name + score **always** render in the player's
+            // chosen colour. The winner indicator is a separate "WINNER"
+            // badge below the score, not a foreground colour switch on
+            // the score itself — earlier builds re-tinted the score
+            // gold for the winner, which broke the "this is my colour,
+            // that's their colour" reading the user was relying on.
             Image(systemName: player.avatarSymbol)
                 .font(.title)
                 .foregroundStyle(playerTint)
@@ -138,12 +144,18 @@ private struct ScoreColumn: View {
                 .foregroundStyle(playerTint)
             Text("\(score)")
                 .font(.system(size: 44, weight: .black, design: .rounded))
-                .foregroundStyle(isWinner ? .yellow : .white)
+                .foregroundStyle(playerTint)
+                .shadow(color: isWinner ? .yellow.opacity(0.55) : .clear, radius: 14)
             if isWinner {
                 Text("WINNER")
-                    .font(.system(size: 9, weight: .heavy, design: .rounded))
-                    .tracking(2)
-                    .foregroundStyle(.yellow.opacity(0.8))
+                    .font(.system(size: 10, weight: .heavy, design: .rounded))
+                    .tracking(2.5)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 3)
+                    .foregroundStyle(.black)
+                    .background(Color.yellow)
+                    .clipShape(Capsule())
+                    .padding(.top, 2)
             }
         }
     }

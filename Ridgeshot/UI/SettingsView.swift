@@ -28,11 +28,26 @@ struct SettingsView: View {
                     Toggle("Haptics", isOn: $haptics.enabled)
                 }
                 Section {
-                    Picker("Bullet trail", selection: $bulletTrailColor) {
-                        ForEach(BulletTrailColor.allCases) { c in
-                            Label(c.displayName, systemImage: "circle.fill")
-                                .foregroundStyle(c.swiftUIColor)
-                                .tag(c.rawValue)
+                    // Custom NavigationLink picker so every colour
+                    // renders its actual swatch on both the Settings
+                    // row AND inside the destination list. The
+                    // default inline `Picker` collapses each Label
+                    // to plain text on iOS, dropping the
+                    // `foregroundStyle(c.swiftUIColor)` we set on
+                    // the icon.
+                    NavigationLink {
+                        BulletTrailColorPickerList(selection: $bulletTrailColor)
+                    } label: {
+                        HStack {
+                            Text("Bullet trail")
+                                .foregroundStyle(.primary)
+                            Spacer()
+                            let current = BulletTrailColor(rawValue: bulletTrailColor) ?? .amber
+                            Image(systemName: "circle.fill")
+                                .foregroundStyle(current.swiftUIColor)
+                                .shadow(color: .black.opacity(0.15), radius: 1)
+                            Text(current.displayName)
+                                .foregroundStyle(.secondary)
                         }
                     }
                 } header: {
@@ -68,5 +83,43 @@ struct SettingsView: View {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
         let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
         return "\(v) (\(b))"
+    }
+}
+
+/// Destination list for the bullet-trail colour. Each row is a full
+/// HStack with a coloured swatch + name + checkmark so every colour
+/// renders its actual shade.
+private struct BulletTrailColorPickerList: View {
+    @Binding var selection: String
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        List {
+            ForEach(BulletTrailColor.allCases) { c in
+                Button {
+                    selection = c.rawValue
+                    dismiss()
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "circle.fill")
+                            .font(.title3)
+                            .foregroundStyle(c.swiftUIColor)
+                            .shadow(color: .black.opacity(0.15), radius: 1)
+                        Text(c.displayName)
+                            .foregroundStyle(.primary)
+                        Spacer()
+                        if selection == c.rawValue {
+                            Image(systemName: "checkmark")
+                                .foregroundStyle(.tint)
+                                .fontWeight(.semibold)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .navigationTitle("Bullet trail")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }

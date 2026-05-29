@@ -81,6 +81,7 @@ struct GameView: View {
                     onShotLanded: handleShotLanded,
                     replayShot: replayShot,
                     opponentTrailColorRaw: match.player(at: match.currentShooter.opponent).trailColorRaw,
+                    onReplayReleaseSFX: { [weak audio = audio] in audio?.playRelease() },
                     onReplayDone: {
                         if let r = replayShot { replayedShotIDs.insert(r.id) }
                         replayShot = nil
@@ -369,21 +370,24 @@ struct GameView: View {
         displayLink = DisplayLinkBridge { engine.tick() }
         resetNonce += 1
 
-        // Queue the opponent's previous shot at this station for
-        // cinematic replay. The replay is only meaningful when the
-        // opponent's most-recent shot was taken at the SAME station
-        // the local player is about to shoot — i.e. the local player
-        // is the SECOND shooter at this (endIndex, shotIndex). In the
-        // current alternating-shot rules that's always one of the two
-        // players at each station; the other player's setupNextShot
-        // finds no matching shot and skips the replay.
+        // Queue the opponent's most-recent shot for cinematic replay
+        // before the local player aims. This used to only fire when
+        // the opponent's last shot was at the SAME (endIndex,
+        // shotIndex) — which meant only the second shooter at each
+        // station saw a replay. The first shooter (Player A, who
+        // always opens each new shot index under the current
+        // alternating rules) never saw Player B's previous turn.
+        //
+        // Now we replay the opponent's most-recent shot whenever
+        // there IS one and the user hasn't watched it yet. The scene
+        // coordinator temporarily swaps its target/station to the
+        // replayed shot's station so the cinematic plays at the
+        // right distance/target/wind, then swaps back to the
+        // current-turn station before the player aims.
         let oppSlot = match.currentShooter.opponent
-        let oppLastShot = match.shotsByPlayer[oppSlot]?.last
-        if let candidate = oppLastShot,
-           candidate.endIndex == match.endIndex,
-           candidate.shotIndex == match.shotIndex,
+        if let candidate = match.shotsByPlayer[oppSlot]?.last,
            !replayedShotIDs.contains(candidate.id),
-           !session.screenshotAutoScope {
+           !session.isScreenshotMode {
             replayShot = candidate
         } else {
             replayShot = nil
@@ -817,17 +821,35 @@ struct OpponentReplayBanner: View {
     var body: some View {
         ZStack {
             // Letterbox-style border tinted with the opponent's colour
-            // so the entire screen reads as "their replay". The pulse
-            // is a 1.4 s in-out so it never strobes hard enough to be
-            // distracting, just alive enough to read as "in progress".
-            RoundedRectangle(cornerRadius: 0)
+            // so the entire screen reads as "their replay". Corner
+            // radius matches the device's display radius (notched /
+            // Dynamic Island iPhones have ~55 pt rounded corners, the
+            // iPad has ~25 pt) so the border tracks the screen edge
+            // continuously instead of letting the device mask cut the
+            // square corners off. The 1.4 s pulse is gentle enough to
+            // read as "in progress" without strobing.
+            RoundedRectangle(cornerRadius: DeviceScreenCorner.radius,
+                             style: .continuous)
                 .stroke(opponentTint.opacity(pulse ? 0.85 : 0.45), lineWidth: 6)
                 .ignoresSafeArea()
                 .animation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true),
                            value: pulse)
 
-            VStack {
-                // Top ribbon — full-width banner, opponent-tinted.
+            VStack(spacing: 0) {
+                // Push the ribbon down past the HUD's top row (the
+                // PlayerScoreChip + EndPill block) so it sits in a
+                // dedicated horizontal band of its own. The earlier
+                // build pinned the ribbon to the top edge and it
+                // overlapped the score chips on every device.
+                // Spacing tuned for iPhone safe-area top + HUD
+                // chip height (~110 pt) — iPads have more
+                // headroom so the visual gap reads as intentional.
+                Spacer().frame(height: 130)
+                // Pick black or white text dynamically so the
+                // ribbon stays readable on any opponent tint —
+                // white-fletching opponents would otherwise get
+                // invisible "white-on-white" text on the gradient.
+                let ribbonText = opponentTint.bestReadableForeground
                 HStack(spacing: 12) {
                     Image(systemName: "play.rectangle.fill")
                         .font(.system(size: 22, weight: .bold))
@@ -835,10 +857,10 @@ struct OpponentReplayBanner: View {
                         Text("REPLAY — \(opponentName.uppercased())'S LAST SHOT")
                             .font(.system(size: 12, weight: .heavy, design: .rounded))
                             .tracking(2)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(ribbonText)
                         Text("Score: \(scoreLabel)")
                             .font(.system(size: 14, weight: .bold, design: .rounded))
-                            .foregroundStyle(.white.opacity(0.85))
+                            .foregroundStyle(ribbonText.opacity(0.85))
                     }
                     Spacer()
                 }
@@ -850,15 +872,19 @@ struct OpponentReplayBanner: View {
                         startPoint: .leading, endPoint: .trailing
                     )
                 )
-                .foregroundStyle(.white)
-                .overlay(alignment: .bottom) {
-                    Rectangle().fill(Color.white.opacity(0.2)).frame(height: 1)
-                }
-                .padding(.top, 50)
+                .foregroundStyle(ribbonText)
+                .clipShape(RoundedRectangle(cornerRadius: 14))
+                .padding(.horizontal, 12)
 
                 Spacer()
 
-                // Bottom ribbon — concise "controls locked" status.
+                // **"Watching" pill rendered DOWN where the aim bar
+                // normally sits.** Earlier it floated above the
+                // bottom HUD chips (StationInfoCard / WindReadout)
+                // — the user explicitly asked to move it out of
+                // that band. The RifleControlOverlay hides itself
+                // during replay so the bottom is empty and the
+                // perfect spot for the status pill.
                 HStack(spacing: 10) {
                     Image(systemName: "eye.fill")
                         .font(.system(size: 14, weight: .bold))
@@ -872,7 +898,7 @@ struct OpponentReplayBanner: View {
                 .background(Color.black.opacity(0.7))
                 .clipShape(Capsule())
                 .overlay(Capsule().stroke(opponentTint.opacity(0.8), lineWidth: 1.5))
-                .padding(.bottom, 110)
+                .padding(.bottom, 28)
             }
         }
         .onAppear { pulse = true }
@@ -1027,17 +1053,21 @@ struct HandoffOverlay: View {
                     .tracking(6)
                     .foregroundStyle(.white.opacity(0.7))
 
-                // Big avatar circle in the next shooter's rifle color so the
-                // user sees at a glance whose turn it is.
+                // Big avatar circle in the next shooter's **trail
+                // colour** (the customisable preference) so the user
+                // sees their actual pick, not the slot-default rifle
+                // hex. Avatar foreground picks black or white
+                // dynamically so light tints (amber, white) don't
+                // produce invisible white-on-white avatars.
+                let trailColor = (BulletTrailColor(rawValue: player.trailColorRaw) ?? .amber).swiftUIColor
                 ZStack {
                     Circle()
-                        .fill(Color(uiColor: UIColor(hex: player.rifleColorHex)))
+                        .fill(trailColor)
                         .frame(width: 132, height: 132)
-                        .shadow(color: Color(uiColor: UIColor(hex: player.rifleColorHex)).opacity(0.55),
-                                radius: 28)
+                        .shadow(color: trailColor.opacity(0.55), radius: 28)
                     Image(systemName: player.avatarSymbol)
                         .font(.system(size: 70, weight: .black))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(trailColor.bestReadableForeground)
                 }
                 .scaleEffect(pulse)
                 // Removed .repeatForever pulse animation — SwiftUI's

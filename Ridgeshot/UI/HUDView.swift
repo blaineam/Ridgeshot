@@ -71,17 +71,23 @@ private struct PlayerScoreChip: View {
 
     var body: some View {
         VStack(spacing: isWide ? 6 : 4) {
+            // **Always tinted with the player's chosen colour.** Earlier
+            // builds switched avatar + name to brass when this chip
+            // belonged to the active shooter, which was visually
+            // confusing — players couldn't tell whose chip was whose
+            // because the colour cue kept flipping mid-match. Active-
+            // turn cue moved to the chip border + glow only.
             Image(systemName: player.avatarSymbol)
                 .font(isWide ? .title : .title3)
-                .foregroundStyle(isShooter ? brass : playerTint)
+                .foregroundStyle(playerTint)
             Text(player.displayName)
                 .font((isWide ? Font.subheadline : Font.footnote).bold())
                 .lineLimit(1)
-                .foregroundStyle(isShooter ? brass : playerTint)
+                .foregroundStyle(playerTint)
             Text("\(score)")
                 .font(.system(size: isWide ? 38 : 28, weight: .black, design: .rounded))
                 .monospacedDigit()
-                .foregroundStyle(isShooter ? brass : .white)
+                .foregroundStyle(.white)
         }
         .padding(.vertical, isWide ? 14 : 10)
         .padding(.horizontal, isWide ? 12 : 8)
@@ -93,11 +99,15 @@ private struct PlayerScoreChip: View {
         // the destination view was composing).
         .background(Color.black.opacity(0.55))
         .clipShape(RoundedRectangle(cornerRadius: 16))
+        // Active-turn cue: thick brass border + glow on the shooter,
+        // thin subtle border in the player's own tint otherwise.
         .overlay(
             RoundedRectangle(cornerRadius: 16)
-                .stroke(isShooter ? brass : playerTint.opacity(0.6), lineWidth: 2.5)
+                .stroke(isShooter ? brass : playerTint.opacity(0.4),
+                        lineWidth: isShooter ? 3.5 : 1.5)
         )
-        .shadow(color: .black.opacity(0.3), radius: 6, y: 2)
+        .shadow(color: isShooter ? brass.opacity(0.55) : .black.opacity(0.3),
+                radius: isShooter ? 10 : 6, y: 2)
     }
 }
 

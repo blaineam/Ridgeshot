@@ -148,7 +148,14 @@ capture_one_device() {
     # device comfortable headroom.
     case "$route" in
       menu|results|lobby) sleep 4 ;;
-      *)                  sleep 16 ;;
+      # 9 s lands inside the .holding stage with the scope fully
+      # zoomed — long enough for the heavy decorate() pass + scope
+      # FOV crunch (~1.5 s + 0.3 s ramp) to settle, short enough
+      # that we capture before the engine auto-fires (default
+      # holdToOverheld is 9 s + 1 s overheld). Earlier 16 s caused
+      # the capture to land on the post-fire .fired state with the
+      # FOV back at 60° (no scope picture).
+      *)                  sleep 9 ;;
     esac
 
     local outpath="$OUTDIR/${label}-${slug}.png"

@@ -40,6 +40,7 @@ final class InMessageAudio {
     private var cachedMiss: AVAudioPCMBuffer?
     private var cachedGlassBreak: AVAudioPCMBuffer?
     private var cachedThwack: [Int: AVAudioPCMBuffer] = [:]
+    private var cachedFoamThud: [Int: AVAudioPCMBuffer] = [:]
 
     init() {
         self.mixer = engine.mainMixerNode
@@ -91,9 +92,11 @@ final class InMessageAudio {
             let miss    = SFXGenerator.miss(sampleRate: rate)
             let glass   = SFXGenerator.glassBreak(sampleRate: rate)
             var thwacks: [Int: AVAudioPCMBuffer] = [:]
+            var foams: [Int: AVAudioPCMBuffer] = [:]
             for score in 1...11 {
                 let intensity = Double(score) / 11.0
                 thwacks[score] = SFXGenerator.thwack(intensity: intensity, sampleRate: rate)
+                foams[score] = SFXGenerator.foamThud(intensity: intensity, sampleRate: rate)
             }
             DispatchQueue.main.async {
                 guard let self = self else { return }
@@ -103,6 +106,7 @@ final class InMessageAudio {
                 self.cachedMiss = miss
                 self.cachedGlassBreak = glass
                 self.cachedThwack = thwacks
+                self.cachedFoamThud = foams
             }
         }
     }
@@ -134,6 +138,12 @@ final class InMessageAudio {
             return
         }
         let bucket = max(1, min(11, score))
+        // Animals get the foam thud; steel + Olympic keep the bright
+        // steel ring (`thwack`). Mirrors AudioManager.playImpact.
+        if target.isAnimal, let foam = cachedFoamThud[bucket] {
+            scheduleOneShot(foam)
+            return
+        }
         if let thwack = cachedThwack[bucket] {
             scheduleOneShot(thwack)
         }
