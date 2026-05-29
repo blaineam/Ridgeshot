@@ -61,6 +61,9 @@ struct GameView: View {
                     resetNonce: resetNonce,
                     shooterRifleColorHex: match.player(at: match.currentShooter).rifleColorHex,
                     shooterTrailColorRaw: match.player(at: match.currentShooter).trailColorRaw,
+                    onImpactSFX: { [weak audio = audio] score, target in
+                        audio?.playImpact(score: score, target: target)
+                    },
                     onShotLanded: handleShotLanded
                 )
                 .ignoresSafeArea()
@@ -425,7 +428,16 @@ struct GameView: View {
         guard processedLandingForShot != shot.id else { return }
         processedLandingForShot = shot.id
 
-        audio.playImpact(score: shot.score, target: shot.station.target)
+        // Impact SFX: for cinematic shots (score >= 8, triggers
+        // follow-cam) the impact sound was already played at the
+        // bullet's arrival moment via MarksmanSceneView's onImpactSFX
+        // closure. For non-cinematic shots (the camera doesn't
+        // follow), play here at score-landing time — the user can't
+        // perceptually distinguish landing-from-score-show at long
+        // range without a close-up.
+        if shot.score < 8 {
+            audio.playImpact(score: shot.score, target: shot.station.target)
+        }
         haptics.shotLanded(score: shot.score)
 
         // Per-shot leaderboards — fires the longest-shot and (when

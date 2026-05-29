@@ -225,8 +225,16 @@ final class MarksmanScene: SCNScene {
             fpCameraPosition = cameraNode.position
             fpCameraEuler = cameraNode.eulerAngles
 
-            // Fog depth follows target distance.
-            fogEndDistance = CGFloat(newStation.distanceMeters) + 80
+            // Fog depth follows target distance, with the SAME formula the
+            // init() uses (`distance * 2.0 + 400`). The earlier tight
+            // formula (`+ 80`) wasn't a problem on the initial station —
+            // init() uses the wider ramp — but on EVERY station change
+            // after the first, the fog clamped to `target + 80 m`. At
+            // 300 yd + the bottle / animal / Olympic boss sat in 70 %+
+            // fog and effectively disappeared. This was the user-reported
+            // "the bottle position changes between rounds and the bottle
+            // doesn't load" — it's there, just buried in fog.
+            fogEndDistance = CGFloat(newStation.distanceMeters) * 2.0 + 400
 
             // Wind flag pole always sits halfway down the lane.
             windFlagNode.position = SCNVector3(3.0, 1.5, -Float(newStation.distanceMeters) / 2)
@@ -236,15 +244,28 @@ final class MarksmanScene: SCNScene {
             buildRangeMarkers()
         }
 
-        if targetChanged {
-            // Swap the visible target body (animal silhouette vs olympic disc).
-            // Stands stay; only the body geometry node changes.
+        // **Force-rebuild the face when the new station needs a fresh
+        // target, not just when the target KIND changes.** The original
+        // `if targetChanged` only rebuilt on bottleSmall → bottleMedium
+        // style transitions; same-kind transitions (bottleSmall@100yd →
+        // bottleSmall@200yd) kept the existing face, which
+        // `shatterTargetIfBottle` had set to isHidden=true. The next
+        // bottle then never appeared on the lane — exactly the bug the
+        // user reported. The check is broadened to: rebuild if the kind
+        // changed, OR if the face we have is currently hidden (someone
+        // shattered it on the prior shot and we need a clean one).
+        let needsFreshFace = targetChanged
+            || (targetFaceNode?.isHidden ?? false)
+        if needsFreshFace {
+            // Swap the visible target body (animal silhouette vs olympic
+            // disc vs bottle). Stands stay; only the body geometry node
+            // changes.
             targetFaceNode?.removeFromParentNode()
             let face = TargetGeometry.node(for: newStation.target)
             targetNode.addChildNode(face)
             targetFaceNode = face
-            // Animals get a slow lateral wander + gait bob. Olympic targets
-            // are no-ops in TargetMover.
+            // Animals get a slow lateral wander + gait bob. Olympic /
+            // steel / bottle targets are no-ops in TargetMover.
             TargetMover.applyWalk(to: face, kind: newStation.target)
         }
 
@@ -884,7 +905,7 @@ final class MarksmanScene: SCNScene {
 
     // MARK: - Public hooks
 
-    func loose(trajectory: [SIMD3<Float>], duration: Double, followCam: Bool, targetWasHit: Bool, completion: @escaping () -> Void) {
+    func loose(trajectory: [SIMD3<Float>], duration: Double, followCam: Bool, targetWasHit: Bool, onImpact: (() -> Void)? = nil, completion: @escaping () -> Void) {
         guard trajectory.count >= 2 else { completion(); return }
         rig.fire()
 
@@ -1001,6 +1022,13 @@ final class MarksmanScene: SCNScene {
                     self.spawnBulletHole(atWorldPosition: impactPoint)
                 }
                 self.targetFaceNode?.isPaused = false
+                // Fire the caller-supplied impact callback so the SFX
+                // lands at the moment the bullet arrives — not 1.5 s
+                // later after the follow-cam HOLD + RETURN phases
+                // complete. Only used for cinematic shots; non-
+                // cinematic flights pass nil and the caller plays the
+                // impact SFX from the completion block instead.
+                onImpact?()
             }
 
             if e < flightDuration {

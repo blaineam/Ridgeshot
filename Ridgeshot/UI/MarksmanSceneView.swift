@@ -14,10 +14,20 @@ struct MarksmanSceneView: UIViewRepresentable {
     let resetNonce: Int          // bump to ask the scene to reload the next round
     let shooterRifleColorHex: String   // hex colour of the currently shooting player's rifle
     let shooterTrailColorRaw: String   // BulletTrailColor raw value for the active shooter
+    /// Called at the IMPACT moment (not at follow-cam completion) when
+    /// the shot is cinematic (score >= 8). Passes the score + target so
+    /// the caller can fire the right impact SFX (thwack / glass / etc.)
+    /// the instant the bullet arrives — when the camera is close-up —
+    /// instead of 1.5 s later after the follow-cam HOLD + RETURN
+    /// finishes. Non-cinematic shots leave this nil and the caller
+    /// plays the SFX from the regular `onShotLanded` completion.
+    let onImpactSFX: ((Int, TargetKind) -> Void)?
     let onShotLanded: () -> Void
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(station: engine.station, onShotLanded: onShotLanded)
+        Coordinator(station: engine.station,
+                    onImpactSFX: onImpactSFX,
+                    onShotLanded: onShotLanded)
     }
 
     func makeUIView(context: Context) -> SCNView {
@@ -113,6 +123,7 @@ struct MarksmanSceneView: UIViewRepresentable {
         var inFollowCam = false
         private var station: ShotStation
         private let onShotLanded: () -> Void
+        private let onImpactSFX: ((Int, TargetKind) -> Void)?
         private var lastStage: ShotStage = .idle
         private var lastResetNonce: Int = 0
         // Cache the last-applied SCN values so update() can early-out when
@@ -127,10 +138,11 @@ struct MarksmanSceneView: UIViewRepresentable {
         private var lastAppliedRifleColorHex: String = ""
         private var lastAppliedTrailColorRaw: String = ""
 
-        init(station: ShotStation, onShotLanded: @escaping () -> Void) {
+        init(station: ShotStation, onImpactSFX: ((Int, TargetKind) -> Void)?, onShotLanded: @escaping () -> Void) {
             self.station = station
             self.scene = MarksmanScene(station: station)
             self.onShotLanded = onShotLanded
+            self.onImpactSFX = onImpactSFX
             // Capture the non-optional scene reference now (self.scene is
             // typed `MarksmanScene!` so we have to forcibly unwrap for the
             // bg closure capture — it can't be nil at this point because
@@ -283,18 +295,25 @@ struct MarksmanSceneView: UIViewRepresentable {
             let flightDuration = physicalFlight * 1.8
             let followCam = shot.score >= 8
             if followCam { inFollowCam = true }
+            // Cinematic shots get an onImpact callback that fires the
+            // impact SFX (thwack / glass / miss) at the exact moment the
+            // bullet arrives — instead of waiting for the customAction's
+            // 1.5 s HOLD + RETURN phases to finish. Non-cinematic shots
+            // pass nil so the caller's onShotLanded handles the SFX at
+            // score-popup time (player can't perceptually distinguish
+            // landing-vs-popup at long range without the close-up view).
+            let impactSFX = self.onImpactSFX
+            let impactCallback: (() -> Void)? = followCam ? {
+                impactSFX?(shot.score, shot.station.target)
+            } : nil
             scene.loose(
                 trajectory: traj,
                 duration: flightDuration,
                 followCam: followCam,
-                targetWasHit: shot.score > 0
+                targetWasHit: shot.score > 0,
+                onImpact: impactCallback
             ) { [weak self] in
                 self?.inFollowCam = false
-                // (Bottle shatter + decal stamping both happen at the
-                // impact moment inside `loose`'s customAction — not
-                // here — so the visual happens when the round arrives
-                // instead of 1.5 s later after the follow-cam HOLD +
-                // RETURN phases.)
                 onLanded()
             }
         }
