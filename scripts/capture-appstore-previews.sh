@@ -137,11 +137,18 @@ capture_one_device() {
       >/dev/null
 
     # Wait for the route to settle. Menu paints fast; gameplay routes
-    # need to wait for ArcheryScene's decorate() pass on the next runloop
-    # tick, plus enough time for the bow to fade in (~1s into the draw).
+    # need to wait for MarksmanScene's decorate() pass to add the
+    # heavy scenery (grass / mountains / trees / clouds / weather)
+    # across its staggered runloop ticks, the screenshotAutoScope
+    # path to drive the engine into holding (begins after 1.5 s, ~0.3 s
+    # ramp), AND the SwiftUI FOV-crunch animation (~0.2 s) to finish
+    # so the scope picture is fully zoomed by capture time. 12 s
+    # cleared most cases but the iPad simulator was occasionally
+    # firing before the FOV settled — 16 s gives the worst-case
+    # device comfortable headroom.
     case "$route" in
-      menu|results|lobby) sleep 2 ;;
-      *)                  sleep 6 ;;
+      menu|results|lobby) sleep 4 ;;
+      *)                  sleep 16 ;;
     esac
 
     local outpath="$OUTDIR/${label}-${slug}.png"
@@ -175,98 +182,12 @@ capture_one_device() {
 #      screenshot` at iPhone 6.9" Display dimensions (1320 × 2868).
 #
 # Output: docs/appstore-screenshots/imessage/<slug>.png
+# (Owned by the user's manual capture — the previous FRAME_SECONDS
+# timer-mode helper was removed since it produced unreliable shots
+# and the stub-mode paths below are kept for the deterministic
+# bubble-state captures.)
 
 IMESSAGE_OUTDIR="$OUTDIR/imessage"
-typeset -a IMESSAGE_SCENES=(
-  "01-bubble-in-thread|Conversation with Ridgeshot bubble — recipient about to tap"
-  "02-app-drawer-landing|iMessage drawer open, Ridgeshot app selected, landing UI visible"
-  "03-expanded-gameplay|Expanded mode, full-draw on target (peep ring + pins on the bullseye)"
-  "04-bubble-game-over|Conversation showing the final 🏆 game-over bubble"
-)
-
-capture_imessage_set() {
-  local label="iphone-17-pro-max-imessage"
-  local device="iPhone 17 Pro Max"
-
-  log "==== iMessage screenshots ($device) ===="
-  mkdir -p "$IMESSAGE_OUTDIR"
-
-  local udid
-  udid="$(device_udid_for "$device")"
-  if [[ -z "$udid" ]]; then
-    warn "device '$device' not found — skipping"
-    return 1
-  fi
-
-  local app_path
-  app_path="$(build_for_simulator "$device")"
-  if [[ ! -d "$app_path" ]]; then
-    warn "build failed — skipping iMessage capture"
-    return 1
-  fi
-
-  log "Booting $device ($udid)…"
-  xcrun simctl boot "$udid" 2>/dev/null || true
-  xcrun simctl bootstatus "$udid" -b >/dev/null
-
-  log "Installing Ridgeshot (the iMessage extension travels in PlugIns/)…"
-  xcrun simctl install "$udid" "$app_path"
-
-  log "Opening Messages app + Simulator window…"
-  open -a Simulator
-  # The Messages app's bundle id is com.apple.MobileSMS.
-  xcrun simctl launch "$udid" com.apple.MobileSMS >/dev/null
-  sleep 2
-
-  # Timer-based mode — works from non-interactive shells (no `read`
-  # required). Gives you `FRAME_SECONDS` (default 45) to navigate the
-  # simulator to each frame; the script counts down out loud and grabs
-  # the screenshot when the timer hits zero. Override via env:
-  #   FRAME_SECONDS=60 ./scripts/capture-appstore-previews.sh imessage-only
-  local frame_seconds="${FRAME_SECONDS:-45}"
-  cat <<EOF
-
-──────────────────────────────────────────────────────────────────────
-iMessage screenshot capture — timer mode ($frame_seconds s per frame)
-──────────────────────────────────────────────────────────────────────
-
-The Simulator window is now open with Messages running. There's no
-simctl hook for driving the iMessage drawer, so navigate to each frame
-manually while the timer counts down.
-
-If the sim has no test conversations: tap the compose icon
-(square-and-pencil), pick any contact, and send yourself a starter
-message — content is irrelevant, you just need a thread.
-
-For each shot you'll get $frame_seconds seconds to position the
-simulator. The terminal will print a countdown every 5 seconds.
-
-EOF
-
-  for scene in "${IMESSAGE_SCENES[@]}"; do
-    local slug=${scene%%|*}
-    local desc=${scene#*|}
-    print -P "\n%F{magenta}▶%f $slug"
-    print -P "  %F{yellow}$desc%f"
-    print -P "  Navigate the simulator now — capturing in $frame_seconds s…"
-
-    local remaining=$frame_seconds
-    while (( remaining > 0 )); do
-      if (( remaining % 5 == 0 || remaining <= 3 )); then
-        print -P "    %F{cyan}…$remaining s%f"
-      fi
-      sleep 1
-      remaining=$(( remaining - 1 ))
-    done
-
-    local outpath="$IMESSAGE_OUTDIR/${label}-${slug}.png"
-    xcrun simctl io "$udid" screenshot "$outpath"
-    ok "saved $outpath"
-  done
-
-  log "Shutting down $device…"
-  xcrun simctl shutdown "$udid" 2>/dev/null || true
-}
 
 # MARK: - iMessage stub-mode capture
 #
@@ -558,26 +479,26 @@ main() {
     return 0
   fi
 
-  if [[ "$mode" != "imessage-only" ]]; then
-    for entry in "${DEVICES[@]}"; do
-      local label=${entry%%|*}
-      local device=${entry#*|}
-      capture_one_device "$label" "$device" || warn "device $device failed"
-      echo
-    done
+  # iMessage shots are now captured manually by the user (open the
+  # extension in the sim and ⌘S whatever frames you want). The
+  # previous `imessage-only` / `imessage` modes called the timer-based
+  # helper that has been removed.
+  if [[ "$mode" == "imessage" || "$mode" == "imessage-only" ]]; then
+    warn "Timer-mode iMessage capture was removed — open the Messages"
+    warn "app in the simulator and capture frames manually (⌘S), or"
+    warn "use one of the imessage-stub* modes for deterministic state."
+    return 0
   fi
 
-  if [[ "$mode" == "all" || "$mode" == "imessage-only" || "$mode" == "imessage" ]]; then
-    capture_imessage_set || warn "iMessage capture failed"
-  fi
+  for entry in "${DEVICES[@]}"; do
+    local label=${entry%%|*}
+    local device=${entry#*|}
+    capture_one_device "$label" "$device" || warn "device $device failed"
+    echo
+  done
 
   ok "Done. Screenshots in $OUTDIR"
   ls -la "$OUTDIR"
-  if [[ -d "$IMESSAGE_OUTDIR" ]]; then
-    echo
-    log "iMessage shots:"
-    ls -la "$IMESSAGE_OUTDIR"
-  fi
 }
 
 main "$@"

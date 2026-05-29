@@ -17,7 +17,16 @@ enum GrassField {
         palette: Palette,
         wind: Wind,
         rangeMeters: Float,
-        bladeCount: Int = 14000
+        // 14 000 was the dominant cost in MarksmanScene.decorate — for
+        // each blade we ran a Float.random sampler, a sin/cos pair, and
+        // appended 3 vertices + 3 indices to growing arrays, all on the
+        // main thread inside the cold-start critical path. At the chosen
+        // radius-squared distribution the foreground was already saturated
+        // by ~6 000 blades and the difference past ~8 000 is invisible —
+        // the back half of the field is far enough that even thousands of
+        // extra blades read as a single carpet pixel. 6 000 cuts the cost
+        // by 57 % with no perceptible visual loss.
+        bladeCount: Int = 6000
     ) -> SCNNode {
         let root = SCNNode()
         let geometry = buildBladeGeometry(palette: palette, wind: wind, bladeCount: bladeCount, range: rangeMeters)

@@ -350,14 +350,18 @@ final class GameSession: ObservableObject {
             route = .game(match)
 
         case "game-animals":
-            // Same idea, but in 3D Animals so we get a whitetail in
-            // the frame for the more memorable screenshot.
+            // 3D Animals shot framed for the App Store preview. Seed 100
+            // locks in alpineMeadow at sunrise — bright daytime backdrop
+            // with a foam whitetail at 144 yd as the first station. The
+            // earlier rangeSeed 9999 happened to roll Desert Canyon at
+            // night, which paints the bottom 2/3 of the screen flat black
+            // and is unusable for marketing.
             var match = Match(
                 format: .classic,
                 player1: hero,
                 player2: villain,
                 targetMode: .animalsOnly,
-                rangeSeed: 9999
+                rangeSeed: 100
             )
             match = seedPracticeShots(into: match, p1Total: 18, p2Total: 15)
             matchOrigin = .local

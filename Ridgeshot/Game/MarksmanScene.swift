@@ -113,36 +113,85 @@ final class MarksmanScene: SCNScene {
     /// LoadingSplash → core scene transition smoothly before the main thread
     /// is taxed.
     ///
+    /// **Staggered across runloop ticks.** Originally this ran every builder
+    /// in one SCNTransaction — minimal render-tree rebuild overhead, but the
+    /// main thread froze for the duration of GrassField (6 000-blade vertex
+    /// build) + buildScenery (~100 TreeMaker.vegetation calls, each with
+    /// 6 nodes). On a cold-start simulator that easily blew through a
+    /// second. The new chunked pass yields control between each chunk via
+    /// `DispatchQueue.main.async` so SwiftUI gets a paint tick in
+    /// between — the player sees the scenery FADE in instead of staring
+    /// at a frozen pre-decorated lane. Each chunk wraps in its own
+    /// SCNTransaction so SceneKit batches the inserts within the chunk.
+    ///
     /// Idempotent; safe to call once per scene lifetime.
     func decorate() {
         guard !decorated else { return }
         decorated = true
 
-        // Wrap all the additions in one SCNTransaction so SceneKit batches
-        // the node insertions and only does one render-tree rebuild instead
-        // of one per child.
+        // Chunk 1: cheap items + the bullet node. Yields immediately so
+        // the route's first paint is unblocked.
         SCNTransaction.begin()
         SCNTransaction.disableActions = true
         SCNTransaction.animationDuration = 0
-
-        // Bullet allocation moved here from init() — invisible until the
-        // first shot so it never had to be on the cold-start path.
         buildFlyingBullet()
-
         buildSnowDrifts()   // only does work when station.weather == .snow
-        buildGrass()
-        buildMountains()
-        buildScenery()
-        if station.timeOfDay == .night {
-            rootNode.addChildNode(CelestialMaker.nightSky(distance: Float(sceneryDistanceMeters)))
-        } else {
-            buildClouds()
-        }
-        if let weather = WeatherMaker.node(for: station.weather, wind: station.wind) {
-            rootNode.addChildNode(weather)
-        }
-
         SCNTransaction.commit()
+
+        // Chunk 2: grass (6 000-blade vertex build is the single biggest
+        // CPU cost in decorate). Pushed to the next runloop tick so the
+        // route's first paint comes BEFORE we eat the grass build.
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            SCNTransaction.begin()
+            SCNTransaction.disableActions = true
+            SCNTransaction.animationDuration = 0
+            self.buildGrass()
+            SCNTransaction.commit()
+
+            // Chunk 3: mountains (concentric rings of peaks — moderate).
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
+                SCNTransaction.begin()
+                SCNTransaction.disableActions = true
+                SCNTransaction.animationDuration = 0
+                self.buildMountains()
+                SCNTransaction.commit()
+
+                // Chunk 4: scenery (the densest layer — ~100 tree composites,
+                // each with 6 child nodes). Splitting this off lets SwiftUI
+                // present the user with grass + mountains FIRST, then the
+                // tree wall settles in.
+                DispatchQueue.main.async { [weak self] in
+                    guard let self = self else { return }
+                    SCNTransaction.begin()
+                    SCNTransaction.disableActions = true
+                    SCNTransaction.animationDuration = 0
+                    self.buildScenery()
+                    SCNTransaction.commit()
+
+                    // Chunk 5: sky/clouds + weather. Visually least
+                    // critical — most stations either run on a clear day
+                    // or with very few precipitation particles, so the
+                    // user almost never notices this chunk arrive last.
+                    DispatchQueue.main.async { [weak self] in
+                        guard let self = self else { return }
+                        SCNTransaction.begin()
+                        SCNTransaction.disableActions = true
+                        SCNTransaction.animationDuration = 0
+                        if self.station.timeOfDay == .night {
+                            self.rootNode.addChildNode(CelestialMaker.nightSky(distance: Float(self.sceneryDistanceMeters)))
+                        } else {
+                            self.buildClouds()
+                        }
+                        if let weather = WeatherMaker.node(for: self.station.weather, wind: self.station.wind) {
+                            self.rootNode.addChildNode(weather)
+                        }
+                        SCNTransaction.commit()
+                    }
+                }
+            }
+        }
     }
 
     /// Reposition the per-shot elements (target, camera, wind flag, range
