@@ -61,7 +61,11 @@ final class MarksmanScene: SCNScene {
         background.contents = SkyMaker.skyImage(palette: palette)
         fogColor = palette.atmosphere
         fogStartDistance = 30
-        fogEndDistance = CGFloat(station.distanceMeters) + 80
+        // Fog ramp ends well PAST the target so the target itself
+        // doesn't sit in heavy haze. Pinline used target + 80 m which
+        // worked for 50 m archery shots but at 600 yd put the boss in
+        // ~85% fog — invisible.
+        fogEndDistance = CGFloat(station.distanceMeters) * 2.0 + 400
         fogDensityExponent = 1.6
 
         // CORE — visible foreground props the player MUST see the moment
@@ -325,7 +329,13 @@ final class MarksmanScene: SCNScene {
     private func buildCamera() {
         let camera = SCNCamera()
         camera.zNear = 0.02
-        camera.zFar = 500
+        // zFar bumped from 500 to 2500 — Ridgeshot stations go to 731 m
+        // (800 yd) and the scenery wall sits at 850 m. Anything beyond
+        // 500 m was being SILENTLY CLIPPED out of the render, which is
+        // why 600+ yd targets read as 'completely invisible' even with
+        // the scope crunched to 50×. 2500 m comfortably covers the
+        // longest station plus the far mountain ring + sky dome.
+        camera.zFar = 2500
         camera.fieldOfView = 60
         // Explicit horizontal projection so that `fieldOfView` is measured
         // across the screen WIDTH. AimCalibration.metersPerPointConstant

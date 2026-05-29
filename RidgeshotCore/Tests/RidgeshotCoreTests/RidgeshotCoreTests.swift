@@ -41,26 +41,40 @@ final class RidgeshotCoreTests: XCTestCase {
         XCTAssertLessThan(hit.radiusMeters, 0.005, "bullet missed bullseye at zero by \(hit.radiusMeters)m")
     }
 
-    /// BDC: matching the hash to the station distance produces a centred
-    /// impact regardless of how far the shot is. Verifies the
-    /// auto-compensation kicks in correctly at three distances.
-    func testMatchingHashAlwaysCentersShot() {
+    /// Fixed 200 yd zero: brass dot on a 200 yd target hits centre
+    /// regardless of which hash is recorded as 'chosen' (the recorded
+    /// hash is metadata only).
+    func testBrassDotAtZeroDistanceHitsCentre() {
         let calm = Wind(headingRadians: 0, speedMetersPerSecond: 0)
-        for yards in [100, 400, 800] {
+        for chosen in [100, 200, 500, 800] {
             let hit = BulletPhysics.computeHit(
                 aimOffset: AimOffset(xMeters: 0, yMeters: 0),
-                chosenHoldoverYards: yards,
-                targetDistanceMeters: Double(yards) * 0.9144,
+                chosenHoldoverYards: chosen,
+                targetDistanceMeters: 200 * 0.9144,
                 wind: calm
             )
-            XCTAssertLessThan(hit.radiusMeters, 0.005, "matching \(yards)yd hash missed centre by \(hit.radiusMeters)m")
+            XCTAssertLessThan(hit.radiusMeters, 0.005,
+                              "200yd target missed by \(hit.radiusMeters) m with chosen=\(chosen)")
         }
     }
 
-    /// BDC: picking a TOO-LOW hash leaves residual drop on a longer
-    /// shot. Picking 200yd for a 500yd target → bullet impacts well
-    /// below line-of-sight.
-    func testLowHashDropsBulletOnLongShot() {
+    /// Closer than the 200 yd zero: bullet rises a few cm above the
+    /// brass dot's line of sight at the target plane.
+    func testCloserThanZeroRisesSlightly() {
+        let calm = Wind(headingRadians: 0, speedMetersPerSecond: 0)
+        let hit = BulletPhysics.computeHit(
+            aimOffset: AimOffset(xMeters: 0, yMeters: 0),
+            chosenHoldoverYards: 200,
+            targetDistanceMeters: 100 * 0.9144,
+            wind: calm
+        )
+        XCTAssertGreaterThan(hit.yMeters, 0.02, "no rise at 100yd (got \(hit.yMeters) m)")
+        XCTAssertLessThan(hit.yMeters, 0.10, "too much rise at 100yd (got \(hit.yMeters) m)")
+    }
+
+    /// Beyond the zero: bullet drops below the brass dot. At 500 yd
+    /// the .308-class round drops ~1 m relative to LoS.
+    func testFartherThanZeroDropsSignificantly() {
         let calm = Wind(headingRadians: 0, speedMetersPerSecond: 0)
         let hit = BulletPhysics.computeHit(
             aimOffset: AimOffset(xMeters: 0, yMeters: 0),
@@ -68,22 +82,8 @@ final class RidgeshotCoreTests: XCTestCase {
             targetDistanceMeters: 500 * 0.9144,
             wind: calm
         )
-        XCTAssertLessThan(hit.yMeters, -0.7, "wrong-low hash didn't drop bullet (got \(hit.yMeters)m)")
-        XCTAssertGreaterThan(hit.yMeters, -1.5, "drop unreasonably large (got \(hit.yMeters)m)")
-    }
-
-    /// BDC: picking a TOO-HIGH hash sends the bullet above the brass dot
-    /// on a closer shot. Picking 500yd for a 200yd target → bullet
-    /// impacts above line-of-sight.
-    func testHighHashRisesBulletOnShortShot() {
-        let calm = Wind(headingRadians: 0, speedMetersPerSecond: 0)
-        let hit = BulletPhysics.computeHit(
-            aimOffset: AimOffset(xMeters: 0, yMeters: 0),
-            chosenHoldoverYards: 500,
-            targetDistanceMeters: 200 * 0.9144,
-            wind: calm
-        )
-        XCTAssertGreaterThan(hit.yMeters, 0.20, "wrong-high hash didn't rise bullet (got \(hit.yMeters)m)")
+        XCTAssertLessThan(hit.yMeters, -0.7, "bullet didn't drop at 500yd (got \(hit.yMeters) m)")
+        XCTAssertGreaterThan(hit.yMeters, -1.5, "drop unreasonably large (got \(hit.yMeters) m)")
     }
 
     /// Crosswind pushes the bullet sideways. At 500 yd in an 8 m/s

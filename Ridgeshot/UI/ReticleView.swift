@@ -82,25 +82,23 @@ struct ReticleView: View {
         }
     }
 
-    /// Visual screen-points per MIL on the Christmas-tree reticle.
+    /// Screen-points per MIL — physically accurate, derived from the
+    /// current scope FOV at the station's distance.
     ///
-    /// NOT the angularly-correct value (which at 10° FOV on a 430pt
-    /// screen is ~2.5 pt — physically true, but the holdover hashes
-    /// stack on top of each other and can't be tapped). Instead the
-    /// reticle hashes are spaced for usability and BulletPhysics treats
-    /// the SELECTED hash as the auto bullet-drop compensator for that
-    /// yardage — i.e., it works like a real BDC reticle. The player
-    /// picks the matching hash for the station distance and aims the
-    /// brass dot at the target; drop is taken care of for them.
-    ///
-    /// 32 pt per MIL leaves the 100yd-row gap at ~22 pt (0.7 MIL) and
-    /// each 100yd step ~22 pt further — comfortable thumb-tap spacing.
+    /// The Christmas-tree hash positions in `ChristmasTree.rows` are
+    /// the REAL MIL drop for each yardage relative to the 200 yd
+    /// scope zero. Multiplying by this FOV-correct pxPerMil places
+    /// every hash exactly where the bullet actually lands at that
+    /// distance — so the player drags the matching hash onto target
+    /// and the round goes there. (At low magnification the hashes are
+    /// squished near the brass dot; at high magnification they fan out
+    /// across the lower half of the scope picture, which is exactly
+    /// how a real Christmas-tree BDC reticle behaves.)
     private func milSpacingPts(for size: CGSize) -> CGFloat {
-        // Scale very slightly with screen width so the iPad reticle isn't
-        // tiny: 32 pt at 400 pt screens, ~40 pt at 600 pt screens.
-        let base: CGFloat = 32
-        let extra = max(0, size.width - 400) * 0.04
-        return base + extra
+        let fovDeg = AimCalibration.holdingFOVDegrees(forDistanceMeters: engine.station.distanceMeters)
+        let halfFOV = fovDeg * .pi / 180 / 2
+        let focalLength = Double(size.width) / (2 * tan(halfFOV))
+        return CGFloat(focalLength * 0.001)
     }
 
     /// Whole-reticle translation in screen points — same approach as the
@@ -158,21 +156,24 @@ private struct ChristmasTree: View {
     let chosenYards: Int?
     let onSelect: (Int) -> Void
 
-    /// Each holdover row: yardage label + visual MIL row index (positive
-    /// = below center). Spacing is intentionally even — the row index is
-    /// a *visual* position, not a physical drop value. BulletPhysics
-    /// applies real BDC pre-pitch based on the selected hash's yardage,
-    /// so picking the matching hash centres the shot regardless of the
-    /// visual spacing here.
+    /// Each holdover row: yardage label + REAL drop in MIL relative to
+    /// the 200 yd scope zero. Derived from BulletPhysics:
+    ///   mil_below_zero = coeff · (d_hash − d_zero)
+    /// with coeff = g/(2v²) = 9.81/(2·800²) ≈ 7.66×10⁻⁶ rad/m and
+    /// d_zero = 200 yd ≈ 182.88 m. Multiplied by 1000 to get MIL.
+    ///
+    /// Because milSpacingPts is FOV-correct, each hash visually lands
+    /// at exactly the bullet's drop position for its yardage — drag the
+    /// 600 yd hash onto a 600 yd target and the bullet hits.
     private static let rows: [(yards: Int, mil: Double)] = [
-        (100, -1.0),
-        (200,  0.0),   // zero / brass dot
-        (300,  1.0),
-        (400,  2.0),
-        (500,  3.0),
-        (600,  4.0),
-        (700,  5.0),
-        (800,  6.0)
+        (100, -0.70),  // bullet rises slightly above LoS at close range
+        (200,  0.00),  // brass dot — scope zero
+        (300,  0.70),
+        (400,  1.40),
+        (500,  2.10),
+        (600,  2.80),
+        (700,  3.50),
+        (800,  4.20)
     ]
 
     var body: some View {

@@ -145,12 +145,12 @@ public final class ShotEngine: ObservableObject {
             xMeters: aimAdjust.x + sightOffset.x,
             yMeters: aimAdjust.y + sightOffset.y
         )
-        // BDC: the SELECTED yardage hash sets the pre-pitch. When the
-        // player doesn't explicitly tap a hash, default to the nearest
-        // hash to the station's actual distance — otherwise the BDC
-        // silently anchors at the 200 yd scope zero and the bullet
-        // drops ~1.5 m at 600 yd even when the brass dot is dead on
-        // target. An explicit tap still overrides.
+        // chosenHoldoverYards is metadata only now — the rifle is
+        // permanently zeroed at 200 yd and the Christmas-tree reticle's
+        // hash positions show the bullet's REAL drop at each distance.
+        // Default the recorded value to the nearest hash so the
+        // results screen reads sensibly even when the player never
+        // tapped one.
         let effectiveHoldover = chosenHoldoverYards
             ?? BulletPhysics.nearestHoldoverYards(forDistanceMeters: station.distanceMeters)
         let hit = BulletPhysics.computeHit(
