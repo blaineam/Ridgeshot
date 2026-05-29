@@ -27,7 +27,7 @@ struct RidgeshotApp: App {
                 // `extensionContext?.open(URL(string: "ridgeshot://match?payload=<base64>"))`
                 // which lands here. We decode the base64-encoded Match
                 // from the URL and route to .game(match) with iMessage
-                // origin so GameView's post-arrow flow bounces back to
+                // origin so GameView's post-shot flow bounces back to
                 // Messages.
                 .onOpenURL { url in
                     handleDeepLink(url)

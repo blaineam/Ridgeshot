@@ -4,7 +4,7 @@ public struct Player: Codable, Sendable, Equatable, Identifiable {
     public let id: String          // GameCenter playerID or local UUID string
     public var displayName: String
     public var avatarSymbol: String  // SF Symbol name used for avatar tile
-    /// Hex string (without `#`) for the player's preferred bow colour — riser/limbs
+    /// Hex string (without `#`) for the player's preferred rifle colour — stock/forend
     /// render in this colour when they're shooting. Default for P1 is red, P2 is blue.
     public var rifleColorHex: String
     /// Raw value of the player's `BulletTrailColor`. Stamped from

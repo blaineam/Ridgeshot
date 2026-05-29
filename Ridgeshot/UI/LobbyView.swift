@@ -26,7 +26,7 @@ struct LobbyView: View {
                     onMatchSelected: { match, gkMatch in
                         // Hand BOTH refs through — the GK match reference
                         // is what GameView uses to call `endTurn` after each
-                        // arrow. Previously this was discarded, which meant
+                        // shot. Previously this was discarded, which meant
                         // online matches played out entirely locally and
                         // never reached the opponent.
                         session.enterOnlineMatch(match, gkMatch: gkMatch)

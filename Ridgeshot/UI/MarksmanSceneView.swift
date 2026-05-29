@@ -11,13 +11,13 @@ struct MarksmanSceneView: UIViewRepresentable {
     @ObservedObject var engine: ShotEngine
     let fireTrigger: Bool
     let shot: Shot?
-    let resetNonce: Int          // bump to ask the scene to reload the next arrow
-    let shooterRifleColorHex: String   // hex colour of the currently shooting player's bow
+    let resetNonce: Int          // bump to ask the scene to reload the next round
+    let shooterRifleColorHex: String   // hex colour of the currently shooting player's rifle
     let shooterTrailColorRaw: String   // BulletTrailColor raw value for the active shooter
-    let onArrowLanded: () -> Void
+    let onShotLanded: () -> Void
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(station: engine.station, onArrowLanded: onArrowLanded)
+        Coordinator(station: engine.station, onShotLanded: onShotLanded)
     }
 
     func makeUIView(context: Context) -> SCNView {
@@ -50,7 +50,7 @@ struct MarksmanSceneView: UIViewRepresentable {
         uiView.delegate = nil
 
         // The SCNScene we built holds 400+ nodes (trees, grass, mountains,
-        // animal composite, bow rig, fog, lights). Releasing all that
+        // animal composite, rifle rig, fog, lights). Releasing all that
         // synchronously on the main thread was a major cause of the
         // "10-second freeze" between Results→Menu / Results→Rematch
         // button taps: SwiftUI calls dismantleUIView on the main thread,
@@ -85,7 +85,7 @@ struct MarksmanSceneView: UIViewRepresentable {
         )
         if fireTrigger, let shot = shot, !context.coordinator.didFire {
             context.coordinator.didFire = true
-            context.coordinator.fire(shot: shot, onLanded: onArrowLanded)
+            context.coordinator.fire(shot: shot, onLanded: onShotLanded)
         }
         if !fireTrigger {
             context.coordinator.didFire = false
@@ -102,7 +102,7 @@ struct MarksmanSceneView: UIViewRepresentable {
         var didFire = false
         var inFollowCam = false
         private var station: ShotStation
-        private let onArrowLanded: () -> Void
+        private let onShotLanded: () -> Void
         private var lastStage: ShotStage = .idle
         private var lastResetNonce: Int = 0
         // Cache the last-applied SCN values so update() can early-out when
@@ -117,10 +117,10 @@ struct MarksmanSceneView: UIViewRepresentable {
         private var lastAppliedRifleColorHex: String = ""
         private var lastAppliedTrailColorRaw: String = ""
 
-        init(station: ShotStation, onArrowLanded: @escaping () -> Void) {
+        init(station: ShotStation, onShotLanded: @escaping () -> Void) {
             self.station = station
             self.scene = MarksmanScene(station: station)
-            self.onArrowLanded = onArrowLanded
+            self.onShotLanded = onShotLanded
             // Capture the non-optional scene reference now (self.scene is
             // typed `MarksmanScene!` so we have to forcibly unwrap for the
             // bg closure capture — it can't be nil at this point because
@@ -181,11 +181,11 @@ struct MarksmanSceneView: UIViewRepresentable {
 
             if resetNonce != lastResetNonce {
                 lastResetNonce = resetNonce
-                scene.reloadNextArrow()
-                // Player switched — recolour the bow ONLY when the hex
+                scene.reloadNextShot()
+                // Player switched — recolour the rifle ONLY when the hex
                 // actually changed. setRifleColor walks the rig and recreates
                 // materials, so we don't want to do that every reset if it's
-                // the same player picking up another arrow.
+                // the same player picking up another round.
                 if rifleColorHex != lastAppliedRifleColorHex {
                     scene.setRifleColor(UIColor(hex: rifleColorHex))
                     lastAppliedRifleColorHex = rifleColorHex

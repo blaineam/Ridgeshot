@@ -3,8 +3,8 @@ import Foundation
 /// Stage in the shot cycle.
 public enum ShotStage: Equatable, Sendable {
     case idle
-    case raising(power: Double)        // 0…1 as bow is being drawn
-    case holding(holdSeconds: Double) // at full draw, hold timer accumulating
+    case raising(power: Double)        // 0…1 as the rifle is being shouldered
+    case holding(holdSeconds: Double) // at full settle, hold timer accumulating
     case fired
     case overheld                      // held too long, shot fouled — auto-release with heavy sway
 }

@@ -311,7 +311,7 @@ final class GameCenterManager: ObservableObject {
     ///
     /// `localSlot` is the slot the local player occupied. For
     /// pass-and-play matches (where the local user owns both slots) the
-    /// caller passes `nil` and we fold in both slots' arrows so the
+    /// caller passes `nil` and we fold in both slots' shots so the
     /// accuracy / season-score values still reflect what was just played.
     ///
     /// `wasLocalWin` is `true` only for ONLINE wins — pass-and-play and

@@ -13,7 +13,7 @@ struct RifleControlOverlay: View {
     @State private var dragAnchor: CGSize = .zero
     /// Translation snapshot taken the first frame at .holding. All aim-drag
     /// math is relative to THIS, not the initial touch-down — so the natural
-    /// downward drift of a finger pulling the bow back doesn't register as
+    /// downward drift of a finger pulling the rifle back doesn't register as
     /// aim before the peep ring is even open.
     @State private var fullDrawAnchor: CGSize?
 
@@ -54,10 +54,10 @@ struct RifleControlOverlay: View {
             engine.aimAdjustTarget = .zero
         case .raising:
             // INTENTIONALLY IGNORE drag during the draw phase. Pulling the
-            // bow takes ~300ms of holding the screen, during which the
+            // rifle takes ~300ms of holding the screen, during which the
             // player's finger drifts a few dozen points — almost always
             // downward. Without this, that drift gets captured as deliberate
-            // aim and the arrow flies wildly low before the peep ring even
+            // aim and the bullet flies wildly low before the reticle even
             // finishes opening.
             break
         case .holding, .overheld:

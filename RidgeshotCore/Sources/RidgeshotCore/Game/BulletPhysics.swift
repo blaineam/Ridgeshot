@@ -17,7 +17,7 @@ public enum BulletPhysics {
     ///     halfway to the zero).
     ///   * ~20cm drop at 300yd, ~50cm at 400yd, ~1m at 500yd, ~3m at 800yd —
     ///     visible drop progression that maps cleanly onto Christmas-tree
-    ///     MIL holdover marks while staying flatter than an arrow's arc.
+    ///     MIL holdover marks while staying flatter than a bow's arc.
     public static let muzzleVelocity: Double = 800.0
 
     /// Acceleration of gravity, m/s².

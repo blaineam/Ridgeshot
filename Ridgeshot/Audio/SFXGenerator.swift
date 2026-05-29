@@ -6,7 +6,7 @@ import Accelerate
 ///
 /// Ridgeshot reskin: the API kept its original method names so callers
 /// (GameView, AudioManager) don't change, but the implementations were
-/// retuned from "bow / arrow / wood-thunk" to "bolt-action rifle / steel-
+/// retuned from the original "bow / arrow / wood-thunk" to "bolt-action rifle / steel-
 /// ping / dirt-thud". The musical pad palette in `ProceduralMusicPlayer`
 /// shifted alongside this — see that file for the frontier-marksman mood.
 enum SFXGenerator {

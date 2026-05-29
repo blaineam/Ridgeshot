@@ -20,19 +20,19 @@ public enum MatchEngine {
 
     public static func currentStation(for match: Match) -> ShotStation? {
         let stations = RangeBuilder.stations(for: match)
-        let absoluteArrow = match.endIndex * match.format.shotsPerEnd + match.shotIndex
-        guard absoluteArrow < stations.count else { return nil }
-        return stations[absoluteArrow]
+        let absoluteShot = match.endIndex * match.format.shotsPerEnd + match.shotIndex
+        guard absoluteShot < stations.count else { return nil }
+        return stations[absoluteShot]
     }
 
     private static func advanceTurn(in match: Match) -> Match {
         var out = match
-        // Within an end, alternate after every arrow.
+        // Within an end, alternate after every shot.
         out.currentShooter = out.currentShooter.opponent
-        // When BOTH players finish the same arrow index, move to next arrow / next end.
-        let arrowsByOne = out.shotsByPlayer[.one]?.count ?? 0
-        let arrowsByTwo = out.shotsByPlayer[.two]?.count ?? 0
-        if arrowsByOne == arrowsByTwo {
+        // When BOTH players finish the same shot index, move to next shot / next end.
+        let shotsByOneCount = out.shotsByPlayer[.one]?.count ?? 0
+        let shotsByTwoCount = out.shotsByPlayer[.two]?.count ?? 0
+        if shotsByOneCount == shotsByTwoCount {
             out.shotIndex += 1
             if out.shotIndex >= out.format.shotsPerEnd {
                 out.shotIndex = 0
@@ -44,17 +44,17 @@ public enum MatchEngine {
 
     private static func checkOutcome(in match: Match) -> Match {
         var out = match
-        let arrowsByOne = out.shotsByPlayer[.one]?.count ?? 0
-        let arrowsByTwo = out.shotsByPlayer[.two]?.count ?? 0
+        let shotsByOneCount = out.shotsByPlayer[.one]?.count ?? 0
+        let shotsByTwoCount = out.shotsByPlayer[.two]?.count ?? 0
         let total = out.format.endsCount * out.format.shotsPerEnd
-        let bothDone = arrowsByOne >= total && arrowsByTwo >= total
+        let bothDone = shotsByOneCount >= total && shotsByTwoCount >= total
         let s1 = out.score(for: .one)
         let s2 = out.score(for: .two)
         let threshold = out.format.winThreshold
 
-        // Early-out via threshold: only when the opponent has had equal arrows
-        // (so a player can't "win" mid-end with arrows yet to come).
-        if arrowsByOne == arrowsByTwo {
+        // Early-out via threshold: only when the opponent has had equal shots
+        // (so a player can't "win" mid-end with shots yet to come).
+        if shotsByOneCount == shotsByTwoCount {
             if s1 > s2 && s1 >= threshold { out.outcome = .player1Won; return out }
             if s2 > s1 && s2 >= threshold { out.outcome = .player2Won; return out }
         }
@@ -68,7 +68,7 @@ public enum MatchEngine {
         return out
     }
 
-    /// Append a single sudden-death station to a tied match and unlock arrow flow.
+    /// Append a single sudden-death station to a tied match and unlock the shot flow.
     public static func startShootOff(in match: Match, station: ShotStation) -> Match {
         var out = match
         out.outcome = .inProgress

@@ -48,7 +48,7 @@ final class MarksmanScene: SCNScene {
     private let sceneryDistanceMeters: Double
 
     // First-person defaults — cached so we can restore them from anywhere
-    // (follow-cam completion, reloadNextArrow safety net, etc.).
+    // (follow-cam completion, reloadNextShot safety net, etc.).
     private var fpCameraPosition = SCNVector3(0, 1.65, 0)
     private var fpCameraEuler = SCNVector3(0, 0, 0)
     private var fpFOV: CGFloat = 60
@@ -56,7 +56,7 @@ final class MarksmanScene: SCNScene {
     /// True once `decorate()` has finished adding the heavy scenery (trees,
     /// grass, snow drifts, mountains, clouds, weather). Init only builds the
     /// minimum the player sees first frame (sky/fog/lights/camera/ground/
-    /// target/bow/rangemarkers/flag) so rematch isn't a multi-second freeze.
+    /// target/rifle/rangemarkers/flag) so rematch isn't a multi-second freeze.
     private(set) var decorated = false
 
     init(station: ShotStation) {
@@ -78,13 +78,13 @@ final class MarksmanScene: SCNScene {
         fogStartDistance = 30
         // Fog ramp ends well PAST the target so the target itself
         // doesn't sit in heavy haze. Pinline used target + 80 m which
-        // worked for 50 m archery shots but at 600 yd put the boss in
+        // worked for 50 m Pinline archery shots but at 600 yd put the boss in
         // ~85% fog — invisible.
         fogEndDistance = CGFloat(station.distanceMeters) * 2.0 + 400
         fogDensityExponent = 1.6
 
         // CORE — visible foreground props the player MUST see the moment
-        // the LoadingSplash dismisses (lights, camera, ground, bow rig,
+        // the LoadingSplash dismisses (lights, camera, ground, rifle rig,
         // target, range markers, wind flag). Total under 100 nodes. The
         // heavy backdrop (trees, grass, mountains, snow drifts, clouds,
         // weather — 400+ nodes worst case) is deferred to decorate() which
@@ -412,11 +412,11 @@ final class MarksmanScene: SCNScene {
         // Explicit horizontal projection so that `fieldOfView` is measured
         // across the screen WIDTH. AimCalibration.metersPerPointConstant
         // uses screen.width to compute the pin's pts/m scale, so for the
-        // pin's vertical offset to match the arrow's actual rendered
+        // reticle's vertical offset to match the bullet's actual rendered
         // vertical offset the camera MUST project horizontally. If the
         // default were ever .vertical, the pin would show vertical aim at
-        // half the pixel-offset that the arrow actually lands at — making
-        // arrows appear "low" relative to where the pin was pointing
+        // half the pixel-offset that the bullet actually lands at — making
+        // bullets appear "low" relative to where the reticle was pointing
         // (which is exactly what the user reported on Olympic mode).
         camera.projectionDirection = .horizontal
         cameraNode.camera = camera
@@ -439,7 +439,7 @@ final class MarksmanScene: SCNScene {
         fpFOV = 60
     }
 
-    /// Restore the camera to the first-person pose and reparent the bow rig back under
+    /// Restore the camera to the first-person pose and reparent the rifle rig back under
     /// the camera (in case follow-cam orphaned it). Safe to call any time.
     func restoreFirstPerson() {
         SCNTransaction.begin()
@@ -756,7 +756,7 @@ final class MarksmanScene: SCNScene {
         }
     }
 
-    // MARK: - Bow + arrow + target + flag
+    // MARK: - Rifle + bullet + target + flag
 
     private func buildFirstPersonRig() {
         cameraNode.addChildNode(rig.root)
@@ -890,7 +890,7 @@ final class MarksmanScene: SCNScene {
 
         // Build the world-frame flight path. The trajectory function returns points in
         // "muzzle frame" (y=0 at muzzle height) with the LAST point ending at hit.y
-        // above the muzzle level. Real-world physics: arrow starts at the bow's muzzle
+        // above the muzzle level. Real-world physics: bullet starts at the rifle's muzzle
         // and lands at the bullseye on the FRONT FACE of the boss.
         //
         // We do TWO corrections, BOTH linearly with z-progress so the parabolic shape
@@ -918,10 +918,10 @@ final class MarksmanScene: SCNScene {
         flyingBullet.isHidden = false
 
         // Follow-cam timeline (only when followCam=true):
-        //   phase 1 — TRAIL    (duration: flightDuration * 4.5)  camera tracks arrow, zooming in
+        //   phase 1 — TRAIL    (duration: flightDuration * 4.5)  camera tracks bullet, zooming in
         //   phase 2 — HOLD     (duration: 0.7s)                  camera lingers on impact, slow orbit
         //   phase 3 — RETURN   (duration: 0.7s)                  camera dollies back to first-person
-        // When followCam=false the arrow just flies and we're done.
+        // When followCam=false the bullet just flies and we're done.
         let flightDuration: TimeInterval = followCam ? duration * 4.5 : duration
         let holdDuration: TimeInterval = followCam ? 0.7 : 0
         let returnDuration: TimeInterval = followCam ? 0.7 : 0
@@ -1006,14 +1006,14 @@ final class MarksmanScene: SCNScene {
                 let dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z
                 let yaw = atan2(dx, -dz)
                 let pitch = atan2(dy, sqrt(dx * dx + dz * dz))
-                // Pitch is positive when arrow ascends. For SceneKit eulerAngles.x,
-                // positive rotation around x tilts the arrow's tip UP. So use +pitch
-                // directly (not negated) so descending arrows actually point down.
+                // Pitch is positive when bullet ascends. For SceneKit eulerAngles.x,
+                // positive rotation around x tilts the bullet's tip UP. So use +pitch
+                // directly (not negated) so descending bullets actually point down.
                 node.eulerAngles = SCNVector3(pitch, yaw, 0)
 
                 if followCam {
                     let cam = self.cameraNode
-                    // Camera trails the arrow but PULLS BACK as it approaches impact
+                    // Camera trails the bullet but PULLS BACK as it approaches impact
                     // so the final frame isn't 0.5m from the boss face (which made the
                     // target fill the whole screen and read as "flew through").
                     // Tail grows from 0.85m at start to 1.8m at impact.
@@ -1079,7 +1079,7 @@ final class MarksmanScene: SCNScene {
             guard let self = self else { completion(); return }
             if followCam {
                 // Phase 3 should have landed us at first-person. Snap final to be exact,
-                // and ensure the rig is reparented + the bow is ready for the next shot.
+                // and ensure the rig is reparented + the rifle is ready for the next shot.
                 self.restoreFirstPerson()
             }
             _ = rigParent
@@ -1087,7 +1087,7 @@ final class MarksmanScene: SCNScene {
         }
     }
 
-    func reloadNextArrow() {
+    func reloadNextShot() {
         flyingBullet.isHidden = true
         rig.resetForNextShot()
         // Safety net: even if a previous follow-cam's completion was missed, restore
@@ -1170,7 +1170,7 @@ final class MarksmanScene: SCNScene {
     }
 
     /// Direct camera FOV — caller passes the exact value tied to aimProgress so
-    /// zoom moves in lock-step with the bow draw. No internal blend.
+    /// zoom moves in lock-step with the rifle aim. No internal blend.
     func setCameraFOV(_ newFOV: CGFloat) {
         guard let cam = cameraNode.camera else { return }
         SCNTransaction.begin()
@@ -1184,7 +1184,7 @@ final class MarksmanScene: SCNScene {
         rig.setAimProgress(progress)
     }
 
-    /// Set the bow's riser/limb colour — used to render each player's preferred colour
+    /// Set the rifle's stock/forend colour — used to render each player's preferred colour
     /// when it's their turn to shoot.
     /// Update the active shooter's tracer colour AND the colour the
     /// next bullet hole will be stamped in. Called by the SwiftUI

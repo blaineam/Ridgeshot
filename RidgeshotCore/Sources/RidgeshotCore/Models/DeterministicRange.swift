@@ -114,7 +114,7 @@ public enum RangeBuilder {
         }
 
         // Wind: lateral-only (left or right cross), no head/tail component.
-        // Heading = +π/2 means pure right cross (pushes arrow right),
+        // Heading = +π/2 means pure right cross (pushes bullet right),
         // -π/2 means pure left cross. Coin-flip per shot. Speed 0…5 m/s
         // with cubed bias toward calm.
         let heading: Double = Bool.random(using: &rng) ? .pi / 2 : -.pi / 2

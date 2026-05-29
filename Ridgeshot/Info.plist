@@ -50,7 +50,7 @@
     <key>ITSAppUsesNonExemptEncryption</key>
     <false/>
     <key>NSGameKitUsageDescription</key>
-    <string>Play turn-based archery matches with friends through Game Center.</string>
+    <string>Play turn-based rifle marksman matches with friends through Game Center.</string>
     <key>GKGameCenterEnabled</key>
     <true/>
     <key>CFBundleURLTypes</key>

@@ -103,7 +103,7 @@ private struct Content: View {
                     resetNonce: resetNonce,
                     shooterRifleColorHex: shooterRifleColorHex,
                     shooterTrailColorRaw: shooterTrailColorRaw,
-                    onArrowLanded: handleArrowLanded
+                    onShotLanded: handleShotLanded
                 )
                 .ignoresSafeArea()
 
@@ -237,12 +237,12 @@ private struct Content: View {
         let snapshot = shot
         DispatchQueue.main.asyncAfter(deadline: .now() + 7.5) {
             if self.bulletFlying && self.lastShot?.id == snapshot.id {
-                self.handleArrowLanded()
+                self.handleShotLanded()
             }
         }
     }
 
-    private func handleArrowLanded() {
+    private func handleShotLanded() {
         guard let shot = lastShot else { return }
         guard processedLandingForShot != shot.id else { return }
         processedLandingForShot = shot.id

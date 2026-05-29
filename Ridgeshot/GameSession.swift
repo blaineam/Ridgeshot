@@ -16,13 +16,13 @@ final class GameSession: ObservableObject {
         case results(Match)
     }
 
-    /// How the current match was originated. Drives the post-arrow flow:
-    ///   * `.local` — pass-and-play on one device. After each arrow, show
+    /// How the current match was originated. Drives the post-shot flow:
+    ///   * `.local` — pass-and-play on one device. After each shot, show
     ///     handoff overlay between shooters.
     ///   * `.gameCenter` — turn-based online via GKTurnBasedMatch. After
-    ///     each arrow, call `endTurn` on the GK match and surface a
+    ///     each shot, call `endTurn` on the GK match and surface a
     ///     "Waiting on opponent" overlay.
-    ///   * `.iMessage` — opened from a Ridgeshot bubble. After each arrow,
+    ///   * `.iMessage` — opened from a Ridgeshot bubble. After each shot,
     ///     stash the updated match in App Group storage and bounce the
     ///     user back to Messages to send the next bubble.
     enum MatchOrigin: Equatable {
@@ -60,7 +60,7 @@ final class GameSession: ObservableObject {
 
     /// The Game Center match handle for the currently-active online match.
     /// Held strongly through the entire `.game` route so GameView can call
-    /// `endTurn` on it after each arrow. Nil for local / iMessage matches.
+    /// `endTurn` on it after each shot. Nil for local / iMessage matches.
     var currentGKMatch: GKTurnBasedMatch?
 
     /// Local preference for what kind of targets new matches use. Saved to
@@ -158,7 +158,7 @@ final class GameSession: ObservableObject {
 
     /// Entry point used by TurnBasedLobbyView when the matchmaker hands us
     /// both a domain Match and the underlying GKTurnBasedMatch. Captures
-    /// the GK reference so GameView can submit `endTurn` after each arrow.
+    /// the GK reference so GameView can submit `endTurn` after each shot.
     func enterOnlineMatch(_ match: Match, gkMatch: GKTurnBasedMatch) {
         matchOrigin = .gameCenter
         currentGKMatch = gkMatch
@@ -168,7 +168,7 @@ final class GameSession: ObservableObject {
     /// Entry point used by the URL-scheme handler when the user taps "Take
     /// my turn" from an iMessage bubble. Routes directly to .game(match)
     /// with iMessage origin so GameView knows to bounce back to Messages
-    /// instead of advancing locally after the arrow lands.
+    /// instead of advancing locally after the shot lands.
     func enterIMessageMatch(_ match: Match) {
         matchOrigin = .iMessage
         currentGKMatch = nil
@@ -276,7 +276,7 @@ final class GameSession: ObservableObject {
 
     // MARK: - Online turn submission
 
-    /// Submit a single-arrow turn over Game Center. Called by GameView
+    /// Submit a single-shot turn over Game Center. Called by GameView
     /// after `handleArrowLanded` records the shot, but only when the
     /// match origin is `.gameCenter` and the match isn't yet complete.
     /// Returns once GameKit has accepted the turn so the caller can
@@ -353,7 +353,7 @@ final class GameSession: ObservableObject {
             route = .lobby(.classic)
 
         case "game-olympic":
-            // Mid-match Olympic shot. A few arrows recorded so the
+            // Mid-match Olympic shot. A few shots recorded so the
             // HUD shows a real-looking running score.
             var match = Match(
                 format: .classic,
@@ -441,7 +441,7 @@ final class GameSession: ObservableObject {
 
     /// Manufacture a small number of recorded shots so the HUD and Results
     /// screens have realistic numbers during screenshot capture. Distributes
-    /// totals roughly evenly across the format's arrows-per-end.
+    /// totals roughly evenly across the format's shots-per-end.
     private func seedPracticeShots(into match: Match, p1Total: Int, p2Total: Int) -> Match {
         var m = match
         let endsTaken = 2
@@ -454,9 +454,9 @@ final class GameSession: ObservableObject {
         var p1Remaining = p1Total
         var p2Remaining = p2Total
         for endIdx in 0..<endsTaken {
-            for arrowIdx in 0..<perEnd {
-                let p1Score = min(p1Remaining, max(0, p1Total / (endsTaken * perEnd) + (arrowIdx.isMultiple(of: 2) ? 1 : 0)))
-                let p2Score = min(p2Remaining, max(0, p2Total / (endsTaken * perEnd) + (arrowIdx == 1 ? 1 : 0)))
+            for shotIdx in 0..<perEnd {
+                let p1Score = min(p1Remaining, max(0, p1Total / (endsTaken * perEnd) + (shotIdx.isMultiple(of: 2) ? 1 : 0)))
+                let p2Score = min(p2Remaining, max(0, p2Total / (endsTaken * perEnd) + (shotIdx == 1 ? 1 : 0)))
                 p1Remaining -= p1Score
                 p2Remaining -= p2Score
                 let station = ShotStation(
@@ -468,7 +468,7 @@ final class GameSession: ObservableObject {
                     weather: .clear
                 )
                 p1.append(Shot(
-                    endIndex: endIdx, shotIndex: arrowIdx,
+                    endIndex: endIdx, shotIndex: shotIdx,
                     station: station,
                     chosenHoldoverYards: 30,
                     aimOffset: AimOffset(xMeters: 0, yMeters: 0),
@@ -477,7 +477,7 @@ final class GameSession: ObservableObject {
                     holdSeconds: 2.0
                 ))
                 p2.append(Shot(
-                    endIndex: endIdx, shotIndex: arrowIdx,
+                    endIndex: endIdx, shotIndex: shotIdx,
                     station: station,
                     chosenHoldoverYards: 30,
                     aimOffset: AimOffset(xMeters: 0, yMeters: 0),

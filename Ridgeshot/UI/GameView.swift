@@ -34,7 +34,7 @@ struct GameView: View {
     // (The previous in-GameView `routingToResults` fade has moved up to
     // ContentView via `GameSession.routeTransitionFading` so the curtain
     // can span the .game → .results route swap. See ContentView for the
-    // overlay site, and `handleArrowLanded` below for the trigger.)
+    // overlay site, and `handleShotLanded` below for the trigger.)
 
     init(initialMatch: Match) {
         self.initialMatch = initialMatch
@@ -61,7 +61,7 @@ struct GameView: View {
                     resetNonce: resetNonce,
                     shooterRifleColorHex: match.player(at: match.currentShooter).rifleColorHex,
                     shooterTrailColorRaw: match.player(at: match.currentShooter).trailColorRaw,
-                    onArrowLanded: handleArrowLanded
+                    onShotLanded: handleShotLanded
                 )
                 .ignoresSafeArea()
                 .scaleEffect(slowMo ? 1.05 : 1.0)
@@ -109,7 +109,7 @@ struct GameView: View {
                 EndSummaryOverlay(match: match) {
                     showEndSummary = false
                     // End summary already serves as a natural handoff — in a
-                    // local match, follow it with the per-arrow pass screen
+                    // local match, follow it with the per-shot pass screen
                     // unless the match just ended.
                     if isLocalMatch && !match.isComplete {
                         awaitingHandoffTo = match.currentShooter
@@ -150,7 +150,7 @@ struct GameView: View {
             }
 
             // iMessage post-turn handoff — local player completed their
-            // arrow, now they need to send the bubble back. The CTA opens
+            // shot, now they need to send the bubble back. The CTA opens
             // Messages so they can pick the conversation; the extension
             // reads the pending payload from App Group storage.
             if isIMessageMatch && pendingIMessageReturn {
@@ -255,14 +255,14 @@ struct GameView: View {
     }
 
     /// True when this match's origin is `.gameCenter` — drives the
-    /// post-arrow flow (call `endTurn` instead of `setupNextShot`) and
+    /// post-shot flow (call `endTurn` instead of `setupNextShot`) and
     /// the "Waiting for opponent" overlay.
     private var isOnlineMatch: Bool {
         session.matchOrigin == .gameCenter
     }
 
     /// True when this match was opened from an iMessage bubble. After an
-    /// arrow lands we stash the updated payload and surface a "Send turn
+    /// shot lands we stash the updated payload and surface a "Send turn
     /// back" CTA instead of advancing locally.
     private var isIMessageMatch: Bool {
         session.matchOrigin == .iMessage
@@ -283,10 +283,10 @@ struct GameView: View {
         match.isLocalTurn(localPlayerId: localPlayerId)
     }
 
-    /// Should the bow controls be locked because it's the opponent's turn?
+    /// Should the rifle controls be locked because it's the opponent's turn?
     ///
     /// ONLY applies to online / iMessage matches — in pass-and-play, BOTH
-    /// players shoot from the same device, so the bow is always available
+    /// players shoot from the same device, so the rifle is always available
     /// regardless of which slot is the current shooter. Without this gate,
     /// player 2 in a pass-and-play match would have their controls hidden
     /// because `Match.localPlayerSlot(matching:)` resolves to `.one` (the
@@ -327,7 +327,7 @@ struct GameView: View {
         sightZoomed = false
         scorePopup = nil
         hapticStageMarker = .idle
-        // Reset the landing-guard for the next shot, otherwise the next handleArrowLanded
+        // Reset the landing-guard for the next shot, otherwise the next handleShotLanded
         // would bail out as a duplicate.
         processedLandingForShot = nil
 
@@ -367,7 +367,7 @@ struct GameView: View {
         // Overdraw auto-release safety: if the engine fired the shot on its own
         // (player held past holdToOverheld + 1s without lifting), the touch-up
         // handler may never run. Detect the .fired stage here and trigger the
-        // arrow-flight flow exactly once.
+        // bullet-flight flow exactly once.
         if case .fired = stage,
            !bulletFlying,
            let engine = shotEngine,
@@ -391,7 +391,7 @@ struct GameView: View {
             return
         }
         // Per-shot diagnostic logging stripped for the perf pass. It was
-        // useful while diagnosing the pin/arrow alignment bug but now
+        // useful while diagnosing the reticle/bullet alignment bug but now
         // every release fired 10+ print()s plus 9 String(format:) calls
         // on the main thread — contributing to the "tap feels frozen"
         // perception on iPhone 17 Pro Max. If we need this again, gate
@@ -412,14 +412,14 @@ struct GameView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 7.5) {
             if self.bulletFlying && self.lastShot?.id == snapshotShot.id {
                 pinlog("startBulletFlight 7.5s watchdog FIRED — forcing landed")
-                self.handleArrowLanded()
+                self.handleShotLanded()
             }
         }
     }
 
     @State private var processedLandingForShot: UUID?
 
-    private func handleArrowLanded() {
+    private func handleShotLanded() {
         guard let shot = lastShot else { return }
         // Idempotent: protect against the fallback firing after a real completion.
         guard processedLandingForShot != shot.id else { return }
@@ -430,7 +430,7 @@ struct GameView: View {
 
         // Per-shot leaderboards — fires the longest-shot and (when
         // applicable) the Olympic ten-ring boards. Always a local shot:
-        // `handleArrowLanded` is only invoked when THIS device just
+        // `handleShotLanded` is only invoked when THIS device just
         // released, so it's never an opponent's online turn even when
         // the match origin is `.gameCenter`. Pass-and-play counts BOTH
         // shooters as the local player (same device, same Game Center
@@ -530,7 +530,7 @@ struct GameView: View {
             } else if isEndBoundary {
                 showEndSummary = true
             } else if isOnlineMatch {
-                // ONE arrow = ONE online turn. Hand off to opponent.
+                // ONE shot = ONE online turn. Hand off to opponent.
                 // The opponent's response will arrive via the GK turn
                 // listener, which decodes the updated match and re-routes
                 // back to .game(updatedMatch).
@@ -546,7 +546,7 @@ struct GameView: View {
                     scorePopup = nil
                 }
             } else if isIMessageMatch {
-                // ONE arrow = ONE iMessage turn. Save the payload and
+                // ONE shot = ONE iMessage turn. Save the payload and
                 // surface the "Send your turn" CTA. The actual bubble
                 // send happens in the extension when the user re-opens
                 // the conversation. The save runs through a
@@ -661,7 +661,7 @@ struct LoadingSplash: View {
             .ignoresSafeArea()
 
             VStack(spacing: 22) {
-                // Peep-ring + spinning arrow tip — references the in-game sight.
+                // Reticle ring + spinning indicator — references the in-game scope.
                 ZStack {
                     Circle()
                         .stroke(brass, lineWidth: 4)
@@ -710,7 +710,7 @@ private final class BridgeTarget: NSObject {
 
 // MARK: - Waiting-for-opponent overlay (Game Center turn-based)
 
-/// Shown after the local player submits their arrow over Game Center.
+/// Shown after the local player submits their shot over Game Center.
 /// Blocks RifleControlOverlay until the opponent ends their turn — at
 /// which point GKLocalPlayerListener fires and the game advances.
 ///
@@ -775,7 +775,7 @@ struct WaitingForOpponentOverlay: View {
 
 // MARK: - iMessage return overlay
 
-/// Shown after the local player completes their arrow in an iMessage-
+/// Shown after the local player completes their shot in an iMessage-
 /// originated match. Tells them their turn is ready to send and routes
 /// back to Messages so the extension can insert the new bubble.
 struct IMessageReturnOverlay: View {
@@ -835,8 +835,8 @@ struct IMessageReturnOverlay: View {
 
 // MARK: - Pass-and-play handoff overlay
 
-/// Shown between arrows in a local match — tells the device-holder to pass to
-/// the next shooter, with a bow-colour preview so it's instantly obvious who's
+/// Shown between shots in a local match — tells the device-holder to pass to
+/// the next shooter, with a rifle-colour preview so it's instantly obvious who's
 /// up. The "Ready" button advances the game (loads the next ShotEngine).
 struct HandoffOverlay: View {
     let player: Player
@@ -856,7 +856,7 @@ struct HandoffOverlay: View {
                     .tracking(6)
                     .foregroundStyle(.white.opacity(0.7))
 
-                // Big avatar circle in the next shooter's bow color so the
+                // Big avatar circle in the next shooter's rifle color so the
                 // user sees at a glance whose turn it is.
                 ZStack {
                     Circle()

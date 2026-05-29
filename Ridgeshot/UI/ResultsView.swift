@@ -129,8 +129,8 @@ private struct EndRow: View {
     let match: Match
     let end: Int
     var body: some View {
-        let p1Shots = arrows(for: .one)
-        let p2Shots = arrows(for: .two)
+        let p1Shots = shotScores(for: .one)
+        let p2Shots = shotScores(for: .two)
         HStack {
             Text("End \(end + 1)").font(.caption.monospaced()).frame(width: 54, alignment: .leading)
             HStack(spacing: 4) {
@@ -153,7 +153,7 @@ private struct EndRow: View {
         }
     }
 
-    private func arrows(for slot: PlayerSlot) -> [Int] {
+    private func shotScores(for slot: PlayerSlot) -> [Int] {
         let shots = match.shotsByPlayer[slot] ?? []
         return shots
             .filter { $0.endIndex == end }

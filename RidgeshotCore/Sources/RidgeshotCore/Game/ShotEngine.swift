@@ -2,7 +2,7 @@ import Foundation
 import Combine
 import simd
 
-/// Owns the live state for ONE arrow: draw stage, sway, wind, and produces the final Shot record.
+/// Owns the live state for ONE shot: aim stage, sway, wind, and produces the final Shot record.
 /// SwiftUI observes this and the SceneKit layer reads sway + aim to drive the visual.
 @MainActor
 public final class ShotEngine: ObservableObject {
@@ -17,10 +17,10 @@ public final class ShotEngine: ObservableObject {
     @Published public private(set) var holdSeconds: Double = 0
     @Published public private(set) var sightOffset: SIMD2<Double> = .zero
     @Published public private(set) var completedShot: Shot?
-    /// Where the bow is *actually* pointing right now — laggy follower of `aimAdjustTarget`.
+    /// Where the rifle is *actually* pointing right now — laggy follower of `aimAdjustTarget`.
     @Published public private(set) var aimAdjust: SIMD2<Double> = .zero
-    /// What the player is *trying* to aim at via finger drag. The bow follows this with inertia
-    /// so the reticle feels heavy — you're fighting a drawn compound bow, not nudging a cursor.
+    /// What the player is *trying* to aim at via finger drag. The rifle follows this with inertia
+    /// so the reticle feels heavy — you're settling a shouldered rifle, not nudging a cursor.
     public var aimAdjustTarget: SIMD2<Double> = .zero
     /// `nil` until the player explicitly taps a pin. Earlier this defaulted
     /// to 20yd which meant the 20yd pin always glowed as if it were the
@@ -61,9 +61,9 @@ public final class ShotEngine: ObservableObject {
         // Seed sightOffset to the sway's anchor offset RIGHT NOW so that an
         // instant tap-release shot has the random anchor offset applied —
         // sway.step() only runs during .holding ticks, and the player can
-        // release on the .drawing → .holding transition tick BEFORE any
+        // release on the .raising → .holding transition tick BEFORE any
         // .holding tick happens. Previously sightOffset stayed at .zero
-        // in that case → arrow lands at exact bullseye every time, which
+        // in that case → bullet lands at exact bullseye every time, which
         // is what reproduced "tap and immediate release = bullseye" in
         // the user's testing.
         sightOffset = sway.currentOffset

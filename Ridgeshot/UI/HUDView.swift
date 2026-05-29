@@ -190,14 +190,14 @@ private struct WindReadout: View {
     private var isWide: Bool { hSizeClass == .regular }
 
     var body: some View {
-        // BIG number = lateral component (what actually pushes the arrow
+        // BIG number = lateral component (what actually pushes the bullet
         // sideways). Small caption = total wind speed so the player knows
         // a "5 mph" wind that's mostly head-on shows up as e.g. "2 mph
         // lateral / 5 mph total". Earlier the BIG number was lateral only
         // and players assumed that was the total wind speed, which made
-        // the arrow-drift behaviour read as inconsistent.
-        let lateral = wind.lateralComponent           // + = pushes arrow RIGHT
-        let headOn = wind.headOnComponent             // + = head wind (slows arrow, more drop)
+        // the bullet-drift behaviour read as inconsistent.
+        let lateral = wind.lateralComponent           // + = pushes bullet RIGHT
+        let headOn = wind.headOnComponent             // + = head wind (slows bullet, more drop)
         let total = wind.speedMetersPerSecond
         let isCalm = total < 0.4
 
