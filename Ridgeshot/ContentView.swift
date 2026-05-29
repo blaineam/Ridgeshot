@@ -1,0 +1,102 @@
+import SwiftUI
+import RidgeshotCore
+import Foundation
+
+/// Single-line diagnostic logger with millisecond timestamps. Calls go to
+/// stdout, which Xcode captures live when the app is run via ⌘R.
+@inline(__always)
+func pinlog(_ tag: String) {
+    let t = Date().timeIntervalSinceReferenceDate
+    print(String(format: "[RIDGESHOT %.3f] %@", t, tag))
+}
+
+/// Main-thread hang watchdog. A background DispatchSourceTimer fires every
+/// 1s and posts a heartbeat to the main queue. If the heartbeat doesn't
+/// run within 2s of being posted, the main thread is hung — log a warning
+/// from the background timer (so we get a record even when main is stuck).
+enum MainThreadWatchdog {
+    private static let queue = DispatchQueue(label: "com.blainemiller.ridgeshot.watchdog", qos: .utility)
+    nonisolated(unsafe) private static var timer: DispatchSourceTimer?
+    nonisolated(unsafe) private static var lastHeartbeat = Date().timeIntervalSinceReferenceDate
+
+    static func start() {
+        let t = DispatchSource.makeTimerSource(queue: queue)
+        t.schedule(deadline: .now() + 1, repeating: 1)
+        t.setEventHandler {
+            let now = Date().timeIntervalSinceReferenceDate
+            let elapsed = now - lastHeartbeat
+            if elapsed > 2.0 {
+                print(String(format: "[RIDGESHOT %.3f] !!! MAIN THREAD HUNG for %.2fs", now, elapsed))
+            }
+            // Schedule next heartbeat to bump lastHeartbeat. If main is
+            // hung, this won't run, and the next watchdog tick will see
+            // the staleness.
+            DispatchQueue.main.async {
+                lastHeartbeat = Date().timeIntervalSinceReferenceDate
+            }
+        }
+        t.resume()
+        timer = t
+    }
+}
+
+struct ContentView: View {
+
+    @EnvironmentObject private var session: GameSession
+
+    var body: some View {
+        let _ = pinlog("ContentView.body route=\(routeName)")
+        return ZStack {
+            BackgroundGradient()
+            // .transition(.identity) on every case + .animation(nil) tells
+            // SwiftUI to swap route views WITHOUT any default fade. Without
+            // these, SwiftUI keeps the outgoing view alive for the duration
+            // of any transition animation — that was the 500ms ResultsView
+            // lingering after Main Menu tap.
+            switch session.route {
+            case .menu:
+                MainMenuView()
+                    .transition(.identity)
+            case .lobby(let format):
+                LobbyView(format: format)
+                    .transition(.identity)
+            case .leaderboard:
+                LeaderboardView()
+                    .transition(.identity)
+            case .game(let match):
+                GameView(initialMatch: match)
+                    .id(match.id)
+                    .transition(.identity)
+            case .results(let match):
+                ResultsView(match: match)
+                    .transition(.identity)
+            }
+        }
+        .animation(nil, value: routeName)
+        // No crossfade animation between routes. The animation looked
+        // smooth but added perceived lag on the game-over buttons (the
+        // tap "felt" frozen for the 0.18s the crossfade was running).
+        // Snapping between views makes button taps respond instantly.
+    }
+
+    private var routeName: String {
+        switch session.route {
+        case .menu: return "menu"
+        case .lobby: return "lobby"
+        case .leaderboard: return "leaderboard"
+        case .game: return "game"
+        case .results: return "results"
+        }
+    }
+}
+
+struct BackgroundGradient: View {
+    var body: some View {
+        LinearGradient(
+            colors: [Color(red: 0.05, green: 0.07, blue: 0.10),
+                     Color(red: 0.10, green: 0.15, blue: 0.20)],
+            startPoint: .top, endPoint: .bottom
+        )
+        .ignoresSafeArea()
+    }
+}

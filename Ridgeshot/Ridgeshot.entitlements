@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Game Center turn-based multiplayer + leaderboards. -->
+    <key>com.apple.developer.game-center</key>
+    <true/>
+    <!-- App Group entitlement is TEMPORARILY removed so the build can
+         sign with the cached development profiles (which were issued
+         BEFORE the App Group capability was added in the portal). The
+         new SceneKit-in-bubble flow doesn't need App Groups — everything
+         happens inside the extension and the bubble payload travels via
+         the MSMessage URL. Re-add when you formally register App
+         Groups on developer.apple.com and re-issue the profiles. -->
+</dict>
+</plist>

@@ -1,0 +1,140 @@
+import Foundation
+import RidgeshotCore
+
+/// Persists cumulative stats needed for Ridgeshot's leaderboards across app
+/// launches. Game Center's `submitScore` is BEST_SCORE — it only keeps the
+/// max you've ever submitted — so for "running total" leaderboards like
+/// total bullseyes or best win streak we have to track the running value
+/// locally and resubmit the rolling max.
+///
+/// All persisted in `UserDefaults.standard` under namespaced keys. Each
+/// match's contribution is recorded once at match-completion time via
+/// `recordMatch(_:winningSlot:localPlayerId:)`.
+///
+/// Read-back:
+///   * `bestMatchScore`   — single-match top score across all play
+///   * `totalBullseyes`   — cumulative Xs (score >= 10) across all play
+///   * `currentStreak`    — current online win streak (resets to 0 on loss)
+///   * `bestStreak`       — highest currentStreak ever reached
+///   * `totalArrows`      — cumulative arrows shot (any mode)
+///   * `totalScore`       — cumulative score across all play
+///   * `averageScoreTimes100` — totalScore × 100 / totalArrows (rounded
+///     int). Multiplied by 100 so we can submit as INTEGER but show two
+///     decimals' worth of resolution in the Game Center UI.
+@MainActor
+struct LeaderboardStats {
+
+    private static let bestMatchScoreKey = "ridgeshot.stats.bestMatchScore"
+    private static let totalBullseyesKey = "ridgeshot.stats.totalBullseyes"
+    private static let currentStreakKey  = "ridgeshot.stats.currentStreak"
+    private static let bestStreakKey     = "ridgeshot.stats.bestStreak"
+    private static let totalArrowsKey    = "ridgeshot.stats.totalArrows"
+    private static let totalScoreKey     = "ridgeshot.stats.totalScore"
+
+    static var bestMatchScore: Int {
+        UserDefaults.standard.integer(forKey: bestMatchScoreKey)
+    }
+    static var totalBullseyes: Int {
+        UserDefaults.standard.integer(forKey: totalBullseyesKey)
+    }
+    static var currentStreak: Int {
+        UserDefaults.standard.integer(forKey: currentStreakKey)
+    }
+    static var bestStreak: Int {
+        UserDefaults.standard.integer(forKey: bestStreakKey)
+    }
+    static var totalArrows: Int {
+        UserDefaults.standard.integer(forKey: totalArrowsKey)
+    }
+    static var totalScore: Int {
+        UserDefaults.standard.integer(forKey: totalScoreKey)
+    }
+
+    /// Average score per arrow, ×100 so a value like "742" reads as 7.42
+    /// average score per arrow. Returns 0 if no arrows have been shot.
+    static var averageScoreTimes100: Int {
+        let arrows = totalArrows
+        guard arrows > 0 else { return 0 }
+        return (totalScore * 100) / arrows
+    }
+
+    /// Minimum arrows required before the average leaderboard is submitted.
+    /// Keeps a single lucky 11 from putting an empty profile at the top of
+    /// the global average board.
+    static let avgScoreSubmitThreshold = 50
+
+    /// Roll the just-completed match into the persisted stats. `wasLocalWin`
+    /// only applies to ONLINE matches — for local pass-and-play / iMessage
+    /// matches, pass `nil` and the streak counters are left alone.
+    ///
+    /// Returns the bag of values we want to submit to Game Center now so the
+    /// caller (GameCenterManager.submitLeaderboardsForMatch) can fire them
+    /// off in one place.
+    @discardableResult
+    static func recordMatch(_ match: Match, wasLocalWin: Bool?, localPlayerId: String) -> Submission {
+        let defaults = UserDefaults.standard
+        let localSlot = match.localPlayerSlot(matching: localPlayerId)
+
+        // Per-arrow tallies — only count arrows the LOCAL player shot.
+        // Pass-and-play matches: count BOTH slots (both shooters are
+        // local), determined by absence of a slot match.
+        let arrows: [Shot]
+        if let slot = localSlot {
+            arrows = match.shotsByPlayer[slot] ?? []
+        } else {
+            arrows = (match.shotsByPlayer[.one] ?? []) + (match.shotsByPlayer[.two] ?? [])
+        }
+        let bullseyes = arrows.filter { $0.score >= 10 }.count
+        let matchScore: Int = {
+            if let slot = localSlot {
+                return match.score(for: slot)
+            }
+            return max(match.score(for: .one), match.score(for: .two))
+        }()
+        let arrowCount = arrows.count
+        let arrowsScoreSum = arrows.reduce(0) { $0 + $1.score }
+
+        // --- Best match score (single max ever) ---
+        let priorBest = defaults.integer(forKey: bestMatchScoreKey)
+        if matchScore > priorBest {
+            defaults.set(matchScore, forKey: bestMatchScoreKey)
+        }
+
+        // --- Cumulative bullseyes ---
+        defaults.set(defaults.integer(forKey: totalBullseyesKey) + bullseyes, forKey: totalBullseyesKey)
+
+        // --- Cumulative arrows + scores (for average) ---
+        defaults.set(defaults.integer(forKey: totalArrowsKey) + arrowCount, forKey: totalArrowsKey)
+        defaults.set(defaults.integer(forKey: totalScoreKey) + arrowsScoreSum, forKey: totalScoreKey)
+
+        // --- Online win-streak ---
+        if let win = wasLocalWin {
+            if win {
+                let next = defaults.integer(forKey: currentStreakKey) + 1
+                defaults.set(next, forKey: currentStreakKey)
+                if next > defaults.integer(forKey: bestStreakKey) {
+                    defaults.set(next, forKey: bestStreakKey)
+                }
+            } else {
+                defaults.set(0, forKey: currentStreakKey)
+            }
+        }
+
+        return Submission(
+            bestMatchScore: defaults.integer(forKey: bestMatchScoreKey),
+            totalBullseyes: defaults.integer(forKey: totalBullseyesKey),
+            bestStreak: defaults.integer(forKey: bestStreakKey),
+            averageScoreTimes100: averageScoreTimes100,
+            totalArrowsAfter: defaults.integer(forKey: totalArrowsKey)
+        )
+    }
+
+    /// Bundle of values to push to Game Center after recording a match.
+    struct Submission {
+        let bestMatchScore: Int
+        let totalBullseyes: Int
+        let bestStreak: Int
+        let averageScoreTimes100: Int
+        let totalArrowsAfter: Int
+    }
+}
