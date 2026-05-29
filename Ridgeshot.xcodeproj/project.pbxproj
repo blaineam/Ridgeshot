@@ -13,6 +13,7 @@
 		0DE7EEC2F17F45B3CD73D0F7 /* InMessageGameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3326BE834DD158AD9B990B16 /* InMessageGameView.swift */; };
 		0DF1A472F98D6D985E27E9C8 /* CelestialMaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FBAAD299FB1D7A6F4DE5341 /* CelestialMaker.swift */; };
 		0FA12A0A97FFC484A9164B56 /* HUDView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0C0C7A1257DC0C641BD7281 /* HUDView.swift */; };
+		13497CCC4A36F8A577865F10 /* InMessageAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89E86D0B2534896EEBF08DC7 /* InMessageAudio.swift */; };
 		218D0EAD2E0914BA28CEBE08 /* AudioManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F007834BEC99BCC1C8EA83C4 /* AudioManager.swift */; };
 		220069DEAE4BF2B0BB43C664 /* iPadAdapt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E79ED6616861D9ABF5040EF /* iPadAdapt.swift */; };
 		237939B7333ECC4F37FE6AB7 /* ProceduralMusicPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CE82DBACE763EB5F709A71 /* ProceduralMusicPlayer.swift */; };
@@ -46,6 +47,7 @@
 		7E1F44D562338D32915D0EDA /* RidgeshotApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94C5293A0A5F0F2DA285692B /* RidgeshotApp.swift */; };
 		86312DAA180B8BB3593DD2D6 /* GrassField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 554B2FF0E433C9B05A4145F6 /* GrassField.swift */; };
 		8E118E47DAF253C38B05DFC3 /* TutorialOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = C72624E05E106A36695806EC /* TutorialOverlay.swift */; };
+		8EFFD15EEE953C38827E690C /* InMessageAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89E86D0B2534896EEBF08DC7 /* InMessageAudio.swift */; };
 		959B35AC995803F2AD1C9BE1 /* MountainMaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B149AEDFC38E505500ED826 /* MountainMaker.swift */; };
 		96F77EF9CA5EBD9E34D16744 /* MatchPayloadCodec.swift in Sources */ = {isa = PBXBuildFile; fileRef = 797CC605B3A0940006BDD514 /* MatchPayloadCodec.swift */; };
 		97A9BA7D1A37824DE3CF7B8C /* CelestialMaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FBAAD299FB1D7A6F4DE5341 /* CelestialMaker.swift */; };
@@ -63,6 +65,7 @@
 		C1A670DF735EA87E0AF02499 /* RifleControlOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B7503CA1DC5E7A4A83C846F /* RifleControlOverlay.swift */; };
 		C6041BA45BAFA56788C102C5 /* TreeMaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6597D4438F085719B18EBDC /* TreeMaker.swift */; };
 		C85EE862DD08D0F98E4A09FD /* IMessageMatchBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FB873E98AFE0C9D5A3F05AD /* IMessageMatchBridge.swift */; };
+		CD2CFF962A267B25FE586ED6 /* SFXGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 146F660D71F2C29D7962A336 /* SFXGenerator.swift */; };
 		D1B0A7B7B47EAECAA592C279 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 88011DCEED37BB342527788E /* Assets.xcassets */; };
 		D204BEEE2E95DA5B7EC7AA57 /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62F78A194D676CF7A9E01C12 /* Palette.swift */; };
 		D57DE48FD97400DEFE9B3928 /* SFXGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 146F660D71F2C29D7962A336 /* SFXGenerator.swift */; };
@@ -132,6 +135,7 @@
 		82B2268302F1F368C2F79469 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		84D10CB3FAD479E03C35FC13 /* LobbyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LobbyView.swift; sourceTree = "<group>"; };
 		88011DCEED37BB342527788E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		89E86D0B2534896EEBF08DC7 /* InMessageAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InMessageAudio.swift; sourceTree = "<group>"; };
 		8B2ECD3500339997AB18BF1D /* CloudLayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudLayer.swift; sourceTree = "<group>"; };
 		8FB873E98AFE0C9D5A3F05AD /* IMessageMatchBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IMessageMatchBridge.swift; sourceTree = "<group>"; };
 		94C5293A0A5F0F2DA285692B /* RidgeshotApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RidgeshotApp.swift; sourceTree = "<group>"; };
@@ -254,6 +258,7 @@
 			children = (
 				8FB873E98AFE0C9D5A3F05AD /* IMessageMatchBridge.swift */,
 				D1D42CD671ED8654391EBD7E /* IMessageScreenshotStub.swift */,
+				89E86D0B2534896EEBF08DC7 /* InMessageAudio.swift */,
 				3326BE834DD158AD9B990B16 /* InMessageGameView.swift */,
 				797CC605B3A0940006BDD514 /* MatchPayloadCodec.swift */,
 				94C55D8F62A6DC77E846F946 /* SharedDefaults.swift */,
@@ -482,6 +487,7 @@
 				55E263BF4E776DD3B77767EE /* HapticsManager.swift in Sources */,
 				FD8F8CBB95A19063E4530FB0 /* IMessageMatchBridge.swift in Sources */,
 				FF12E418F18E359D47DDD5C0 /* IMessageScreenshotStub.swift in Sources */,
+				8EFFD15EEE953C38827E690C /* InMessageAudio.swift in Sources */,
 				0DE7EEC2F17F45B3CD73D0F7 /* InMessageGameView.swift in Sources */,
 				72E33BB1EE063796CB2EDCC6 /* LeaderboardStats.swift in Sources */,
 				32E6B38427DE09372CD4E710 /* LeaderboardView.swift in Sources */,
@@ -523,6 +529,7 @@
 				86312DAA180B8BB3593DD2D6 /* GrassField.swift in Sources */,
 				C85EE862DD08D0F98E4A09FD /* IMessageMatchBridge.swift in Sources */,
 				7A28082F3C5E168C2D03533F /* IMessageScreenshotStub.swift in Sources */,
+				13497CCC4A36F8A577865F10 /* InMessageAudio.swift in Sources */,
 				3165ED33FD304EE3C87B4B17 /* InMessageGameView.swift in Sources */,
 				DDE8DAD883C2BB66B5795579 /* MarksmanScene.swift in Sources */,
 				3043CB02DF0E1F33B4797E27 /* MarksmanSceneView.swift in Sources */,
@@ -535,6 +542,7 @@
 				4E6C4EB76C4D3DBC76D8D9B6 /* ProceduralTextures.swift in Sources */,
 				F89467FDDBAD23524DA96DD3 /* ReticleView.swift in Sources */,
 				70DCBE21C0D1F61B4C40CE48 /* RifleControlOverlay.swift in Sources */,
+				CD2CFF962A267B25FE586ED6 /* SFXGenerator.swift in Sources */,
 				5609595E73FDD337E767B8AD /* SharedDefaults.swift in Sources */,
 				070CF9952CA63BE182422A3F /* TargetGeometry.swift in Sources */,
 				A2D8AF29B0D0532B7062DDB2 /* TargetMover.swift in Sources */,
@@ -606,7 +614,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -688,7 +696,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;

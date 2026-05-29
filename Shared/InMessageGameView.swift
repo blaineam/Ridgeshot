@@ -10,10 +10,12 @@ import RidgeshotCore
 /// real game — not a 2D approximation.
 ///
 /// Differences from the main `GameView`:
-///   * No `GameSession` / `AudioManager` / `HapticsManager` /
-///     `UnitsPreference` dependencies. SFX + music are skipped (audio
-///     in an iMessage extension is sketchy anyway). Haptics use a
-///     direct `UIImpactFeedbackGenerator`.
+///   * No `GameSession` / `HapticsManager` / `UnitsPreference`
+///     dependencies. Music is skipped (the bubble's audio session is
+///     too volatile to maintain a 24 s scheduled loop). SFX uses a
+///     lightweight `InMessageAudio` that mirrors AudioManager's
+///     prewarmed-buffer pool. Haptics use a direct
+///     `UIImpactFeedbackGenerator`.
 ///   * Records ONE shot and hands the updated Match back via
 ///     `onTurnComplete`. The full match-flow / handoff / Game Center
 ///     wiring belongs to the host app.
@@ -67,6 +69,12 @@ private struct Content: View {
     @State private var resetNonce: Int = 0
     @State private var scorePopup: IMScorePopup?
     @State private var processedLandingForShot: UUID?
+
+    /// SFX engine for the bubble. Held in @StateObject-equivalent
+    /// `@State` so the AVAudioEngine isn't rebuilt on every view diff.
+    /// Created on first body render via `audioRef` below; reused for
+    /// the lifetime of this view.
+    @State private var audio: InMessageAudio = InMessageAudio()
 
     private let shooterRifleColorHex: String
     private let shooterTrailColorRaw: String
@@ -231,6 +239,7 @@ private struct Content: View {
 
     private func startBulletFlight(for shot: Shot) {
         InMessageHaptics.fire()
+        audio.playRelease()
         bulletFlying = true
         lastShot = shot
         // Safety fallback in case SCNAction completion never fires.
@@ -248,6 +257,7 @@ private struct Content: View {
         processedLandingForShot = shot.id
 
         InMessageHaptics.impact(score: shot.score)
+        audio.playImpact(score: shot.score, target: shot.station.target)
 
         let advanced = MatchEngine.recordShot(shot, in: match)
         let popupScore = shot.score
