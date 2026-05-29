@@ -664,33 +664,30 @@ final class MarksmanScene: SCNScene {
             }
         } else {
             // Forest/alpine/coast: dense, layered planting in three depth bands
-            // to create a real "wall of trees" silhouette. Tuned for the
-            // ~46m max-distance scenery extent so the wall reaches behind the
-            // furthest possible target.
-            // Per-side counts trimmed again for the perf pass. Was
-            // 14/20/26 (= 60 per side, 120 total). Now 10/14/18 (= 42
-            // per side, 84 total). The TreeMaker SCNNodes have ~6
-            // children each (trunk + foliage layers) so this saves
-            // ~200 nodes from the SCN render tree. Visually the wall
-            // still reads as dense because the canopies are wide and
-            // overlap heavily in screen-space.
+            // to create a real "wall of trees" silhouette. Counts brought
+            // back down to the Pinline-equivalent 10/14/18 per band (~84
+            // total) — at 22/38/50 (~220) the SCN render tree had ~800
+            // extra nodes, and dismantleUIView on match-complete was
+            // taking 15-20 s of synchronous main-thread CPU. The canopies
+            // overlap heavily in screen-space so the wall still reads as
+            // dense at the lower count.
             let bands: [(zRange: ClosedRange<Float>, xRange: ClosedRange<Float>, perSide: Int)] = [
                 // Near band — close trees the player can see trunks of.
                 // Absolute Z range so it stays "near the player" even
                 // when sceneryDist scales up for long rifle shots.
                 (-150 ... -4,
-                 4.5...18, 22),
+                 4.5...18, 10),
                 // Mid band — intermediate fill. Also absolute so the
                 // density stays believable; if we let it stretch to
                 // sceneryDist*0.7 the trees got too sparse to read as
                 // forest.
                 (-450 ... -120,
-                 8...50, 38),
+                 8...50, 14),
                 // Far band — the distant tree-wall just BEHIND the
                 // longest shot. Hugs sceneryDist so it's always past
                 // the furthest target a station can spawn.
                 (-sceneryDist - 50 ... -sceneryDist + 20,
-                 14...80, 50)
+                 14...80, 18)
             ]
 
             for side: Float in [-1, 1] {

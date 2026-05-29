@@ -486,22 +486,21 @@ struct GameView: View {
         let postShotDelay: TimeInterval = nowComplete ? 0.0 : 0.6
         DispatchQueue.main.asyncAfter(deadline: .now() + postShotDelay) {
             if nowComplete {
-                // PRE-CLEAR the heavy GameView state BEFORE the route
-                // change so SwiftUI's diff between GameView and ResultsView
-                // is cheaper. The ShotEngine + DisplayLink + SCN bindings
-                // were keeping GameView "fat" during the route swap, which
-                // contributed to the 5-10s Game→Results stall.
-                displayLink?.invalidate()
-                displayLink = nil
-                shotEngine = nil
-                lastShot = nil
-                scorePopup = nil
-                // Pause the procedural ambient music — its 24-second
-                // scheduleNextLoop dispatch chain was contending with
-                // SwiftUI's compose work for ResultsView (the user
-                // observed Results not fully showing up until "the music
-                // stopped"). Music resumes automatically on the next
-                // returnToMenu().
+                // **No more pre-teardown of shotEngine / SCN.** The earlier
+                // implementation nilled shotEngine here to "pre-clear heavy
+                // state before the route change" — but on Ridgeshot's
+                // 850 m-radius scenery (15× Pinline's) that immediately
+                // triggered SwiftUI to remove MarksmanSceneView IN PLACE,
+                // and dismantleUIView ran synchronously on main BEFORE the
+                // route swap could fire. Result was a static LOADING RANGE
+                // splash + a frozen main thread for 15-20 s while the SCN
+                // node tree shut down. We now leave the engine + display
+                // link alone — only audio is stopped — and let
+                // session.finishMatch swap the route. SwiftUI removes
+                // GameView as part of the route swap, dismantleUIView runs
+                // THEN (behind the ContentView-level curtain we raised at
+                // recordShot time), and the off-main scene release inside
+                // releaseSceneOffMain keeps the node-tree dealloc off main.
                 audio.stopAmbient()
                 // For online matches, submit the final turn to Game Center
                 // BEFORE routing to results so the opponent gets the
