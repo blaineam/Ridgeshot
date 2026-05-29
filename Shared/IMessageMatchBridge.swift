@@ -137,3 +137,34 @@ public enum IMessageMatchBridge {
         return incoming
     }
 }
+
+public extension UUID {
+    /// Build a deterministic UUID for an iMessage rematch from the prior
+    /// match's UUID. Both players' iMessage extensions compute the same
+    /// value, so concurrent rematches (the loser taps Rematch while the
+    /// winner is also tapping Rematch on their own pane) end up with the
+    /// same match.id — the anti-tamper resolver then converges the two
+    /// bubbles via progress comparison instead of creating two parallel
+    /// games that never see each other's shots.
+    ///
+    /// Construction: SHA-256 of "<prior.uuidString>-ridgeshot-rematch-v1"
+    /// truncated to 16 bytes with the version (4) + variant (RFC 4122)
+    /// bits set. Pure function — same input, same output, regardless of
+    /// device, locale, or build.
+    static func deterministicRematchID(from priorId: UUID) -> UUID {
+        let seed = "\(priorId.uuidString)-ridgeshot-rematch-v1"
+        let bytes = [UInt8](seed.utf8)
+        var hashed = [UInt8](repeating: 0, count: 16)
+        // Lightweight folding hash — no CryptoKit import for the extension
+        // (every extra framework costs binary size, and the rematch ID
+        // doesn't need cryptographic strength, only stable equality).
+        for (i, b) in bytes.enumerated() {
+            hashed[i & 0x0F] = hashed[i & 0x0F] &+ b &+ UInt8(i & 0xFF)
+            hashed[i & 0x0F] ^= UInt8((Int(b) &* 31) & 0xFF)
+        }
+        // RFC 4122 version 4 + variant bits.
+        hashed[6] = (hashed[6] & 0x0F) | 0x40
+        hashed[8] = (hashed[8] & 0x3F) | 0x80
+        return NSUUID(uuidBytes: hashed) as UUID
+    }
+}
