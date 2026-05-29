@@ -57,21 +57,23 @@ enum BulletTrailColor: String, CaseIterable, Identifiable {
     }
 
     /// Pick a color that contrasts with `other`. Used when assigning the
-    /// challenger's trail at match-creation time — if both players would
-    /// otherwise share the same color (pass-and-play on a single device,
-    /// or an opponent who happens to have picked the same setting), the
-    /// challenger gets shifted one step around the cycle so the player
-    /// can immediately tell whose tracer / bullet hole is whose.
+    /// challenger's trail at match-creation time — if both players
+    /// would otherwise share the same colour (the seeder doesn't know
+    /// the joiner's actual SharedDefaults preference, so we have to
+    /// assume they could collide), the challenger gets shifted to a
+    /// *randomly-picked* different colour so the two players' tracers
+    /// + bullet holes always read as visually distinct on the target.
     ///
-    /// Priority order matches `allCases`. We skip the input color and
-    /// return the first viable alternative — typically amber→green,
-    /// green→amber, red→green, white→amber, blue→amber.
+    /// **Random rather than deterministic** so rematches between the
+    /// same pair don't always land the joiner on the same alternate
+    /// colour — which would feel like the picker was ignored — and so
+    /// two pass-and-play matches in a row from the same device don't
+    /// both stamp player 2 the same way. The randomisation is
+    /// performed at seed time only, then persisted into the Match
+    /// payload, so both devices observe the same value in the bubble.
     static func differentFrom(_ other: BulletTrailColor) -> BulletTrailColor {
-        // amber + green are the highest-contrast pair the palette offers
-        // (warm vs cool, both saturated, both legible on the ISSF dark
-        // aiming bull and the foam-elk hide); reach for them first.
-        let preferred: [BulletTrailColor] = [.amber, .green, .red, .blue, .white]
-        return preferred.first { $0 != other } ?? .green
+        let alternatives = BulletTrailColor.allCases.filter { $0 != other }
+        return alternatives.randomElement() ?? .green
     }
 
     /// Resolve a Player's stored raw trail color to the enum, with a

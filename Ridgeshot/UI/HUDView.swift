@@ -59,14 +59,25 @@ private struct PlayerScoreChip: View {
     @Environment(\.horizontalSizeClass) private var hSizeClass
     private var isWide: Bool { hSizeClass == .regular }
 
+    /// Per-player tracer / bullet-hole colour. We use this to tint
+    /// the HUD chip's name + avatar so the user can read "this is my
+    /// chip, this is theirs" at a glance — matching the colour cue
+    /// already present on the target face for bullet holes and on
+    /// the in-flight tracer streak. Falls back to white when the
+    /// stored raw value doesn't decode.
+    private var playerTint: Color {
+        BulletTrailColor(rawValue: player.trailColorRaw)?.swiftUIColor ?? .white
+    }
+
     var body: some View {
         VStack(spacing: isWide ? 6 : 4) {
             Image(systemName: player.avatarSymbol)
                 .font(isWide ? .title : .title3)
-                .foregroundStyle(isShooter ? brass : .secondary)
+                .foregroundStyle(isShooter ? brass : playerTint)
             Text(player.displayName)
                 .font((isWide ? Font.subheadline : Font.footnote).bold())
                 .lineLimit(1)
+                .foregroundStyle(isShooter ? brass : playerTint)
             Text("\(score)")
                 .font(.system(size: isWide ? 38 : 28, weight: .black, design: .rounded))
                 .monospacedDigit()
@@ -84,7 +95,7 @@ private struct PlayerScoreChip: View {
         .clipShape(RoundedRectangle(cornerRadius: 16))
         .overlay(
             RoundedRectangle(cornerRadius: 16)
-                .stroke(isShooter ? brass : Color.clear, lineWidth: 2.5)
+                .stroke(isShooter ? brass : playerTint.opacity(0.6), lineWidth: 2.5)
         )
         .shadow(color: .black.opacity(0.3), radius: 6, y: 2)
     }
