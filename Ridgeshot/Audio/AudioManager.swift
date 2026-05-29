@@ -34,6 +34,29 @@ final class AudioManager: ObservableObject {
     private var nextSFXIndex = 0
     private static let sfxPoolSize = 4
 
+    /// Pre-synthesised SFX buffer cache. Each `SFXGenerator.<…>` call
+    /// computes 7-40 k samples through a 4-6 layer per-sample math chain
+    /// (noise + multiple sins/exps + cascaded lowpass filters). At ~70 k
+    /// samples per shot (triggerBreak + brassEject + boltCycle + impact)
+    /// that was 50-200 ms of synchronous main-thread CPU on every release
+    /// — the exact "game locks up after taking a shot" the user reports.
+    /// We pre-build all of these ONCE on a background queue during
+    /// `init` and store the buffers here; `playRelease` / `playImpact`
+    /// look them up and just `scheduleBuffer` on the audio engine, which
+    /// is microseconds. The synthesis is deterministic except for the
+    /// noise component, and reusing the same noise pattern shot-to-shot
+    /// is imperceptible. Filled async — until it's populated the
+    /// fallbacks at the bottom of each play* path synth on-demand
+    /// (covering the very first second after launch).
+    private var cachedTriggerBreak: AVAudioPCMBuffer?
+    private var cachedBrassEject: AVAudioPCMBuffer?
+    private var cachedBoltCycle: AVAudioPCMBuffer?
+    private var cachedMiss: AVAudioPCMBuffer?
+    private var cachedGlassBreak: AVAudioPCMBuffer?
+    /// Thwack buffers keyed by score (1...11). intensity = score / 11
+    /// inside SFXGenerator.thwack — there are only 11 buckets to cache.
+    private var cachedThwack: [Int: AVAudioPCMBuffer] = [:]
+
     @Published var musicEnabled: Bool = true {
         didSet {
             if musicEnabled { startAmbient() } else { musicPlayer?.stop() }
@@ -56,6 +79,42 @@ final class AudioManager: ObservableObject {
             name: .AVAudioEngineConfigurationChange,
             object: engine
         )
+        // Kick off SFX cache prewarm off-main so the first shot doesn't
+        // pay the synth cost on the main thread. See `cachedTriggerBreak`
+        // for the rationale.
+        prewarmSFXCache()
+    }
+
+    /// Pre-synthesise every SFX buffer the game uses on a background
+    /// queue, then hop back to main to populate the cache fields. Cost
+    /// is paid once at app launch (a few hundred ms off-main), and
+    /// every subsequent shot becomes a free cache lookup instead of a
+    /// 70 k-sample synthesis on the main thread.
+    private func prewarmSFXCache() {
+        let rate = sfxSampleRate
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let trigger = SFXGenerator.triggerBreak(sampleRate: rate)
+            let brass   = SFXGenerator.brassEject(sampleRate: rate)
+            let bolt    = SFXGenerator.boltCycle(sampleRate: rate)
+            let miss    = SFXGenerator.miss(sampleRate: rate)
+            let glass   = SFXGenerator.glassBreak(sampleRate: rate)
+            // 11 thwack buckets — score 1 → score 11. score 0 is miss
+            // and uses the `miss` buffer, not thwack.
+            var thwacks: [Int: AVAudioPCMBuffer] = [:]
+            for score in 1...11 {
+                let intensity = Double(score) / 11.0
+                thwacks[score] = SFXGenerator.thwack(intensity: intensity, sampleRate: rate)
+            }
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                self.cachedTriggerBreak = trigger
+                self.cachedBrassEject = brass
+                self.cachedBoltCycle = bolt
+                self.cachedMiss = miss
+                self.cachedGlassBreak = glass
+                self.cachedThwack = thwacks
+            }
+        }
     }
 
     @objc nonisolated private func handleEngineConfigChange(_ note: Notification) {
@@ -142,13 +201,17 @@ final class AudioManager: ObservableObject {
         guard sfxEnabled else { return }
         // Rifle shot: muzzle report + supersonic crack first, then a brass
         // eject ~280 ms after, and the bolt-cycle starts ~750 ms after.
-        // Scheduling them at-time (rather than nested asyncAfter chains)
-        // keeps the timing tight without the main-thread overhead of three
-        // separate dispatch hops per shot.
+        // ALL three buffers come from the prewarmed cache so the shot
+        // path doesn't synthesise on main. If the cache somehow isn't
+        // populated yet (extremely early shots within the first ~200 ms
+        // after launch), we fall back to sync synth — accepting a one-
+        // time freeze for the very first shot is fine; the subsequent
+        // ones get the cached buffer.
         let rate = sfxSampleRate
-        playOneShot(generator: SFXGenerator.triggerBreak(sampleRate: rate))
-        let brass = SFXGenerator.brassEject(sampleRate: rate)
-        let bolt  = SFXGenerator.boltCycle(sampleRate: rate)
+        let trigger = cachedTriggerBreak ?? SFXGenerator.triggerBreak(sampleRate: rate)
+        let brass   = cachedBrassEject  ?? SFXGenerator.brassEject(sampleRate: rate)
+        let bolt    = cachedBoltCycle   ?? SFXGenerator.boltCycle(sampleRate: rate)
+        playOneShot(generator: trigger)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) { [weak self] in
             self?.playOneShot(generator: brass)
         }
@@ -168,26 +231,32 @@ final class AudioManager: ObservableObject {
     /// the dirt thud regardless of what was missed.
     func playImpact(score: Int, target: TargetKind?) {
         guard sfxEnabled else { return }
+        let rate = sfxSampleRate
 
         if score == 0 {
-            playOneShot(generator: SFXGenerator.miss(sampleRate: sfxSampleRate))
+            playOneShot(generator: cachedMiss ?? SFXGenerator.miss(sampleRate: rate))
             return
         }
 
         if let target, target.isBottle {
-            playOneShot(generator: SFXGenerator.glassBreak(sampleRate: sfxSampleRate))
+            playOneShot(generator: cachedGlassBreak ?? SFXGenerator.glassBreak(sampleRate: rate))
             return
         }
 
-        let intensity = Double(score) / 11.0
-        playOneShot(generator: SFXGenerator.thwack(intensity: intensity, sampleRate: sfxSampleRate))
+        // Thwack is intensity-indexed; the cache buckets by score 1...11.
+        // Falling back to synth here gracefully handles any score outside
+        // that band (shouldn't happen in practice but safer than crashing).
+        let bucket = max(1, min(11, score))
+        let thwack = cachedThwack[bucket]
+            ?? SFXGenerator.thwack(intensity: Double(bucket) / 11.0, sampleRate: rate)
+        playOneShot(generator: thwack)
     }
 
     /// Direct glass-break trigger, exposed so the scene layer can fire it
     /// in lockstep with the shatter particle system.
     func playGlassBreak() {
         guard sfxEnabled else { return }
-        playOneShot(generator: SFXGenerator.glassBreak(sampleRate: sfxSampleRate))
+        playOneShot(generator: cachedGlassBreak ?? SFXGenerator.glassBreak(sampleRate: sfxSampleRate))
     }
 
     /// Play the bolt cycle alone — exposed in case a future caller wants
@@ -195,13 +264,13 @@ final class AudioManager: ObservableObject {
     /// check from the menu).
     func playBoltCycle() {
         guard sfxEnabled else { return }
-        playOneShot(generator: SFXGenerator.boltCycle(sampleRate: sfxSampleRate))
+        playOneShot(generator: cachedBoltCycle ?? SFXGenerator.boltCycle(sampleRate: sfxSampleRate))
     }
 
     /// Play the brass eject "ting" alone.
     func playBrassEject() {
         guard sfxEnabled else { return }
-        playOneShot(generator: SFXGenerator.brassEject(sampleRate: sfxSampleRate))
+        playOneShot(generator: cachedBrassEject ?? SFXGenerator.brassEject(sampleRate: sfxSampleRate))
     }
 
     // MARK: - Helpers

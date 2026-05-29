@@ -49,18 +49,20 @@ struct ResultsView: View {
 
             VStack(spacing: 12) {
                 Button {
-                    // Defer the route change one runloop tick so SwiftUI
-                    // can render the button's tap-highlight feedback BEFORE
-                    // the heavy GameView mount work (MarksmanScene init,
-                    // ShotEngine setup, SCNView creation) blocks the main
-                    // thread. Without this defer, the tap "feels frozen"
-                    // because UIKit hasn't drawn the tap state yet by the
-                    // time we start ~hundreds of ms of compose work.
+                    // 1. Raise the ContentView-level fade IMMEDIATELY so
+                    //    the user sees a curtain go up the moment they
+                    //    tap — covers the heavy GameView mount work
+                    //    (MarksmanScene init, ShotEngine setup, SCNView
+                    //    allocation) which would otherwise read as a
+                    //    static-results-screen freeze.
+                    // 2. Defer the actual route change one runloop tick
+                    //    so SwiftUI gets to paint the curtain before
+                    //    starting the rebuild.
                     let captured = match
-                    // Music was paused at match end (to keep the
-                    // procedural loop scheduler from contending with
-                    // ResultsView compose). Restart it for the new match.
                     audio.startAmbient()
+                    withAnimation(.easeIn(duration: 0.18)) {
+                        session.routeTransitionFading = true
+                    }
                     DispatchQueue.main.async {
                         session.rematch(from: captured)
                     }
@@ -73,10 +75,13 @@ struct ResultsView: View {
                 .buttonStyle(.borderedProminent)
 
                 Button("Main menu") {
-                    // Same deferred pattern as Rematch — let the button
-                    // tap render before SwiftUI re-evaluates MainMenuView.
-                    // Restart the ambient music (paused at match end).
+                    // Same curtain + deferred pattern as Rematch so the
+                    // SwiftUI route swap to MainMenuView happens behind
+                    // black instead of on a frozen results screen.
                     audio.startAmbient()
+                    withAnimation(.easeIn(duration: 0.18)) {
+                        session.routeTransitionFading = true
+                    }
                     DispatchQueue.main.async {
                         session.returnToMenu()
                     }

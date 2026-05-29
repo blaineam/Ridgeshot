@@ -235,10 +235,16 @@ final class GameSession: ObservableObject {
         matchOrigin = .local
         currentGKMatch = nil
         route = .menu
-        // Belt-and-braces — if a route swap ever lands here with the
-        // transition curtain still up, clear it so the menu isn't
-        // covered by black.
-        routeTransitionFading = false
+        // Drop the curtain one runloop tick after the route change so
+        // MainMenuView has a frame to paint underneath. ResultsView's
+        // Main-menu button (and any other future caller) can raise the
+        // curtain right at the tap without the menu reading as a
+        // surprise flash on arrival.
+        DispatchQueue.main.async {
+            withAnimation(.easeOut(duration: 0.20)) {
+                self.routeTransitionFading = false
+            }
+        }
     }
 
     func rematch(from match: Match) {
@@ -255,6 +261,17 @@ final class GameSession: ObservableObject {
         matchOrigin = .local
         currentGKMatch = nil
         route = .game(rematch)
+        // Drop the route-transition fade one runloop tick after the
+        // route change so GameView gets a frame to paint the LoadingSplash
+        // beneath the curtain before it fades away. Without this delay
+        // the curtain disappears the same tick the route changes and
+        // the user sees a brief flash of empty ContentView gradient
+        // before the splash appears.
+        DispatchQueue.main.async {
+            withAnimation(.easeOut(duration: 0.20)) {
+                self.routeTransitionFading = false
+            }
+        }
     }
 
     // MARK: - Online turn submission
