@@ -892,6 +892,17 @@ final class MarksmanScene: SCNScene {
         // boundary inside customAction — bullet + tracer hide, black
         // bullet hole spawns on the target face.
         var impactSpawned = false
+
+        // Freeze any walk + bob animation on the target face for the
+        // duration of the bullet's flight. Animal targets walk while
+        // the player aims, but the bullet's trajectory is locked when
+        // the trigger breaks — so if the animal kept walking through
+        // the flight, the body would slide a few cm by the time the
+        // bullet arrived and the decal would land on the animal's
+        // hindquarters instead of the spot the player aimed at. Pause
+        // here, resume at the impact-moment block below (paired with
+        // the decal spawn).
+        targetFaceNode?.isPaused = true
         let preImpact = path[max(0, path.count - 2)]
         let impactForward = SCNVector3(
             impactPoint.x - preImpact.x,
@@ -913,11 +924,15 @@ final class MarksmanScene: SCNScene {
             // First tick past flightDuration is the impact moment.
             // Hide the bullet + tracer (rounds don't sit visible on the
             // target face after impact in real life — they smash or
-            // pass through) and stamp a black hole at the impact point.
+            // pass through), stamp the bullet-hole decal, then resume
+            // any paused walk animation on the target face so the
+            // animal can keep moving through the follow-cam HOLD +
+            // RETURN phases.
             if e >= flightDuration && !impactSpawned {
                 impactSpawned = true
                 self.flyingBullet.isHidden = true
                 self.spawnBulletHole(atWorldPosition: impactPoint)
+                self.targetFaceNode?.isPaused = false
             }
 
             if e < flightDuration {
@@ -1024,6 +1039,11 @@ final class MarksmanScene: SCNScene {
         // Safety net: even if a previous follow-cam's completion was missed, restore
         // the first-person camera + rig parent before the next shot starts.
         restoreFirstPerson()
+        // Same safety net for the animal-walk pause that loose() raises
+        // — if the impact-moment branch in customAction was somehow
+        // skipped (e.g. the action was interrupted), the face would
+        // stay frozen between stations. Unconditionally clear here.
+        targetFaceNode?.isPaused = false
     }
 
     /// Stamp a small bullet-hole decal at the world position where the
@@ -1039,15 +1059,26 @@ final class MarksmanScene: SCNScene {
     /// bright target faces — the ring is wider than the fill by a tiny
     /// margin so it shows as a halo without overpowering the personal
     /// tracer color.
+    ///
+    /// **Animal-target placement.** Animal targets have a `TargetMover`
+    /// walk + bob running on `targetFaceNode`, so the face's actual
+    /// world transform at impact differs from `targetNode.position`.
+    /// We use SceneKit's `convertPosition(_:from:)` (with `nil` =
+    /// world space) to map the bullet's world impact into the face's
+    /// CURRENT local coordinate system — accounting for whatever walk
+    /// offset is in flight. Without this conversion, the older code
+    /// subtracted `targetNode.position` directly, which compounded the
+    /// walk offset (decal ended up at ~2× the walk distance from the
+    /// real impact). The shot's animation is also paused during the
+    /// bullet's flight (see `loose`) so the face holds its pose from
+    /// trigger-break to impact, eliminating the 2-3 cm drift the walk
+    /// would otherwise add during the round's quarter-second flight.
     private func spawnBulletHole(atWorldPosition worldPos: SCNVector3) {
         guard let face = targetFaceNode else { return }
         let fillSize: CGFloat = 0.050
         let ringSize: CGFloat = 0.064
-        let local = SCNVector3(
-            worldPos.x - targetNode.position.x,
-            worldPos.y - targetNode.position.y,
-            worldPos.z - targetNode.position.z + 0.003
-        )
+        let local = face.convertPosition(worldPos, from: nil)
+        let zBump: Float = 0.003
 
         // Dark ring underneath — provides contrast on light target faces.
         let ringNode = SCNNode()
@@ -1055,7 +1086,7 @@ final class MarksmanScene: SCNScene {
         ring.cornerRadius = ringSize / 2
         ring.materials = [MaterialMaker.constant(color: UIColor(white: 0.05, alpha: 0.85))]
         ringNode.geometry = ring
-        ringNode.position = local
+        ringNode.position = SCNVector3(local.x, local.y, local.z + zBump)
 
         // Tracer-colored fill on top — personal mark + provides contrast
         // on dark target faces (the black aiming bull of the ISSF Olympic
@@ -1066,7 +1097,7 @@ final class MarksmanScene: SCNScene {
         fill.materials = [MaterialMaker.constant(color: currentTrailColor)]
         fillNode.geometry = fill
         // Tiny extra z-offset so the fill always paints over the ring.
-        fillNode.position = SCNVector3(local.x, local.y, local.z + 0.0005)
+        fillNode.position = SCNVector3(local.x, local.y, local.z + zBump + 0.0005)
 
         face.addChildNode(ringNode)
         face.addChildNode(fillNode)

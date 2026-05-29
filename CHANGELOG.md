@@ -5,6 +5,28 @@ All notable changes to Ridgeshot will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.6] — 2026-05-29
+
+### Fixed
+
+- **Bullet-hole decal on animal targets now lands at the perceived hit
+  spot.** Two compounding bugs: (1) `spawnBulletHole` computed the
+  decal's local position as `worldImpact - targetNode.position` and
+  parented to `targetFaceNode`, which has its own walk + bob transform
+  running. That stacked the walk offset on top of itself, so the decal
+  rendered at roughly 2× the walk distance away from the real impact
+  point. (2) Even with the offset fix, the animal kept walking through
+  the bullet's ~quarter-second flight, sliding the body a couple of cm
+  by the time the round arrived — which the user saw as the marker
+  drifting off the hit zone.
+  Fix: use SceneKit's `convertPosition(worldPos, from: nil)` to map the
+  bullet's world impact into the face's CURRENT local space so the
+  decal anchors correctly regardless of where the walk has carried the
+  body, AND pause `targetFaceNode.isPaused` for the duration of the
+  bullet's flight so the face holds its trigger-time pose until the
+  decal is stamped (animation resumes immediately after). Scoring was
+  already correct — only the visual marker placement changed.
+
 ## [1.0.5] — 2026-05-29
 
 ### Changed
