@@ -797,6 +797,37 @@ enum TargetGeometry {
         return root
     }
 
+    /// Z-coordinate in `targetFaceNode`'s local space at which the
+    /// bullet-hole decal should be placed so it sits in FRONT of any
+    /// painted scoring patch + body geometry.
+    ///
+    /// Necessary because `MarksmanScene.loose` builds the bullet's
+    /// world-space landing point from a thin-paper-target assumption
+    /// (`bossFrontOffset = 5.5 cm` ahead of the bullseye anchor). For
+    /// animal targets the body is 30-42 cm deep and the painted
+    /// kill-zone patch sits flush against the body's broadside face
+    /// at `bodyW/2 + 0.002` — well in front of where the 5.5 cm
+    /// offset lands. Without this override the decal renders BEHIND
+    /// the painted patch and is invisible whenever follow-cam zooms
+    /// in on an 8+ hit.
+    static func bulletHoleFrontZ(for kind: TargetKind) -> Float {
+        switch kind {
+        case .foamWhitetail, .foamBoar:
+            // bodyW = 0.32 (deer) / 0.42 (boar), patch at bodyW/2 + 0.002.
+            // Use the deer's depth — boar is wider so this still sits
+            // in front of the deer patch and inside the boar profile.
+            return Float(0.32 / 2 + 0.005)
+        case .foamElk:
+            // bodyW = 0.42 in deerNode for elk.
+            return Float(0.42 / 2 + 0.005)
+        case .foamTurkey:
+            // bodyW = 0.34 in turkeyNode.
+            return Float(0.34 / 2 + 0.005)
+        default:
+            return 0.005
+        }
+    }
+
     // MARK: - Shared painted broadside patch
 
     /// Build a body-face-sized opaque plane that sits flush against the body

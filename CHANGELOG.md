@@ -5,6 +5,38 @@ All notable changes to Ridgeshot will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.8] — 2026-05-29
+
+### Fixed
+
+- **3D animal hit marker is now visible.** The player-tracer-coloured
+  bullet hole on whitetail / elk / turkey / boar was rendering BEHIND
+  the painted broadside scoring patch — the bullet's world impact z
+  was tuned for the 5 cm Olympic paper boss but the animal patches sit
+  at 16-21 cm in front of the body centre. New
+  `TargetGeometry.bulletHoleFrontZ(for:)` returns a per-kind front-of-
+  body z (deer 16.5 cm, elk 21.5 cm, turkey 17.5 cm, boar 16.5 cm)
+  and `MarksmanScene.spawnBulletHole` uses it whenever the station's
+  target is an animal. Olympic / steel / bottles still use the
+  original 3 mm bump.
+
+### Changed
+
+- **Faster cold-start into matches.** Three procedural-texture builders
+  (SkyMaker, OlympicFaceMaker, AnimalKillZoneMaker) now cache their
+  generated UIImages keyed by their input parameters. Each was being
+  re-rendered every station change AND every rematch even though the
+  inputs are deterministic — the first scene of a match pays the
+  render cost once, every subsequent scene with the same target kind /
+  palette gets an instant cache hit.
+- **Bullet node allocation deferred off the cold-start path.** The
+  brass capsule + tracer cylinder for `flyingBullet` is hidden until
+  the first shot fires, so building it during scene init was wasted
+  work on the critical path. Moved into `decorate()` which runs one
+  runloop tick later — still well before any first shot can be taken
+  (the player has to draw aim through `.raising` for 0.3 s before
+  release is even possible).
+
 ## [1.0.7] — 2026-05-29
 
 ### Fixed

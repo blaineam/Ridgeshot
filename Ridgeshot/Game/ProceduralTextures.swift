@@ -18,9 +18,20 @@ import CoreGraphics
 ///     black bull
 ///   * Tiny white X dot at dead center for the tiebreaker
 enum OlympicFaceMaker {
+    /// Cache keyed by the requested pixel size. There's only one Olympic
+    /// face shape and `TargetGeometry.olympicNode` always asks for the
+    /// same size, so this collapses to a single cached entry after the
+    /// first match. Accessed only from the SceneKit build path, which
+    /// runs on the main thread — marked `nonisolated(unsafe)` so the
+    /// nonisolated SCNScene init that calls into `TargetGeometry` can
+    /// touch it without a thread hop.
+    nonisolated(unsafe) private static var cache: [Int: UIImage] = [:]
+
     static func image(size: CGFloat) -> UIImage {
+        let intKey = Int(size.rounded())
+        if let cached = cache[intKey] { return cached }
         let renderer = UIGraphicsImageRenderer(size: CGSize(width: size, height: size))
-        return renderer.image { ctx in
+        let result = renderer.image { ctx in
             let cg = ctx.cgContext
 
             // White paper card
@@ -66,10 +77,22 @@ enum OlympicFaceMaker {
             cg.setFillColor(UIColor.white.cgColor)
             cg.fillEllipse(in: CGRect(x: center.x - xR, y: center.y - xR, width: xR * 2, height: xR * 2))
         }
+        cache[intKey] = result
+        return result
     }
 }
 
 enum AnimalKillZoneMaker {
+
+    /// Cached patches keyed by the rendering parameters (size + hit
+    /// diameter + heart UV). `TargetGeometry` rebuilds the face node for
+    /// every station change, so without a cache the same 256-512 px
+    /// image was being generated dozens of times per match. The
+    /// parameter set is fully deterministic per `TargetKind`, so the
+    /// cache hit-rate after the first station of each kind is 100%.
+    /// See `OlympicFaceMaker.cache` for the same nonisolated(unsafe)
+    /// rationale — touched only from the main-thread SCNScene build.
+    nonisolated(unsafe) private static var cache: [String: UIImage] = [:]
 
     /// Renders the animal's broadside patch: an OPAQUE coat-colored rectangle
     /// (so the patch reads as part of the body, not a floating disc) with
@@ -90,6 +113,12 @@ enum AnimalKillZoneMaker {
         heartUVX: CGFloat,
         heartUVY: CGFloat
     ) -> UIImage {
+        let key = String(
+            format: "%.3f|%.3f|%.3f|%.3f|%.3f",
+            Double(bodyLengthMeters), Double(bodyHeightMeters),
+            Double(hitDiameterMeters), Double(heartUVX), Double(heartUVY)
+        )
+        if let cached = cache[key] { return cached }
         // Keep pixel density roughly uniform across animals (≈ 512 px / metre).
         let pxPerMetre: CGFloat = 512
         let imageW = max(64, bodyLengthMeters * pxPerMetre).rounded()
@@ -98,7 +127,7 @@ enum AnimalKillZoneMaker {
         _ = coatColor   // no longer used — patch is transparent outside the rings
 
         let renderer = UIGraphicsImageRenderer(size: CGSize(width: imageW, height: imageH))
-        return renderer.image { ctx in
+        let img = renderer.image { ctx in
             let cg = ctx.cgContext
 
             // TRANSPARENT background: only the scoring rings are visible.
@@ -133,16 +162,32 @@ enum AnimalKillZoneMaker {
                 cg.strokeEllipse(in: CGRect(x: heartX - r, y: heartY - r, width: r * 2, height: r * 2))
             }
         }
+        cache[key] = img
+        return img
     }
 }
 
 enum SkyMaker {
+    /// Cache of already-rendered sky gradients keyed by their two-colour
+    /// stops. The procedural sky is purely a function of `palette.skyTop`
+    /// and `palette.skyHorizon`, and DeterministicRange picks a single
+    /// (theme, timeOfDay) per match — so every station in a match resolves
+    /// to the SAME sky image. Caching skips a 64 × 1024 UIGraphicsImage
+    /// render on every station change AND on every rematch of the same
+    /// theme/timeOfDay. Cache stays bounded by the small palette × time-
+    /// of-day product (single-digit entries). Main-thread-only access
+    /// (see `OlympicFaceMaker.cache` for the same rationale).
+    nonisolated(unsafe) private static var cache: [String: UIImage] = [:]
+
     /// Clean two-stop sky gradient. No clouds, no sun disc — flat aesthetic.
     static func skyImage(palette: Palette) -> UIImage {
+        let key = "\(rgbaKey(palette.skyTop))-\(rgbaKey(palette.skyHorizon))"
+        if let cached = cache[key] { return cached }
+
         let width: CGFloat = 64
         let height: CGFloat = 1024
         let renderer = UIGraphicsImageRenderer(size: CGSize(width: width, height: height))
-        return renderer.image { ctx in
+        let img = renderer.image { ctx in
             let cg = ctx.cgContext
             let colors = [palette.skyTop.cgColor, palette.skyHorizon.cgColor] as CFArray
             let gradient = CGGradient(
@@ -152,5 +197,17 @@ enum SkyMaker {
             )!
             cg.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: height), options: [])
         }
+        cache[key] = img
+        return img
+    }
+
+    /// Stable cache key for a UIColor — getRed/getGreen/getBlue/getAlpha
+    /// gives a value-equal float quad we can format into a short string.
+    /// Cheap (no allocations beyond the 4 floats + the format string).
+    @inline(__always)
+    private static func rgbaKey(_ color: UIColor) -> String {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        color.getRed(&r, green: &g, blue: &b, alpha: &a)
+        return String(format: "%.3f,%.3f,%.3f,%.3f", r, g, b, a)
     }
 }

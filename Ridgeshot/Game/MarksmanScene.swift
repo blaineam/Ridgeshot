@@ -98,9 +98,13 @@ final class MarksmanScene: SCNScene {
         rootNode.addChildNode(rangeMarkersGroup)
         buildRangeMarkers()
         buildFirstPersonRig()
-        buildFlyingBullet()
         buildTarget()
         buildWindFlag()
+        // buildFlyingBullet is deferred to decorate() — the bullet node
+        // is hidden until the first shot is fired so it's invisible at
+        // first frame, no need to spend init-time allocating the brass
+        // capsule + tracer cylinder + their materials on the cold-start
+        // critical path.
     }
 
     /// Add the heavy backdrop scenery (trees, grass, mountains, snow drifts,
@@ -120,6 +124,10 @@ final class MarksmanScene: SCNScene {
         SCNTransaction.begin()
         SCNTransaction.disableActions = true
         SCNTransaction.animationDuration = 0
+
+        // Bullet allocation moved here from init() — invisible until the
+        // first shot so it never had to be on the cold-start path.
+        buildFlyingBullet()
 
         buildSnowDrifts()   // only does work when station.weather == .snow
         buildGrass()
@@ -1078,7 +1086,19 @@ final class MarksmanScene: SCNScene {
         let fillSize: CGFloat = 0.050
         let ringSize: CGFloat = 0.064
         let local = face.convertPosition(worldPos, from: nil)
-        let zBump: Float = 0.003
+        // For animal targets the painted broadside scoring patch sits
+        // at `bodyW/2 + 0.002` (≈16-21 cm from the body centre), but
+        // the bullet's world-impact z comes from MarksmanScene.loose's
+        // `bossFrontOffset` which is tuned for the thin Olympic paper
+        // (≈5.5 cm). Left alone, the decal renders BEHIND the painted
+        // patch and is invisible — exactly the "added behind the
+        // target hanging on the side of the animal" symptom. Pull the
+        // local Z to the front of the body (decided by target kind)
+        // for animals; for everything else the tiny 3 mm bump above
+        // the bullet's natural z is enough.
+        let frontZ = TargetGeometry.bulletHoleFrontZ(for: station.target)
+        let isAnimal = station.target.isAnimal
+        let zForRing = isAnimal ? frontZ : (local.z + 0.003)
 
         // Dark ring underneath — provides contrast on light target faces.
         let ringNode = SCNNode()
@@ -1086,7 +1106,7 @@ final class MarksmanScene: SCNScene {
         ring.cornerRadius = ringSize / 2
         ring.materials = [MaterialMaker.constant(color: UIColor(white: 0.05, alpha: 0.85))]
         ringNode.geometry = ring
-        ringNode.position = SCNVector3(local.x, local.y, local.z + zBump)
+        ringNode.position = SCNVector3(local.x, local.y, zForRing)
 
         // Tracer-colored fill on top — personal mark + provides contrast
         // on dark target faces (the black aiming bull of the ISSF Olympic
@@ -1097,7 +1117,7 @@ final class MarksmanScene: SCNScene {
         fill.materials = [MaterialMaker.constant(color: currentTrailColor)]
         fillNode.geometry = fill
         // Tiny extra z-offset so the fill always paints over the ring.
-        fillNode.position = SCNVector3(local.x, local.y, local.z + zBump + 0.0005)
+        fillNode.position = SCNVector3(local.x, local.y, zForRing + 0.0005)
 
         face.addChildNode(ringNode)
         face.addChildNode(fillNode)
