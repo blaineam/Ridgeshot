@@ -884,7 +884,7 @@ final class MarksmanScene: SCNScene {
 
     // MARK: - Public hooks
 
-    func loose(trajectory: [SIMD3<Float>], duration: Double, followCam: Bool, completion: @escaping () -> Void) {
+    func loose(trajectory: [SIMD3<Float>], duration: Double, followCam: Bool, targetWasHit: Bool, completion: @escaping () -> Void) {
         guard trajectory.count >= 2 else { completion(); return }
         rig.fire()
 
@@ -978,14 +978,28 @@ final class MarksmanScene: SCNScene {
             // First tick past flightDuration is the impact moment.
             // Hide the bullet + tracer (rounds don't sit visible on the
             // target face after impact in real life — they smash or
-            // pass through), stamp the bullet-hole decal, then resume
-            // any paused walk animation on the target face so the
-            // animal can keep moving through the follow-cam HOLD +
-            // RETURN phases.
+            // pass through), then either stamp the bullet-hole decal
+            // (paper / steel / animal targets) OR burst the bottle
+            // into glass shards (bottleBlast). The bottle path skips
+            // the decal entirely — a hit marker on a shattered bottle
+            // reads wrong and would just float in mid-air. Walk
+            // animation on the face also resumes so animals keep
+            // moving through the follow-cam HOLD + RETURN phases.
             if e >= flightDuration && !impactSpawned {
                 impactSpawned = true
                 self.flyingBullet.isHidden = true
-                self.spawnBulletHole(atWorldPosition: impactPoint)
+                if self.station.target.isBottle {
+                    // Only burst the bottle when the bullet actually
+                    // landed inside its body radius. Misses leave the
+                    // bottle standing and we don't stamp a hit marker
+                    // either — a glass shatter on a wide-by-three-cm
+                    // miss reads wrong.
+                    if targetWasHit {
+                        self.shatterTargetIfBottle()
+                    }
+                } else {
+                    self.spawnBulletHole(atWorldPosition: impactPoint)
+                }
                 self.targetFaceNode?.isPaused = false
             }
 

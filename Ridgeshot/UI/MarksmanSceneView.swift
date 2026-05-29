@@ -273,14 +273,18 @@ struct MarksmanSceneView: UIViewRepresentable {
             let flightDuration = physicalFlight * 1.8
             let followCam = shot.score >= 8
             if followCam { inFollowCam = true }
-            scene.loose(trajectory: traj, duration: flightDuration, followCam: followCam) { [weak self] in
+            scene.loose(
+                trajectory: traj,
+                duration: flightDuration,
+                followCam: followCam,
+                targetWasHit: shot.score > 0
+            ) { [weak self] in
                 self?.inFollowCam = false
-                // Bottle blasting: burst the shards on impact, before the
-                // UI advances to the next station. The scene method is a
-                // no-op for non-bottle targets.
-                if shot.score > 0 {
-                    self?.scene?.shatterTargetIfBottle()
-                }
+                // (Bottle shatter + decal stamping both happen at the
+                // impact moment inside `loose`'s customAction — not
+                // here — so the visual happens when the round arrives
+                // instead of 1.5 s later after the follow-cam HOLD +
+                // RETURN phases.)
                 onLanded()
             }
         }

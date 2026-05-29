@@ -82,7 +82,22 @@ public enum RangeBuilder {
         _ = total
         let t = Double.random(in: 0...1, using: &rng)
         let biased = t * t   // 0…1, bell shifted toward 0
-        let distanceYards = 100.0 + biased * 700.0
+        // Distance range is target-mode-dependent. Bottle blasting at 800 yd
+        // would put a 7 cm beer bottle behind hundreds of metres of fog —
+        // user fed back that the bottles "are so far in the fog they don't
+        // show up so I can't aim at them." Cap bottle stations at 100–300 yd
+        // (still a reasonable rifle bottle-shoot) so the bottles read
+        // clearly through the haze. All other modes keep the 100–800 yd
+        // span — Olympic / steel / animals are large enough to see at full
+        // range.
+        let maxYardsForMode: Double
+        switch targetMode {
+        case .bottleBlast:
+            maxYardsForMode = 300.0
+        case .olympic, .animalsOnly, .steelOnly:
+            maxYardsForMode = 800.0
+        }
+        let distanceYards = 100.0 + biased * (maxYardsForMode - 100.0)
         let distance = distanceYards * 0.9144
 
         // Target kind selection per mode.

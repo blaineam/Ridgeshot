@@ -183,40 +183,103 @@ enum SFXGenerator {
         }
     }
 
-    /// Glass-shatter hit. Procedurally layered:
-    ///   * sharp noise transient (the impact)
-    ///   * three high-frequency inharmonic partials decaying fast (the
-    ///     ring of the shards leaving)
-    ///   * cascading short noise bursts thinning over the tail (the
-    ///     shards bouncing on the rail before they fall)
-    ///   * faint low rumble (rail vibration)
+    /// Glass shatter — a real bottle-breaking crash, not a tone-led "ting".
+    /// User feedback on the prior version: "sound effect should be a glass
+    /// shatter not a glass ting." The earlier mix was dominated by three
+    /// sustained inharmonic sine partials (2.4 k / 4.1 k / 5.7 k Hz), which
+    /// gave it a bell-like ringing quality. Real glass-break is
+    /// broadband-noise dominant, with the partials so dispersed and
+    /// short-lived that no one tone reads as a pitch.
+    ///
+    /// New layer stack:
+    ///   1. Initial crash — wide-band noise burst with a 5 ms attack and
+    ///      ~25 ms decay. Two cascaded one-pole high-passes (running state
+    ///      across samples) keep the spectrum bright so the ear hears
+    ///      "glass" not "white noise wall."
+    ///   2. Cascade — many short randomly-placed shards, each a ~10 ms
+    ///      noise pulse with its own random spawn time and a random pitch
+    ///      sine multiplied with the noise envelope (so individual shards
+    ///      have slightly different glassy timbres without any one tone
+    ///      sustaining).
+    ///   3. Tinkle — handful of very brief high-frequency (4-9 kHz) noise-
+    ///      shaped sine "pings" sprinkled across the tail, simulating
+    ///      small shards rolling on a hard surface after the main crash.
+    ///   4. Sub thump — small low-frequency impulse at the moment of
+    ///      impact so the shatter feels grounded by mass, not airy.
     static func glassBreak(sampleRate: Double) -> AVAudioPCMBuffer {
-        let duration: Double = 0.75
-        // Pre-seed a deterministic-ish per-instance shard timing so the
-        // cascade doesn't sound looped if multiple bottles break together.
-        var nextShard = 0.025
+        let duration: Double = 0.65
+        // Cascade scheduler — many small shard bursts across the tail.
+        var nextShardAt = 0.008
         var shardEnergy = 1.0
+        var shardPhase = 0.0
+        var shardFreq = 4_200.0
+        // High-pass filter state for the initial crash (cascaded one-poles
+        // give a 12 dB/oct slope — bright enough that the spectrum reads
+        // as glass instead of muffled noise).
+        var hp1Prev: Double = 0
+        var hp1PrevIn: Double = 0
+        var hp2Prev: Double = 0
+        var hp2PrevIn: Double = 0
+        // Tinkle scheduler — sparse high-frequency pings.
+        var nextTinkleAt = 0.05
+        var tinkleEnergy = 0.65
+        var tinklePhase = 0.0
+        var tinkleFreq = 6_500.0
         return synthBuffer(sampleRate: sampleRate, duration: duration) { t in
-            // 1. Sharp impact transient — wide-band noise, ~5ms decay.
-            let impact = Double.random(in: -1...1) * exp(-t * 320) * 0.55
-            // 2. Three high-freq inharmonic partials (the brittle ring).
-            //    Mid-2k to 6k, decaying fast.
-            let r1 = sin(2 * .pi * 2400 * t) * exp(-t * 22) * 0.20
-            let r2 = sin(2 * .pi * 4100 * t) * exp(-t * 28) * 0.16
-            let r3 = sin(2 * .pi * 5700 * t) * exp(-t * 34) * 0.12
-            // 3. Cascading shards — random short noise bursts whose
-            //    spacing grows and energy shrinks across the tail.
+            // 1. Initial crash — high-passed wide-band noise.
+            let rawCrash = Double.random(in: -1...1) * exp(-t * 38) * (1 - exp(-t * 800))
+            // Two cascaded one-pole high-passes — y = a·(y_prev + x - x_prev)
+            // with a chosen to shave below ~700 Hz.
+            let a1 = 0.86
+            let hp1 = a1 * (hp1Prev + rawCrash - hp1PrevIn)
+            hp1Prev = hp1
+            hp1PrevIn = rawCrash
+            let a2 = 0.86
+            let hp2 = a2 * (hp2Prev + hp1 - hp2PrevIn)
+            hp2Prev = hp2
+            hp2PrevIn = hp1
+            let crash = hp2 * 0.75
+
+            // 2. Cascade shards — each is a 10 ms noise+sine burst at a
+            // random pitch. Spawn cadence accelerates briefly after impact,
+            // then sparsens as the cascade thins out.
             var cascade: Double = 0
-            if t >= nextShard {
-                cascade = Double.random(in: -1...1) * shardEnergy * 0.35
-                // Increase spacing, decrease energy
-                let spacing = 0.025 + Double.random(in: 0...0.045)
-                nextShard = t + spacing
+            if t >= nextShardAt {
+                shardFreq = Double.random(in: 2_400...7_500)
                 shardEnergy *= 0.92
+                let spacing = 0.012 + Double.random(in: 0...0.030)
+                nextShardAt = t + spacing
+                shardPhase = 0
             }
-            // 4. Faint low rail-rumble.
-            let rumble = sin(2 * .pi * 80 * t) * exp(-t * 6) * 0.18
-            let total = impact + r1 + r2 + r3 + cascade + rumble
+            let shardLocalT = max(0, t - (nextShardAt - 0.012))
+            if shardLocalT < 0.012 {
+                shardPhase += 2 * .pi * shardFreq / sampleRate
+                let env = exp(-shardLocalT * 240) * (1 - exp(-shardLocalT * 2_000))
+                let noise = Double.random(in: -1...1)
+                cascade = (sin(shardPhase) * 0.45 + noise * 0.55) * env * shardEnergy * 0.45
+            }
+
+            // 3. Tinkle — sparse, very brief high-pitched shards rolling on
+            // a hard surface. Higher pitch, faster envelope, sparser cadence.
+            var tinkle: Double = 0
+            if t >= nextTinkleAt {
+                tinkleFreq = Double.random(in: 4_500...9_500)
+                tinkleEnergy *= 0.85
+                let spacing = 0.04 + Double.random(in: 0...0.08)
+                nextTinkleAt = t + spacing
+                tinklePhase = 0
+            }
+            let tinkleLocalT = max(0, t - (nextTinkleAt - 0.04))
+            if tinkleLocalT < 0.04 {
+                tinklePhase += 2 * .pi * tinkleFreq / sampleRate
+                let env = exp(-tinkleLocalT * 70) * (1 - exp(-tinkleLocalT * 600))
+                tinkle = sin(tinklePhase) * env * tinkleEnergy * 0.25
+            }
+
+            // 4. Sub thump — small grounded impulse on impact.
+            let thump = sin(2 * .pi * 110 * t) * exp(-t * 30) * 0.25
+
+            let total = crash + cascade + tinkle + thump
             return Float(max(-1, min(1, total)))
         }
     }
