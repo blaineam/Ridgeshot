@@ -1008,28 +1008,50 @@ final class MarksmanScene: SCNScene {
         restoreFirstPerson()
     }
 
-    /// Stamp a small dark dot at the world position where the bullet
-    /// landed. Parented to `targetFaceNode` so it cleans up automatically
-    /// when the target swaps between stations — the holes from the
-    /// current shot accumulate visibly on the boss until the next
-    /// station change.
+    /// Stamp a small bullet-hole decal at the world position where the
+    /// bullet landed. Parented to `targetFaceNode` so it cleans up
+    /// automatically when the target swaps between stations — the holes
+    /// from the current shot accumulate visibly on the boss until the
+    /// next station change.
+    ///
+    /// The fill uses the player's selected tracer color (instead of
+    /// black, which was invisible on the dark aiming bull of an ISSF
+    /// paper target). A thin dark ring sits underneath the fill so the
+    /// hole still reads on light card stock, animal hide, or other
+    /// bright target faces — the ring is wider than the fill by a tiny
+    /// margin so it shows as a halo without overpowering the personal
+    /// tracer color.
     private func spawnBulletHole(atWorldPosition worldPos: SCNVector3) {
         guard let face = targetFaceNode else { return }
-        let hole = SCNNode()
-        let dot = SCNPlane(width: 0.045, height: 0.045)
-        let mat = MaterialMaker.constant(color: UIColor.black)
-        dot.materials = [mat]
-        hole.geometry = dot
-        // Local position relative to targetFaceNode (which sits at the
-        // boss centre with no rotation). Bump slightly toward the
-        // shooter (+z) to avoid z-fighting with the face plane.
+        let fillSize: CGFloat = 0.050
+        let ringSize: CGFloat = 0.064
         let local = SCNVector3(
             worldPos.x - targetNode.position.x,
             worldPos.y - targetNode.position.y,
             worldPos.z - targetNode.position.z + 0.003
         )
-        hole.position = local
-        face.addChildNode(hole)
+
+        // Dark ring underneath — provides contrast on light target faces.
+        let ringNode = SCNNode()
+        let ring = SCNPlane(width: ringSize, height: ringSize)
+        ring.cornerRadius = ringSize / 2
+        ring.materials = [MaterialMaker.constant(color: UIColor(white: 0.05, alpha: 0.85))]
+        ringNode.geometry = ring
+        ringNode.position = local
+
+        // Tracer-colored fill on top — personal mark + provides contrast
+        // on dark target faces (the black aiming bull of the ISSF Olympic
+        // boss, dark animal hide, etc.).
+        let fillNode = SCNNode()
+        let fill = SCNPlane(width: fillSize, height: fillSize)
+        fill.cornerRadius = fillSize / 2
+        fill.materials = [MaterialMaker.constant(color: BulletTrailColor.current().uiColor)]
+        fillNode.geometry = fill
+        // Tiny extra z-offset so the fill always paints over the ring.
+        fillNode.position = SCNVector3(local.x, local.y, local.z + 0.0005)
+
+        face.addChildNode(ringNode)
+        face.addChildNode(fillNode)
     }
 
     /// Direct camera FOV — caller passes the exact value tied to aimProgress so

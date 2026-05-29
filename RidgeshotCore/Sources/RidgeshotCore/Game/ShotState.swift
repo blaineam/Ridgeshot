@@ -21,9 +21,12 @@ public struct ShotConfig: Sendable {
 
     public init(
         aimRampDuration: Double = 0.3,              // immediate snap into aim mode
-        // 6.0s before overdraw kicks in. Gives the player a steady window
-        // before fatigue amplifies sway.
-        holdToOverheld: Double = 6.0,
+        // 9.0s before overdraw kicks in. Long-range shooters need time to
+        // settle the reticle, read the wind, and break the shot — the
+        // previous 6 s window cut off the natural rhythm of holding for a
+        // calm respiration pause. Fatigue still ramps sway after this
+        // point, so the player isn't gifted a stable forever-hold.
+        holdToOverheld: Double = 9.0,
         // Halved from 2.5cm. The pin still trembles visibly at hold=0 but
         // the absolute movement during the player's reaction window is
         // small enough that a well-timed release reliably hits where the

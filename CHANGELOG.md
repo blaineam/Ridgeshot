@@ -5,6 +5,42 @@ All notable changes to Ridgeshot will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.2] — 2026-05-29
+
+### Changed
+
+- **Rifle shot SFX now reads as a high-powered cartridge.** The previous
+  300 ms muzzle report decayed in 100 ms and sounded like a BB gun. The
+  new shot is 900 ms with six stacked layers (click + supersonic crack +
+  slow-decay body + harder sub-thump + mid resonance + rolling tremolo
+  tail), so the report kicks then rolls out across the terrain the way
+  a real centerfire .308 / 6.5 Creedmoor / .300 Win Mag would.
+- **Music timbre fixed.** The previous loop had a high-pitched downward-
+  glissando "bird call" plus pure-sine string voices and an upper-
+  octave shimmer on the pad, which combined to read as an old alien
+  cartoon. Bird call removed entirely, the brass pad now has 2nd and
+  3rd harmonics (french-horn-like body), the string voices use a 3-
+  partial harmonic stack with a slower attack/release, and the note
+  rate is stretched 5.5–9 s between events so adjacent notes overlap
+  into a patient orchestral bed.
+- **Longer hold window.** Overdraw kicks in at 9 s now instead of 6 s
+  — long-range shooters need time to settle the reticle, read the
+  wind, and break the shot. Fatigue still ramps sway past that mark.
+- **Heavier aim onset.** Initial aim-follower stiffness dropped from
+  4.0 to 2.5 so the rifle takes a moment to start tracking when you
+  begin a drag. The earlier 4.0 felt like nudging a cursor; this reads
+  as the inertia of a shouldered long-range rifle. Fatigue still
+  decays stiffness to ~0.9 by overdraw, so end-of-hold corrections
+  remain sluggish.
+
+### Fixed
+
+- **Bullet hole is now visible on dark target faces.** The previous
+  pure-black dot disappeared on the ISSF Olympic boss's black aiming
+  bull (and on dark animal hide). The decal is now the player's
+  selected tracer color with a thin dark halo behind it, so the hole
+  reads as a personal mark on any background.
+
 ## [1.0.1] — 2026-05-29
 
 ### Fixed

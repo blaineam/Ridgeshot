@@ -121,14 +121,21 @@ public final class ShotEngine: ObservableObject {
         }
     }
 
-    /// Inertia model: actual aim is a critically-damped follower of the target. Stiffness
-    /// decreases with hold time, so adjustments take noticeably longer the more fatigued
-    /// the shooter gets.
+    /// Inertia model: actual aim is a critically-damped follower of the
+    /// target. Stiffness decreases with hold time, so adjustments take
+    /// noticeably longer the more fatigued the shooter gets.
+    ///
+    /// Stiffness 2.5 fresh → 0.9 at overdraw. The previous 4.0 starting
+    /// value snapped to the player's drag too aggressively — a rifle's
+    /// weight + the shoulder pocket mean the muzzle takes meaningful
+    /// time to track even when the shooter is fresh, and the prior
+    /// behavior felt more like a cursor than a shouldered rifle. Lower
+    /// stiffness here = heavier-feeling initial pull, more deliberate
+    /// micro-corrections at the end of the hold.
     private func applyAimLag(dt: Double) {
         let normalized = holdSeconds / config.holdToOverheld
         let fatigue = normalized < 1 ? normalized : (1 + (normalized - 1) * 2.0)
-        // Stiffness 4.0 fresh → 1.2 at overdraw. Lower = more sluggish.
-        let stiffness = max(1.0, 4.0 - fatigue * 2.8)
+        let stiffness = max(0.7, 2.5 - fatigue * 1.6)
         let dx = aimAdjustTarget.x - aimAdjust.x
         let dy = aimAdjustTarget.y - aimAdjust.y
         let k = 1 - exp(-stiffness * dt)

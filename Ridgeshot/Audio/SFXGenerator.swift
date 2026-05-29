@@ -11,52 +11,94 @@ import Accelerate
 /// shifted alongside this — see that file for the frontier-marksman mood.
 enum SFXGenerator {
 
-    /// Rifle shot release. Sharp pressure-wave transient (~120 ms) with an
-    /// optional supersonic snap layered into the first ~50 ms — the bullet
-    /// breaking the sound barrier. Total buffer is ~300 ms so the tail of
-    /// the muzzle report can ring out + fade.
+    /// Rifle shot. Big high-powered cartridge — a .308-class / 6.5 Creedmoor
+    /// muzzle blast, not the toy-store BB-gun "pop" the earlier version was
+    /// producing. The shot needs to ROLL: instantaneous snap, deep chest
+    /// punch, then the report rumbles out across the terrain over ~0.9 s
+    /// before it fades. Built from six layers stacked over a longer buffer:
     ///
-    /// Layers:
-    ///   1. Click attack — a single-sample-wide noise burst, exp-decayed at
-    ///      ~400/s. This is the muzzle blast's onset transient.
-    ///   2. Body — wideband noise shaped by a fast exp(-t*22) envelope. A
-    ///      shallow low-pass via a 2-sample running average gives it the
-    ///      "boomy" cracked-air quality without sounding like a fart.
-    ///   3. Sub-thump — a low sine around 70 Hz dropping toward 45 Hz,
-    ///      env exp(-t*10). The chest-thump component.
-    ///   4. Supersonic crack — a higher noise burst (env exp(-t*60))
-    ///      windowed to the first 50 ms only, weighted toward 2-4 kHz by
-    ///      tiny biquad-style smoothing. This is what people perceive as
-    ///      the "snap" of the round breaking the sound barrier.
+    ///   1. Click attack (~5 ms) — single noise transient, exp-decayed at
+    ///      ~400/s. The muzzle-blast onset.
+    ///   2. Crack (~30 ms) — mid-high noise burst (~2-4 kHz), exp-decayed
+    ///      at ~70/s, two-stage smoothed. The bullet breaking the sound
+    ///      barrier.
+    ///   3. Body (~250 ms) — wideband noise shaped at exp(-t * 7) so the
+    ///      "boom" lasts a quarter-second instead of decaying inside 100
+    ///      ms. Cheap 1-pole low-pass tames the top end so it reads as
+    ///      pressure-wave roar, not white noise.
+    ///   4. Sub-thump (~350 ms) — 65 Hz → 40 Hz sweep at exp(-t * 4.5).
+    ///      The chest punch you feel from a centerfire rifle round.
+    ///   5. Mid resonance (~400 ms) — 180 Hz sine with two harmonic
+    ///      partials, exp(-t * 5) decay. Gives the report a "throaty"
+    ///      character that pure broadband noise lacks.
+    ///   6. Rolling tail (180-900 ms) — heavily low-passed noise gated to
+    ///      after the body has died, modulated by a slow ~6 Hz tremolo to
+    ///      mimic the report bouncing back off ridges and treelines. This
+    ///      is the difference between "snap" and "BOOM that rolls".
     static func triggerBreak(sampleRate: Double) -> AVAudioPCMBuffer {
-        let duration: Double = 0.30
-        // Pre-compute one running noise state so the lowpass on the body
-        // has memory between samples.
-        var prevBody: Double = 0
+        let duration: Double = 0.90
+        // Filter state across samples so the lowpasses have memory.
+        var prevBody1: Double = 0
+        var prevBody2: Double = 0
         var prevCrack: Double = 0
         var prevCrack2: Double = 0
+        var prevTail1: Double = 0
+        var prevTail2: Double = 0
+        var prevTail3: Double = 0
         return synthBuffer(sampleRate: sampleRate, duration: duration) { t in
-            // Click attack — only the first ~5 ms.
-            let click = (Double.random(in: -1...1)) * exp(-t * 400) * 0.5
-            // Body: shaped wideband noise → cheap 1-pole low-pass to
-            // remove the thin/zippy quality. Heavy attack, ~120 ms decay.
-            let rawBody = Double.random(in: -1...1) * exp(-t * 22)
-            prevBody = prevBody * 0.55 + rawBody * 0.45
-            let body = prevBody * 0.85
-            // Sub-thump: 70→45 Hz drop with ~100 ms decay. The bass.
-            let subFreq = 70.0 - 25.0 * (1 - exp(-t * 18))
-            let sub = sin(2 * .pi * subFreq * t) * exp(-t * 10) * 0.55
-            // Supersonic crack — only present for the first 50 ms.
+            // 1. Click attack — only the first ~5 ms.
+            let click = Double.random(in: -1...1) * exp(-t * 400) * 0.55
+
+            // 2. Supersonic crack — mid-band, two-stage smoothed.
             var crack: Double = 0
-            if t < 0.05 {
-                let rawCrack = Double.random(in: -1...1) * exp(-t * 60)
-                // Two-stage smoothing → keeps mids/highs, kills the very
-                // top end so it doesn't sound like white noise.
+            if t < 0.04 {
+                let rawCrack = Double.random(in: -1...1) * exp(-t * 70)
                 prevCrack = prevCrack * 0.3 + rawCrack * 0.7
                 prevCrack2 = prevCrack2 * 0.4 + prevCrack * 0.6
-                crack = prevCrack2 * 0.42
+                crack = prevCrack2 * 0.50
             }
-            let total = click + body + sub + crack
+
+            // 3. Body — slow-decaying broadband roar. Cascaded 1-pole low-
+            // passes keep the timbre dark so the body reads as pressure
+            // wave, not hissing noise.
+            let rawBody = Double.random(in: -1...1) * exp(-t * 7)
+            prevBody1 = prevBody1 * 0.55 + rawBody * 0.45
+            prevBody2 = prevBody2 * 0.65 + prevBody1 * 0.35
+            let body = prevBody2 * 1.55
+
+            // 4. Sub-thump — chest punch. 65 Hz → 40 Hz over ~80 ms, big
+            // amplitude, slow decay. This is what makes the shot READ as a
+            // heavy round vs a .22 plinker.
+            let subFreq = 65.0 - 25.0 * (1 - exp(-t * 14))
+            let sub = sin(2 * .pi * subFreq * t) * exp(-t * 4.5) * 1.10
+
+            // 5. Mid resonance — gives the report a "throat". Fundamental
+            // around 180 Hz, plus two harmonics that decay faster so the
+            // partial structure thins out as it rings.
+            let midF = 180.0
+            let mid1 = sin(2 * .pi * midF * t) * exp(-t * 5.0) * 0.55
+            let mid2 = sin(2 * .pi * midF * 2.0 * t) * exp(-t * 7.5) * 0.25
+            let mid3 = sin(2 * .pi * midF * 3.0 * t) * exp(-t * 11.0) * 0.12
+            let mid = mid1 + mid2 + mid3
+
+            // 6. Rolling tail — kicks in after ~180 ms, when the body has
+            // died down. Heavily low-passed noise (three cascaded 1-poles)
+            // with a slow tremolo so it sounds like the report bouncing
+            // off terrain rather than steady hiss.
+            var tail: Double = 0
+            if t > 0.18 {
+                let tt = t - 0.18
+                let env = exp(-tt * 3.2) * (1 - exp(-tt * 30))   // attack, then decay
+                let rawTail = Double.random(in: -1...1)
+                prevTail1 = prevTail1 * 0.93 + rawTail * 0.07
+                prevTail2 = prevTail2 * 0.88 + prevTail1 * 0.12
+                prevTail3 = prevTail3 * 0.82 + prevTail2 * 0.18
+                // 6 Hz tremolo, ~30% modulation depth.
+                let tremolo = 0.70 + 0.30 * sin(2 * .pi * 6.0 * tt)
+                tail = prevTail3 * env * tremolo * 1.10
+            }
+
+            let total = click + crack + body + sub + mid + tail
             return Float(max(-1, min(1, total)))
         }
     }
