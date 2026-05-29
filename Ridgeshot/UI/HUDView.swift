@@ -130,7 +130,7 @@ private struct StationInfoCard: View {
             Label {
                 Text(station.target.displayName).font((isWide ? Font.subheadline : Font.footnote).bold())
             } icon: {
-                Image(systemName: "target").foregroundStyle(brass)
+                Image(systemName: iconName(for: station.target)).foregroundStyle(brass)
             }
             Text(units.formatDistance(meters: station.distanceMeters))
                 .font(.system(size: isWide ? 30 : 22, weight: .heavy, design: .rounded))
@@ -171,6 +171,14 @@ private struct StationInfoCard: View {
         case .clear: return "sun.max"
         case .rain: return "cloud.rain.fill"
         case .snow: return "snowflake"
+        }
+    }
+    private func iconName(for target: TargetKind) -> String {
+        switch target {
+        case .olympic: return "scope"
+        case .foamWhitetail, .foamElk, .foamTurkey, .foamBoar: return "pawprint.fill"
+        case .steelPlate: return "shield.fill"
+        case .bottleSmall, .bottleMedium, .bottleLarge: return "wineglass.fill"
         }
     }
 }

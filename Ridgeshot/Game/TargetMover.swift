@@ -7,21 +7,24 @@ import RidgeshotCore
 /// `targetNode`. The face wanders inside the local target-plane frame
 /// while `targetNode` itself stays pinned at the station's bullseye.
 ///
-/// Range is intentionally tight (±0.4 m sideways, ±0.04 m gait bob) so:
-///   * The visual reads as "this animal is alive" at scope distance,
-///   * BulletPhysics + Scoring stay correct without updates — a player
-///     who tracks the animal and breaks a clean shot still lands inside
-///     the body / kill zone for any reasonable hit-zone diameter.
+/// Three concurrent layers:
+///   * Lateral wander — slow ±0.4 m sideways traversal across the
+///     bullseye so the animal reads as actively moving in the lane.
+///   * Gait bob — subtle vertical oscillation coupled to the walk
+///     cadence.
+///   * Leg-swing gait — four hip pivots (named `leg.FN/FF/BN/BF` in
+///     deerNode) are rotated around the Z axis in a four-beat lateral
+///     walk pattern: RH → RF → LH → LF, each phase-offset by ¼ cycle.
 ///
-/// Per-species speed:
-///   * Whitetail — quick, frequent pauses
-///   * Elk       — slow, deliberate gait
-///   * Turkey    — short, twitchy steps
-///   * Boar      — steady trot
+/// Lateral range is intentionally tight (±0.4 m) so BulletPhysics +
+/// Scoring stay correct without further updates — a player who tracks
+/// the animal and breaks a clean shot still lands inside the body /
+/// kill zone for any reasonable hit-zone diameter.
 enum TargetMover {
 
-    /// Apply procedurally-driven walking + bob actions to an animal
-    /// target face. Olympic targets are no-ops.
+    /// Apply procedurally-driven walking + bob + leg-swing actions to
+    /// an animal target face. Olympic / steel / bottle targets are
+    /// no-ops.
     static func applyWalk(to face: SCNNode, kind: TargetKind) {
         guard kind.isAnimal else { return }
 
@@ -36,9 +39,6 @@ enum TargetMover {
         }
 
         // ── Lateral wander ──
-        // Three-leg loop: right swing → pause → left swing (double-distance
-        // to cross center) → pause → recenter. The animal traces back and
-        // forth across the bullseye over ~14 seconds at whitetail speed.
         let sweep: CGFloat = 0.40
         let halfDuration = 3.5 / speedFactor
 
@@ -57,8 +57,6 @@ enum TargetMover {
         face.runAction(walkLoop, forKey: "walk")
 
         // ── Gait bob ──
-        // Subtle vertical oscillation on its own cycle, decoupled from the
-        // sweep so the motion doesn't read as perfectly periodic.
         let bobAmplitude: CGFloat = 0.035
         let bobDuration = 0.55 / speedFactor
         let bobUp = SCNAction.moveBy(x: 0, y:  bobAmplitude, z: 0, duration: bobDuration)
@@ -67,14 +65,50 @@ enum TargetMover {
         bobDown.timingMode = .easeInEaseOut
         let bobLoop = SCNAction.repeatForever(.sequence([bobUp, bobDown]))
         face.runAction(bobLoop, forKey: "bob")
+
+        // ── Leg-swing gait ──
+        // Four-beat lateral walk. Each hip rotates around Z (the axis
+        // pointing right in the deer's local frame, perpendicular to the
+        // walking direction), so the leg swings forward → back through
+        // the XY plane. Phase order is right-hind, right-fore, left-hind,
+        // left-fore at ¼-cycle intervals.
+        let cycle = 2.6 / speedFactor
+        let swingRange: CGFloat = 0.30   // radians on each side of neutral
+        let phasePattern: [(name: String, fraction: Double)] = [
+            ("leg.BN", 0.00),
+            ("leg.FN", 0.25),
+            ("leg.BF", 0.50),
+            ("leg.FF", 0.75)
+        ]
+        for (name, frac) in phasePattern {
+            guard let hip = face.childNode(withName: name, recursively: true) else { continue }
+            // Centre the oscillation around neutral by starting the leg at
+            // its backward extreme.
+            hip.eulerAngles.z = -Float(swingRange)
+            let forward = SCNAction.rotateBy(x: 0, y: 0, z: swingRange * 2, duration: cycle / 2)
+            forward.timingMode = .easeInEaseOut
+            let backward = SCNAction.rotateBy(x: 0, y: 0, z: -swingRange * 2, duration: cycle / 2)
+            backward.timingMode = .easeInEaseOut
+            let loop = SCNAction.repeatForever(.sequence([forward, backward]))
+            let action = SCNAction.sequence([
+                SCNAction.wait(duration: cycle * frac),
+                loop
+            ])
+            hip.runAction(action, forKey: "gait")
+        }
     }
 
-    /// Remove walk + bob from an animal face and snap it back to its
-    /// station-local origin. Useful when the target kind switches or the
-    /// scene is being torn down.
+    /// Remove walk + bob + per-leg gait from an animal face and snap it
+    /// back to its station-local origin.
     static func stopWalk(on face: SCNNode) {
         face.removeAction(forKey: "walk")
         face.removeAction(forKey: "bob")
+        for legId in ["leg.FN", "leg.FF", "leg.BN", "leg.BF"] {
+            if let hip = face.childNode(withName: legId, recursively: true) {
+                hip.removeAction(forKey: "gait")
+                hip.eulerAngles = SCNVector3Zero
+            }
+        }
         face.position = SCNVector3(0, 0, 0)
     }
 }

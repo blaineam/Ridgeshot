@@ -627,31 +627,10 @@ final class MarksmanScene: SCNScene {
                 }
             }
 
-            // Mid-lane occluder band — trees positioned ALONG the shot lane
-            // (between player and target) so wandering animals occasionally
-            // pass behind a trunk. Z range 30–70% of the station distance,
-            // X offset 2.0–5.0 m from the lane centerline. Kept tight (3 per
-            // side = 6 total) so the player's view of the bullseye isn't
-            // routinely blocked.
-            let stationDist = Float(station.distanceMeters)
-            let occluderZ: ClosedRange<Float> = -stationDist * 0.70 ... -stationDist * 0.30
-            let occluderX: ClosedRange<Float> = 2.0 ... 5.0
-            for side: Float in [-1, 1] {
-                for _ in 0..<3 {
-                    let x = side * Float.random(in: occluderX)
-                    let z = Float.random(in: occluderZ)
-                    let plant = TreeMaker.vegetation(
-                        palette: palette,
-                        theme: station.sceneTheme,
-                        isFar: true
-                    )
-                    plant.position = SCNVector3(x, 0, z)
-                    plant.eulerAngles.y = Float.random(in: 0...(2 * .pi))
-                    let s = Float.random(in: 0.90...1.15)
-                    plant.scale = SCNVector3(s, s, s)
-                    rootNode.addChildNode(plant)
-                }
-            }
+            // The Phase 4 mid-lane occluder band was removed — even at
+            // 2–5 m off-axis the trunks landed in front of the Olympic
+            // boss when the player scoped in. The three depth bands above
+            // already give the scene plenty of wilderness density.
         }
 
         // Bushes/dead-brush spread outside the lane. Cut from 35 → 22

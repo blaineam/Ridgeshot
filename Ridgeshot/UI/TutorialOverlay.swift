@@ -75,7 +75,7 @@ enum TutorialStep {
         case .holdAndZoom: return "Steady on glass"
         case .pickPin: return "Pick your holdover"
         case .readWind: return "Read the wind"
-        case .fire: return "Lift to fire"
+        case .fire: return "Lift to break the trigger"
         }
     }
 

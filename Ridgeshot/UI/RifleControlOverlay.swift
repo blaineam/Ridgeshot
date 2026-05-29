@@ -134,7 +134,7 @@ private struct AimIndicator: View {
         case .holding:
             return String(format: "Holding • %.1fs", hold)
         case .overheld: return "OVERDRAW"
-        case .fired: return "Fired"
+        case .fired: return "Broke"
         }
     }
 }

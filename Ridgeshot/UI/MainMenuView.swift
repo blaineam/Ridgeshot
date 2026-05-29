@@ -197,7 +197,7 @@ struct MainMenuView: View {
             HStack(spacing: 14) {
                 Image(systemName: "scope")
                     .foregroundStyle(brass.opacity(0.85))
-                Text("TAP · HOLD · FIRE")
+                Text("TAP · HOLD · BREAK")
                     .font(.system(size: 13, weight: .heavy, design: .rounded))
                     .tracking(5)
                     .foregroundStyle(.white.opacity(0.85))

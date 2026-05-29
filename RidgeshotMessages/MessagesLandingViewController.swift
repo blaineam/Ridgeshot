@@ -582,7 +582,7 @@ private struct TargetModePill: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                Image(systemName: mode == .olympic ? "scope" : "pawprint.fill")
+                Image(systemName: modeIcon(for: mode))
                     .font(.system(size: 11, weight: .heavy))
                 Text(mode.displayName)
                     .font(.system(size: 11, weight: .heavy, design: .rounded))
@@ -600,6 +600,15 @@ private struct TargetModePill: View {
                     .stroke(isSelected ? brass : .white.opacity(0.15), lineWidth: 1)
             )
             .clipShape(RoundedRectangle(cornerRadius: 10))
+        }
+    }
+
+    private func modeIcon(for mode: TargetMode) -> String {
+        switch mode {
+        case .olympic:     return "scope"
+        case .animalsOnly: return "pawprint.fill"
+        case .steelOnly:   return "shield.fill"
+        case .bottleBlast: return "wineglass.fill"
         }
     }
 }

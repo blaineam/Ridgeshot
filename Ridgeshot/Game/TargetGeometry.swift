@@ -220,7 +220,6 @@ enum TargetGeometry {
         // and ground is at local Y = -bullseyeHeight.
         let groundLocalY: CGFloat = -kind.bullseyeHeightMeters
         let legLen: CGFloat = bellyLocalY - groundLocalY       // positive
-        let legCentreY: CGFloat = (bellyLocalY + groundLocalY) / 2
 
         let root = SCNNode()
 
@@ -252,20 +251,34 @@ enum TargetGeometry {
                                         Float(bodyH) * 0.78,
                                         Float(bodyW) * 0.92))   // mid-belly fillet
 
-        // Four legs at body corners (front-left, front-right, back-left, back-right).
-        // Track positions so we can drop a hoof at each leg base.
+        // Four legs at body corners (front-left, front-right, back-left,
+        // back-right). Each leg is wrapped in a NAMED HIP PIVOT node at
+        // bellyLocalY so TargetMover can swing the leg from the hip, not
+        // its centre. Track ground positions so we can drop a hoof at
+        // each leg base.
         var legBases: [SCNVector3] = []
         for sxSign: CGFloat in [-1, 1] {            // -1 = back, +1 = front
             for szSign: CGFloat in [-1, 1] {        // -1/+1 = near/far broadside
+                let xPos = sxSign > 0
+                    ? frontLocalX - 0.12
+                    : (-bodyL * 0.67) + 0.12
+                let zPos = szSign * (bodyW / 2 - 0.04)
+
+                // Hip pivot — at the TOP of the leg. Rotation around this
+                // node's X axis makes the leg swing fore/aft from the hip.
+                let hip = SCNNode()
+                hip.position = SCNVector3(Float(xPos), Float(bellyLocalY), Float(zPos))
+                let legId = "\(sxSign > 0 ? "F" : "B")\(szSign > 0 ? "F" : "N")"
+                hip.name = "leg." + legId
+                root.addChildNode(hip)
+
                 let leg = SCNCylinder(radius: 0.038, height: legLen)
                 leg.materials = [bodyMat]
-                let n = SCNNode(geometry: leg)
-                let xPos = sxSign > 0
-                    ? frontLocalX - 0.12          // front leg, just behind front
-                    : (-bodyL * 0.67) + 0.12      // back leg, just ahead of tail
-                let zPos = szSign * (bodyW / 2 - 0.04)
-                n.position = SCNVector3(Float(xPos), Float(legCentreY), Float(zPos))
-                root.addChildNode(n)
+                let legNode = SCNNode(geometry: leg)
+                // Cylinder centre is half-length BELOW the hip.
+                legNode.position = SCNVector3(0, Float(-legLen / 2), 0)
+                hip.addChildNode(legNode)
+
                 legBases.append(SCNVector3(Float(xPos), Float(groundLocalY), Float(zPos)))
             }
         }

@@ -42,38 +42,35 @@ public enum BulletPhysics {
 
     /// Compute the hit point on the target plane (origin = bullseye).
     ///
-    /// CONTINUOUS RIFLE ANGLE MODEL. The scope's calibration baseline is
-    /// `scopeZeroYards`. aim.y on the target plane offsets the rifle's
-    /// pitch continuously — each meter of aim.y at distance d corresponds
-    /// to 1/d radians of barrel tilt. No discrete reticle snapping; no
-    /// chosen-holdover parameter affects the trajectory.
+    /// BDC (BULLET-DROP COMPENSATOR) MODEL. `chosenHoldoverYards` sets
+    /// the rifle's pre-pitch so that aim.y = 0 lands a centred hit at
+    /// the chosen distance — exactly how a Christmas-tree BDC reticle
+    /// works in real life. The player picks the matching yardage hash
+    /// for the station distance and places the brass dot (or that hash)
+    /// on target; drop is taken care of automatically.
     ///
-    /// Derivation: rifle_pitch = (g/2v²)·zero_m + aim.y / d. Bullet's
-    /// vertical position at target = rifle_pitch·d − (g/2v²)·d² =
-    /// aim.y + (g/2v²)·d·(zero_m − d).
+    /// Picking the WRONG hash leaves a residual drop:
+    ///   * Hash too LOW (e.g., 200yd hash for 400yd target) → bullet
+    ///     impacts below the brass dot by the drop differential.
+    ///   * Hash too HIGH (e.g., 600yd hash for 400yd target) → bullet
+    ///     impacts above the brass dot by the differential.
     ///
-    /// This means at the zero distance, hit.y = aim.y (reticle = bullet
-    /// hit exactly). At other distances, the player must drag aim to place
-    /// the appropriate holdover hash on target — each MIL of drag changes
-    /// the implied barrel angle by exactly 1 milliradian, matching real
-    /// optics calibration. Wrong holdover = bullet misses by the drop
-    /// differential, EXACTLY where the hash shows on screen.
+    /// Math: rifle_pitch = (g / 2v²) · chosen_m. Bullet drop at the
+    /// target = (g / 2v²) · d². Differential at the target plane =
+    /// pitch · d − (g / 2v²) · d² = (g / 2v²) · d · (chosen_m − d).
+    /// So when chosen_m == d, the differential collapses to 0.
     public static func computeHit(
         aimOffset: AimOffset,
         chosenHoldoverYards: Int,
         targetDistanceMeters: Double,
         wind: Wind
     ) -> HitPoint {
-        _ = chosenHoldoverYards   // ignored — continuous model uses fixed scope zero
-
-        let zeroDistanceMeters = Double(scopeZeroYards) * 0.9144
+        let chosenDistanceMeters = Double(chosenHoldoverYards) * 0.9144
         let coeff = gravity / (2 * muzzleVelocity * muzzleVelocity)
 
-        // Distance compensation: how much the bullet rises (positive) or
-        // drops (negative) at the target relative to the bullseye when
-        // aim.y = 0 (no drag). For target at zero range: 0. For closer
-        // target: bullet rises slightly. For farther target: bullet drops.
-        let distanceCompensation = coeff * targetDistanceMeters * (zeroDistanceMeters - targetDistanceMeters)
+        // Drop differential — zero if the player picked the matching
+        // hash, non-zero otherwise.
+        let distanceCompensation = coeff * targetDistanceMeters * (chosenDistanceMeters - targetDistanceMeters)
 
         let timeOfFlight = targetDistanceMeters / muzzleVelocity
         let lateralDrift = wind.lateralComponent * windDragFactor * timeOfFlight

@@ -82,12 +82,25 @@ struct ReticleView: View {
         }
     }
 
-    /// Screen-points per MIL (milliradian), based on the full-draw FOV.
-    /// 1 MIL = 0.001 rad → focalLength × 0.001 pts.
+    /// Visual screen-points per MIL on the Christmas-tree reticle.
+    ///
+    /// NOT the angularly-correct value (which at 10° FOV on a 430pt
+    /// screen is ~2.5 pt — physically true, but the holdover hashes
+    /// stack on top of each other and can't be tapped). Instead the
+    /// reticle hashes are spaced for usability and BulletPhysics treats
+    /// the SELECTED hash as the auto bullet-drop compensator for that
+    /// yardage — i.e., it works like a real BDC reticle. The player
+    /// picks the matching hash for the station distance and aims the
+    /// brass dot at the target; drop is taken care of for them.
+    ///
+    /// 32 pt per MIL leaves the 100yd-row gap at ~22 pt (0.7 MIL) and
+    /// each 100yd step ~22 pt further — comfortable thumb-tap spacing.
     private func milSpacingPts(for size: CGSize) -> CGFloat {
-        let halfFOV = AimCalibration.holdingFOVDegrees * .pi / 180 / 2
-        let focalLength = Double(size.width) / (2 * tan(halfFOV))
-        return CGFloat(focalLength * 0.001)
+        // Scale very slightly with screen width so the iPad reticle isn't
+        // tiny: 32 pt at 400 pt screens, ~40 pt at 600 pt screens.
+        let base: CGFloat = 32
+        let extra = max(0, size.width - 400) * 0.04
+        return base + extra
     }
 
     /// Whole-reticle translation in screen points — same approach as the
@@ -128,18 +141,21 @@ private struct ChristmasTree: View {
     let chosenYards: Int?
     let onSelect: (Int) -> Void
 
-    /// Each holdover row: yardage label + MIL position (positive = below
-    /// center). MIL values derived from BulletPhysics drop at 800 m/s,
-    /// 200 yd zero. The 100 yd row is the only above-center entry.
+    /// Each holdover row: yardage label + visual MIL row index (positive
+    /// = below center). Spacing is intentionally even — the row index is
+    /// a *visual* position, not a physical drop value. BulletPhysics
+    /// applies real BDC pre-pitch based on the selected hash's yardage,
+    /// so picking the matching hash centres the shot regardless of the
+    /// visual spacing here.
     private static let rows: [(yards: Int, mil: Double)] = [
-        (100, -0.7),
-        (200,  0.0),   // zero / center crosshair
-        (300,  0.7),
-        (400,  1.4),
-        (500,  2.1),
-        (600,  2.8),
-        (700,  3.5),
-        (800,  4.2)
+        (100, -1.0),
+        (200,  0.0),   // zero / brass dot
+        (300,  1.0),
+        (400,  2.0),
+        (500,  3.0),
+        (600,  4.0),
+        (700,  5.0),
+        (800,  6.0)
     ]
 
     var body: some View {
