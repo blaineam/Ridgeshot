@@ -7,6 +7,7 @@ struct SettingsView: View {
     @EnvironmentObject private var haptics: HapticsManager
     @EnvironmentObject private var units: UnitsPreference
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("bulletTrailColor", store: SharedDefaults.store) private var bulletTrailColor: String = BulletTrailColor.amber.rawValue
 
     var body: some View {
         NavigationStack {
@@ -38,6 +39,20 @@ struct SettingsView: View {
                 }
                 Section("Feel") {
                     Toggle("Haptics", isOn: $haptics.enabled)
+                }
+                Section {
+                    Picker("Bullet trail", selection: $bulletTrailColor) {
+                        ForEach(BulletTrailColor.allCases) { c in
+                            Label(c.displayName, systemImage: "circle.fill")
+                                .foregroundStyle(c.swiftUIColor)
+                                .tag(c.rawValue)
+                        }
+                    }
+                } header: {
+                    Text("Cinematic")
+                } footer: {
+                    Text("Color of the tracer streak that follows the bullet during the cinematic chase-cam after a hit.")
+                        .font(.footnote)
                 }
                 Section("Help") {
                     Button("Replay tutorial") {

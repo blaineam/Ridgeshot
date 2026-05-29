@@ -72,7 +72,7 @@ enum MessageImageBuilder {
                          center: CGPoint(x: size.width - 90, y: size.height * 0.40),
                          outerRadius: 44)
 
-            // 6) Title — shifted RIGHT past the icon reserve zone, peep-green
+            // 6) Title — shifted RIGHT past the icon reserve zone, brass
             // underglow + orange gradient body. Position chosen so the "P"
             // starts at x ≈ iconReserveSize + 16 = 112pt; iMessage's
             // top-left icon paints up to ~96pt and never bleeds into this.
@@ -86,7 +86,7 @@ enum MessageImageBuilder {
                 .foregroundColor: UIColor.white.withAlphaComponent(0.78),
                 .kern: 4
             ]
-            "1V1 ARCHERY".draw(at: CGPoint(x: titleOriginX + 4, y: titleOriginY + 50),
+            "1V1 MARKSMAN".draw(at: CGPoint(x: titleOriginX + 4, y: titleOriginY + 50),
                                withAttributes: taglineAttrs)
 
             // 8) Score panel — bottom of the bubble.
@@ -212,33 +212,76 @@ enum MessageImageBuilder {
 
     private static func drawBullseye(in cg: CGContext, center: CGPoint,
                                      outerRadius: CGFloat) {
-        // Cream / charcoal-green / brass rings — reads as a long-range steel
-        // plate rather than an Olympic paper face. Matches the DistantTarget
-        // in MainMenuView so the bubble and the main menu share the look.
-        let palette: [UIColor] = [
-            UIColor(red: 0.94, green: 0.92, blue: 0.84, alpha: 1),
-            UIColor(red: 0.14, green: 0.18, blue: 0.16, alpha: 1),
-            UIColor(red: 0.94, green: 0.92, blue: 0.84, alpha: 1),
-            UIColor(red: 0.72, green: 0.42, blue: 0.22, alpha: 1),
-            UIColor(red: 0.94, green: 0.92, blue: 0.84, alpha: 1)
-        ]
-        // Drop shadow on the outermost circle for depth.
+        // Christmas-tree rifle reticle — bone-cream etched crosshair with
+        // yardage hashes below center, brass illuminated dot. Matches the
+        // MenuReticle on the main menu so the bubble preview and the app
+        // home screen share the same visual identity.
+        let etch = UIColor(red: 0.94, green: 0.92, blue: 0.84, alpha: 0.92)
+        let brass = UIColor(red: 0.92, green: 0.70, blue: 0.32, alpha: 1)
+        let brassGlow = UIColor(red: 0.95, green: 0.62, blue: 0.20, alpha: 0.55)
+
+        // Drop a soft brass underglow first so the reticle pops off the
+        // dusk background like an illuminated scope picture.
         cg.saveGState()
-        cg.setShadow(offset: CGSize(width: 0, height: 3), blur: 8,
-                     color: UIColor.black.withAlphaComponent(0.55).cgColor)
-        cg.setFillColor(palette[0].cgColor)
-        cg.fillEllipse(in: CGRect(x: center.x - outerRadius,
-                                  y: center.y - outerRadius,
-                                  width: outerRadius * 2,
-                                  height: outerRadius * 2))
+        cg.setShadow(offset: CGSize(width: 0, height: 3), blur: 10,
+                     color: brassGlow.cgColor)
+        cg.setFillColor(brassGlow.cgColor)
+        cg.fillEllipse(in: CGRect(x: center.x - outerRadius * 0.55,
+                                  y: center.y - outerRadius * 0.55,
+                                  width: outerRadius * 1.10,
+                                  height: outerRadius * 1.10))
         cg.restoreGState()
-        // Inner rings, no shadow.
-        for i in 1..<palette.count {
-            let r = outerRadius * CGFloat(palette.count - i) / CGFloat(palette.count)
-            cg.setFillColor(palette[i].cgColor)
-            cg.fillEllipse(in: CGRect(x: center.x - r, y: center.y - r,
-                                      width: r * 2, height: r * 2))
+
+        // Etched crosshair with a gap at center.
+        cg.setStrokeColor(etch.cgColor)
+        cg.setLineCap(.round)
+        let crossLen = outerRadius * 0.78
+        let crossGap = outerRadius * 0.12
+        cg.setLineWidth(max(1.5, outerRadius * 0.045))
+        // Horizontal hair, gap at center.
+        cg.move(to: CGPoint(x: center.x - crossLen, y: center.y))
+        cg.addLine(to: CGPoint(x: center.x - crossGap, y: center.y))
+        cg.strokePath()
+        cg.move(to: CGPoint(x: center.x + crossGap, y: center.y))
+        cg.addLine(to: CGPoint(x: center.x + crossLen, y: center.y))
+        cg.strokePath()
+        // Vertical hair — short above, longer below to make room for the tree.
+        cg.move(to: CGPoint(x: center.x, y: center.y - crossLen * 0.55))
+        cg.addLine(to: CGPoint(x: center.x, y: center.y - crossGap))
+        cg.strokePath()
+        cg.move(to: CGPoint(x: center.x, y: center.y + crossGap))
+        cg.addLine(to: CGPoint(x: center.x, y: center.y + crossLen))
+        cg.strokePath()
+
+        // Christmas-tree hashes BELOW center, widening with windage ticks.
+        cg.setLineWidth(max(1, outerRadius * 0.035))
+        let rowSpacing = outerRadius * 0.18
+        for i in 1...4 {
+            let y = center.y + CGFloat(i) * rowSpacing
+            let halfHash = outerRadius * 0.12 + CGFloat(i - 1) * outerRadius * 0.05
+            cg.move(to: CGPoint(x: center.x - halfHash, y: y))
+            cg.addLine(to: CGPoint(x: center.x + halfHash, y: y))
+            cg.strokePath()
+            if i >= 2 {
+                for t in 1...i {
+                    let dx = halfHash + CGFloat(t) * outerRadius * 0.07
+                    cg.setLineWidth(max(0.8, outerRadius * 0.025))
+                    cg.move(to: CGPoint(x: center.x + dx, y: y - outerRadius * 0.025))
+                    cg.addLine(to: CGPoint(x: center.x + dx, y: y + outerRadius * 0.025))
+                    cg.strokePath()
+                    cg.move(to: CGPoint(x: center.x - dx, y: y - outerRadius * 0.025))
+                    cg.addLine(to: CGPoint(x: center.x - dx, y: y + outerRadius * 0.025))
+                    cg.strokePath()
+                    cg.setLineWidth(max(1, outerRadius * 0.035))
+                }
+            }
         }
+
+        // Brass illuminated center dot.
+        let dotR = outerRadius * 0.10
+        cg.setFillColor(brass.cgColor)
+        cg.fillEllipse(in: CGRect(x: center.x - dotR, y: center.y - dotR,
+                                  width: dotR * 2, height: dotR * 2))
     }
 
     private static func drawMountainBand(in cg: CGContext, size: CGSize,

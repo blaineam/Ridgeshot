@@ -2,7 +2,7 @@ import SwiftUI
 import SceneKit
 import RidgeshotCore
 
-/// Self-contained 3D marksman view for taking exactly ONE arrow from
+/// Self-contained 3D marksman view for taking exactly ONE shot from
 /// inside the iMessage extension. Uses the actual `MarksmanScene` +
 /// `MarksmanSceneView` + `ReticleView` + `RifleControlOverlay` from the main
 /// app (cross-compiled into RidgeshotMessages via project.yml `sources:`
@@ -14,7 +14,7 @@ import RidgeshotCore
 ///     `UnitsPreference` dependencies. SFX + music are skipped (audio
 ///     in an iMessage extension is sketchy anyway). Haptics use a
 ///     direct `UIImpactFeedbackGenerator`.
-///   * Records ONE arrow and hands the updated Match back via
+///   * Records ONE shot and hands the updated Match back via
 ///     `onTurnComplete`. The full match-flow / handoff / Game Center
 ///     wiring belongs to the host app.
 ///   * Mini HUD chips replace the full `HUDView` (which depends on

@@ -44,7 +44,7 @@ public enum IMessageMatchBridge {
 
     /// Persist a Match payload for the iMessage extension to pick up on
     /// next activation. Called from the host app when the local player
-    /// completes their arrow in an iMessage-originated match.
+    /// completes their shot in an iMessage-originated match.
     public static func savePendingTurn(_ match: Match) {
         guard let defaults = shared else { return }
         if let data = try? JSONEncoder().encode(match) {
@@ -71,7 +71,7 @@ public enum IMessageMatchBridge {
     // MARK: - Tamper-resistant per-match state
 
     /// Total shots recorded across BOTH players. Acts as a monotonic
-    /// turn counter — every arrow released increments it by 1.
+    /// turn counter — every shot fired increments it by 1.
     public static func totalShots(in match: Match) -> Int {
         let p1 = match.shotsByPlayer[.one]?.count ?? 0
         let p2 = match.shotsByPlayer[.two]?.count ?? 0

@@ -48,11 +48,14 @@ final class MarksmanScene: SCNScene {
         self.station = station
         self.palette = Palette.forStation(theme: station.sceneTheme, timeOfDay: station.timeOfDay)
         self.rig = FirstPersonRig(palette: self.palette)
-        // Build all distance-independent scenery for the longest possible shot
-        // (matches DeterministicRange clamp at 55m / 60yd). That way an 18m
-        // shot still has trees stretching past the target — they just look
-        // denser.
-        self.sceneryDistanceMeters = 55.0
+        // Build all distance-independent scenery for the longest possible
+        // shot (matches the 800 yd / ~732 m clamp in DeterministicRange).
+        // The mountain rings and far tree wall are laid out RELATIVE to
+        // sceneryDistanceMeters, so it has to sit BEYOND the longest shot
+        // — otherwise a 600+ yd target ends up behind the mountains and
+        // the player can't see it at all. 850 m clears the 731 m max
+        // with comfortable margin.
+        self.sceneryDistanceMeters = 850.0
         super.init()
 
         background.contents = SkyMaker.skyImage(palette: palette)
@@ -590,19 +593,22 @@ final class MarksmanScene: SCNScene {
             // still reads as dense because the canopies are wide and
             // overlap heavily in screen-space.
             let bands: [(zRange: ClosedRange<Float>, xRange: ClosedRange<Float>, perSide: Int)] = [
-                // Near band — bordering the lane, trunks visible. Up from
-                // 10 → 16 per side for the Ridgeshot wilderness density.
-                (-sceneryDist * 0.5 ... -4,
-                 4.5...18, 16),
-                // Mid band — fills the gap between the lane and the back
-                // wall. Up from 14 → 22.
-                (-sceneryDist - 25 ... -sceneryDist * 0.3,
-                 8...36, 22),
-                // Far band — distant tree-wall behind the target. Up from
-                // 18 → 28. The far band is the cheapest tree node in the
-                // tree (small canopies, far less geometry).
-                (-sceneryDist - 80 ... -sceneryDist - 20,
-                 14...60, 28)
+                // Near band — close trees the player can see trunks of.
+                // Absolute Z range so it stays "near the player" even
+                // when sceneryDist scales up for long rifle shots.
+                (-150 ... -4,
+                 4.5...18, 22),
+                // Mid band — intermediate fill. Also absolute so the
+                // density stays believable; if we let it stretch to
+                // sceneryDist*0.7 the trees got too sparse to read as
+                // forest.
+                (-450 ... -120,
+                 8...50, 38),
+                // Far band — the distant tree-wall just BEHIND the
+                // longest shot. Hugs sceneryDist so it's always past
+                // the furthest target a station can spawn.
+                (-sceneryDist - 50 ... -sceneryDist + 20,
+                 14...80, 50)
             ]
 
             for side: Float in [-1, 1] {
@@ -698,12 +704,13 @@ final class MarksmanScene: SCNScene {
         flyingBullet.addChildNode(bulletNode)
 
         // Tracer streak — thin additive cylinder behind the bullet. The
-        // accent colour gives it a hot tracer look without resorting to
-        // a particle system per shot.
+        // colour is the player's preference from Settings (defaults to
+        // amber). Read from UserDefaults at scene build time; a change
+        // mid-match takes effect on the next match.
         let tracer = SCNCylinder(radius: 0.0025, height: 0.40)
         let tracerMat = SCNMaterial()
         tracerMat.lightingModel = .constant
-        tracerMat.diffuse.contents = UIColor(red: 1.0, green: 0.65, blue: 0.20, alpha: 0.85)
+        tracerMat.diffuse.contents = BulletTrailColor.current().uiColor
         tracerMat.blendMode = .add
         tracer.materials = [tracerMat]
         let tracerNode = SCNNode(geometry: tracer)

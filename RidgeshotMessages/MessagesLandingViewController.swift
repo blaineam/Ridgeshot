@@ -29,7 +29,7 @@ final class MessagesLandingViewController: UIViewController {
         /// Send the just-completed local turn back to the conversation as
         /// a new bubble. The payload comes from the App Group shared
         /// storage that the host app wrote when the local player finished
-        /// their arrow.
+        /// their shot.
         case sendPendingTurn(Match)
         /// Match has ended (one player won, both saw the bubble) and the
         /// viewer wants to start a brand-new match with the same opponent
@@ -120,7 +120,7 @@ private struct MessagesLandingView: View {
 
     /// Brand brass — reused on title underglow + action buttons so the
     /// iMessage UI matches the main menu's accent. Warm, slightly oxidized
-    /// copper / brass tone; the Pinline-era fluorescent peep-green is gone.
+    /// copper / brass tone; the Pinline-era fluorescent brass is gone.
     private let brass = Color(red: 0.78, green: 0.58, blue: 0.28)
 
     var body: some View {
@@ -232,7 +232,7 @@ private struct MessagesLandingView: View {
                 Image(systemName: "scope")
                     .font(.caption2)
                     .foregroundStyle(brass.opacity(0.85))
-                Text("1v1 ARCHERY")
+                Text("1v1 MARKSMAN")
                     .font(.system(size: 10, weight: .heavy, design: .rounded))
                     .tracking(4)
                     .foregroundStyle(.white.opacity(0.75))
@@ -571,7 +571,7 @@ private struct FormatPill: View {
 
 /// Side-by-side pill for picking the target mode (Olympic vs 3D Animals).
 /// Visual language matches FormatPill — same height, same border, same
-/// peep-green active state — so the two pickers read as a single row of
+/// brass active state — so the two pickers read as a single row of
 /// controls in the bubble layout.
 private struct TargetModePill: View {
     let mode: TargetMode

@@ -19,8 +19,8 @@ struct ReticleView: View {
 
     @ObservedObject var engine: ShotEngine
 
-    @AppStorage("reticleIllumination") private var illumination: String = "red"
-    @AppStorage("reticleBrightness") private var brightness: Double = 0.85
+    @AppStorage("reticleIllumination", store: SharedDefaults.store) private var illumination: String = "red"
+    @AppStorage("reticleBrightness", store: SharedDefaults.store) private var brightness: Double = 0.85
 
     /// Reticle visible only at full draw (the scope-picture phase). During
     /// the prep ramp the player sees the rifle silhouette; the reticle fades
@@ -123,16 +123,17 @@ struct ReticleView: View {
 /// `dist / screenWidth · 2·tan(FOV/2)`.
 enum AimCalibration {
     /// Distance-dependent scope magnification. 6× at 100 yd grows
-    /// linearly to 20× at 800 yd. 60° FOV / zoom = scope FOV, so
-    /// 6× → 10°, 20× → 3°.
+    /// linearly to 40× at 800 yd. 60° FOV / zoom = scope FOV, so
+    /// 6× → 10°, 40× → 1.5°.
     ///
-    /// Real long-range marksman scopes ride 6–25× — this matches the
-    /// muscle memory while keeping the target visible no matter how
-    /// far the station is.
+    /// 20× at 800 yd left an Olympic boss as ~14 pt on a 430 pt screen
+    /// — the user couldn't see the target. Real ELR shooters ride
+    /// 25–40× for 800+ yd shots, so 40× max is true to the discipline
+    /// AND puts a 1.22 m boss at ~27 pt across the same screen.
     static func holdingFOVDegrees(forDistanceMeters d: Double) -> Double {
         let yards = d / 0.9144
         let t = max(0, min(1, (yards - 100) / 700))
-        let zoom = 6.0 + t * 14.0   // 6× → 20×
+        let zoom = 6.0 + t * 34.0   // 6× → 40×
         return 60.0 / zoom
     }
 

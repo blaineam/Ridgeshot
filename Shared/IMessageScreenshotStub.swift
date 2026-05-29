@@ -23,7 +23,7 @@ import RidgeshotCore
 ///     in-progress match so the "Take my turn" CTA is visible.
 ///   * `expandedGameplay` — open the in-bubble SceneKit game with a
 ///     synthetic match and immediately trigger a draw so the sight
-///     peep is filled and the target is centered.
+///     reticle is on bullseye and the target is centered.
 ///   * `inProgressBubble` — insert a synthetic in-progress MSMessage
 ///     into the conversation + drop to compact so the bubble shows in
 ///     the thread.
@@ -86,7 +86,7 @@ public enum IMessageScreenshotStub {
     ///
     /// Classic was off-limits before MatchPayloadCodec landed because
     /// the raw-JSON URL blew past iMessage's URL budget. With LZFSE
-    /// compression the full 30-arrows-per-player payload fits in
+    /// compression the full 30-shots-per-player payload fits in
     /// ~3 KB encoded — comfortably under the limit.
     public static func syntheticGameOverMatch() -> Match {
         let you = Player(id: "stub.you", displayName: "You",
@@ -100,7 +100,7 @@ public enum IMessageScreenshotStub {
             targetMode: .olympic,
             rangeSeed: 0xBADA55
         )
-        // 6 ends × 5 arrows = 30 shots per player. Totals: You 35, Opp 23.
+        // 6 ends × 5 shots = 30 shots per player. Totals: You 35, Opp 23.
         match.shotsByPlayer[.one] = stubShots(scores: [
             8, 7, 7, 4, 4,   // end 1 = 30 (crosses winThreshold 30)
             0, 0, 0, 0, 0,

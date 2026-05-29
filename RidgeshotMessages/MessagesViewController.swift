@@ -20,7 +20,7 @@ import RidgeshotCore
 ///      iMessage can't collapse the extension mid-shot (the user
 ///      pulling the keyboard or tapping the conversation tray would
 ///      otherwise dismiss the game and reset state).
-///   6. On arrow-land the game hands back the updated Match; we
+///   6. On shot-land the game hands back the updated Match; we
 ///      `conversation.insert(...)` a fresh bubble and request
 ///      `.compact` to dismiss the expanded UI cleanly.
 final class MessagesViewController: MSMessagesAppViewController {
@@ -65,7 +65,7 @@ final class MessagesViewController: MSMessagesAppViewController {
         // in-flight turn — the OS shouldn't deliver a new bubble while
         // we're shooting (the opponent can't have moved without our
         // bubble having landed first), but if it does we'd rather let
-        // the player finish their arrow than yank the UI away.
+        // the player finish their shot than yank the UI away.
         didJustSendTurn = false
         if !isPlayingTurn {
             presentLandingUI(triggerMessage: message)
@@ -237,7 +237,7 @@ final class MessagesViewController: MSMessagesAppViewController {
             // Seed the "highest progress" record so the brand-new bubble's
             // 0-shots state isn't treated as a regression next time we see it.
             IMessageMatchBridge.recordMatchProgress(match)
-            // The sender plays their first arrow BEFORE the bubble is
+            // The sender plays their first shot BEFORE the bubble is
             // sent — mirrors the recipient's "tap-then-shoot-then-send"
             // flow and means the very first bubble in the conversation
             // already shows a score + "Challenger's shot" caption. Much

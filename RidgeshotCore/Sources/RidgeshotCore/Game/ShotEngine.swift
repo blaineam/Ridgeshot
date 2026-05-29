@@ -57,7 +57,7 @@ public final class ShotEngine: ObservableObject {
         guard case .idle = stage else { return }
         aimProgress = 0
         holdSeconds = 0
-        sway.reset()
+        sway.reset(forDistanceMeters: station.distanceMeters)
         // Seed sightOffset to the sway's anchor offset RIGHT NOW so that an
         // instant tap-release shot has the random anchor offset applied —
         // sway.step() only runs during .holding ticks, and the player can

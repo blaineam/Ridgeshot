@@ -5,12 +5,17 @@
     <!-- Game Center turn-based multiplayer + leaderboards. -->
     <key>com.apple.developer.game-center</key>
     <true/>
-    <!-- App Group entitlement is TEMPORARILY removed so the build can
-         sign with the cached development profiles (which were issued
-         BEFORE the App Group capability was added in the portal). The
-         new SceneKit-in-bubble flow doesn't need App Groups — everything
-         happens inside the extension and the bubble payload travels via
-         the MSMessage URL. Re-add when you formally register App
-         Groups on developer.apple.com and re-issue the profiles. -->
+    <!-- App Group shared between the main app and the RidgeshotMessages
+         extension. Used for:
+           * Per-viewer gameplay settings (bullet trail colour, reticle
+             illumination + brightness, etc.) so a tweak in the host
+             app's Settings sheet shows up in the iMessage in-bubble
+             game too.
+           * Pending-outgoing-turn payload bridge — see
+             Shared/IMessageMatchBridge.swift. -->
+    <key>com.apple.security.application-groups</key>
+    <array>
+        <string>group.com.blainemiller.ridgeshot</string>
+    </array>
 </dict>
 </plist>

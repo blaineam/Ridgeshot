@@ -30,30 +30,23 @@ public final class SwayCalculator {
     /// which is what fixes the "instant tap-release = bullseye" bug.
     public var currentOffset: SIMD2<Double> { position }
 
-    public func reset() {
+    public func reset(forDistanceMeters d: Double) {
         velocity = .zero
-        // Pick a NEW random anchor per shot, biased away from origin. This is
-        // the "instant tap-release" penalty — without the random offset,
-        // releasing the bow before the player has even started aiming would
-        // always score a bullseye (pin sits on screen centre, sway = 0,
-        // arrow lands at exactly 0). With a 6-12 cm offset on the target
-        // plane, instant releases land in the 7-8 ring instead.
+        // Per-shot anchor offset scales with distance so the angular
+        // offset (and thus the screen-space offset under the
+        // distance-dependent scope zoom) stays visually meaningful at
+        // every range. At Pinline's 4-8 cm absolute offset, the brass
+        // dot ended up sub-pixel at rifle distances and the player
+        // could tap-release for an automatic bullseye the instant the
+        // scope picture appeared.
         //
-        // The player sees this as: the moment the sight zooms in at full
-        // draw, the bullseye is OFFSET from screen centre — they have to
-        // drag the bow to bring the pin onto the bullseye before releasing.
-        // This is exactly how aiming a real compound bow works (you have to
-        // settle the pin on target, not just yank-and-release).
-        // Per-shot anchor pulled from a 4-8cm circle on the target plane.
-        // Cut in half from 8-15cm because the user reported the game
-        // felt unfair: pin moved between the moment they aimed and the
-        // moment their finger reached "release" (human reaction time
-        // ~150-200ms is unavoidable). Smaller anchor = smaller absolute
-        // miss for a given reaction-time gap.
-        let mag = Double.random(in: 0.04...0.08, using: &rng)
+        // The 0.010-0.020 × distance band lands the brass dot ~30-160
+        // pt away from target centre across the 100-800 yd auto-zoom
+        // range — clearly NOT on the bullseye, requiring the player to
+        // drag the reticle onto target before breaking the shot.
+        let mag = d * Double.random(in: 0.010...0.020, using: &rng)
         let theta = Double.random(in: 0..<(2 * .pi), using: &rng)
         anchor = SIMD2<Double>(x: mag * cos(theta), y: mag * sin(theta))
-        // Start position AT the anchor so instant releases land here.
         position = anchor
         timeSinceLastJerk = 0
     }

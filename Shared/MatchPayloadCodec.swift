@@ -8,7 +8,7 @@ import RidgeshotCore
 /// channel we have for moving Match state between iMessage participants.
 /// Apple doesn't publish a hard URL-length cap, but in practice anything
 /// past ~16 KB starts getting silently dropped by `MSConversation.insert`
-/// — and a serialised Classic match (6 ends × 5 arrows × 2 players = 60
+/// — and a serialised Classic match (6 ends × 5 shots × 2 players = 60
 /// `Shot` records, each carrying station/wind/scene/aim/hit metadata)
 /// trips that cap pretty quickly. We pay a few extra bytes for an LZFSE
 /// pass and the encoded payload drops by ~70%, which is enough to fit

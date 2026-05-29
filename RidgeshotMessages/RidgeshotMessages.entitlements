@@ -2,8 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <!-- App Group temporarily removed — the in-bubble SceneKit game flow
-         doesn't need shared UserDefaults. See Ridgeshot.entitlements for
-         the full rationale. -->
+    <!-- App Group shared between the host app and this iMessage
+         extension. Mirrors Ridgeshot.entitlements; both endpoints must
+         declare the same group id to read each other's UserDefaults. -->
+    <key>com.apple.security.application-groups</key>
+    <array>
+        <string>group.com.blainemiller.ridgeshot</string>
+    </array>
 </dict>
 </plist>
