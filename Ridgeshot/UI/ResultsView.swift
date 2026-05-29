@@ -75,16 +75,19 @@ struct ResultsView: View {
                 .buttonStyle(.borderedProminent)
 
                 Button("Main menu") {
-                    // Same curtain + deferred pattern as Rematch so the
-                    // SwiftUI route swap to MainMenuView happens behind
-                    // black instead of on a frozen results screen.
+                    // **Instant navigation, no curtain.** Rematch needs
+                    // the fade-to-black overlay because mounting GameView
+                    // triggers a heavy MarksmanScene init / SCN scene
+                    // tree allocation that the curtain hides. Results →
+                    // Menu is the opposite: MainMenuView is pure SwiftUI
+                    // (no SceneKit, no SCN teardown) so the route swap
+                    // settles in the same runloop tick the button is
+                    // tapped. The previous curtain animation (180 ms
+                    // fade-in + an async hop + 200 ms fade-out) was
+                    // adding 400 ms+ of visible delay to a transition
+                    // that's otherwise free.
                     audio.startAmbient()
-                    withAnimation(.easeIn(duration: 0.18)) {
-                        session.routeTransitionFading = true
-                    }
-                    DispatchQueue.main.async {
-                        session.returnToMenu()
-                    }
+                    session.returnToMenu()
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.large)
