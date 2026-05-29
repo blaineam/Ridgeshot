@@ -164,6 +164,9 @@ final class ArcheryScene: SCNScene {
             let face = TargetGeometry.node(for: newStation.target)
             targetNode.addChildNode(face)
             targetFaceNode = face
+            // Animals get a slow lateral wander + gait bob. Olympic targets
+            // are no-ops in TargetMover.
+            TargetMover.applyWalk(to: face, kind: newStation.target)
         }
 
         if windChanged, let flagVisual = windFlagVisualNode {
@@ -587,15 +590,19 @@ final class ArcheryScene: SCNScene {
             // still reads as dense because the canopies are wide and
             // overlap heavily in screen-space.
             let bands: [(zRange: ClosedRange<Float>, xRange: ClosedRange<Float>, perSide: Int)] = [
-                // Near band — bordering the lane, trunks visible.
+                // Near band — bordering the lane, trunks visible. Up from
+                // 10 → 16 per side for the Ridgeshot wilderness density.
                 (-sceneryDist * 0.5 ... -4,
-                 4.5...18, 10),
-                // Mid band — fills the gap between the lane and the back wall.
+                 4.5...18, 16),
+                // Mid band — fills the gap between the lane and the back
+                // wall. Up from 14 → 22.
                 (-sceneryDist - 25 ... -sceneryDist * 0.3,
-                 8...36, 14),
-                // Far band — distant tree-wall behind the target.
+                 8...36, 22),
+                // Far band — distant tree-wall behind the target. Up from
+                // 18 → 28. The far band is the cheapest tree node in the
+                // tree (small canopies, far less geometry).
                 (-sceneryDist - 80 ... -sceneryDist - 20,
-                 14...60, 18)
+                 14...60, 28)
             ]
 
             for side: Float in [-1, 1] {
@@ -617,6 +624,32 @@ final class ArcheryScene: SCNScene {
                         plant.scale = SCNVector3(s, s, s)
                         rootNode.addChildNode(plant)
                     }
+                }
+            }
+
+            // Mid-lane occluder band — trees positioned ALONG the shot lane
+            // (between player and target) so wandering animals occasionally
+            // pass behind a trunk. Z range 30–70% of the station distance,
+            // X offset 2.0–5.0 m from the lane centerline. Kept tight (3 per
+            // side = 6 total) so the player's view of the bullseye isn't
+            // routinely blocked.
+            let stationDist = Float(station.distanceMeters)
+            let occluderZ: ClosedRange<Float> = -stationDist * 0.70 ... -stationDist * 0.30
+            let occluderX: ClosedRange<Float> = 2.0 ... 5.0
+            for side: Float in [-1, 1] {
+                for _ in 0..<3 {
+                    let x = side * Float.random(in: occluderX)
+                    let z = Float.random(in: occluderZ)
+                    let plant = TreeMaker.vegetation(
+                        palette: palette,
+                        theme: station.sceneTheme,
+                        isFar: true
+                    )
+                    plant.position = SCNVector3(x, 0, z)
+                    plant.eulerAngles.y = Float.random(in: 0...(2 * .pi))
+                    let s = Float.random(in: 0.90...1.15)
+                    plant.scale = SCNVector3(s, s, s)
+                    rootNode.addChildNode(plant)
                 }
             }
         }
@@ -719,6 +752,10 @@ final class ArcheryScene: SCNScene {
         let face = TargetGeometry.node(for: station.target)
         targetNode.addChildNode(face)
         targetFaceNode = face
+        // Animals get a slow lateral wander + gait bob so the scene reads
+        // as living wilderness instead of a foam-target shooting range.
+        // Olympic targets are no-ops in TargetMover.
+        TargetMover.applyWalk(to: face, kind: station.target)
         rootNode.addChildNode(targetNode)
     }
 

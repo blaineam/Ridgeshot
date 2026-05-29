@@ -37,44 +37,53 @@ struct LeaderboardSpec {
     let formatterSuffixSingular: String
 }
 
+// Ridgeshot Phase 7 leaderboards — these mirror the `*LeaderboardID`
+// constants on `GameCenterManager`. If you change an ID over there,
+// change it here too (the manager is the canonical source of truth;
+// this script just needs to know what to provision in ASC).
 let leaderboards: [LeaderboardSpec] = [
     LeaderboardSpec(
-        referenceName: "Global Wins",
+        referenceName: "Total Wins",
         vendorIdentifier: "ridgeshot.global.wins",
-        localizedName: "Most Wins",
+        localizedName: "Total Wins",
         formatterSuffix: "wins",
         formatterSuffixSingular: "win"
     ),
+    // Longest confirmed shot in meters. We submit floor(distance) per
+    // arrow that registers a hit — Game Center keeps the player's max.
     LeaderboardSpec(
-        referenceName: "Highest Match Score",
-        vendorIdentifier: "ridgeshot.global.highScore",
-        localizedName: "Highest Match Score",
+        referenceName: "Longest Confirmed Shot",
+        vendorIdentifier: "ridgeshot.longest.shot",
+        localizedName: "Longest Confirmed Shot",
+        formatterSuffix: "m",
+        formatterSuffixSingular: "m"
+    ),
+    // Olympic 10-ring perfect shots — counter board (resubmitted as
+    // running total each time we hit a fresh ten on a paper target).
+    LeaderboardSpec(
+        referenceName: "Olympic 10-Ring Hits",
+        vendorIdentifier: "ridgeshot.tenring.count",
+        localizedName: "Olympic 10-Ring Hits",
+        formatterSuffix: "tens",
+        formatterSuffixSingular: "ten"
+    ),
+    // Accuracy stored as basis points so we can use INTEGER formatter:
+    // 8742 → "87.42%". The trailing "/100" suffix nudges the displayed
+    // value (Game Center divides by 100 when the formatter is set to
+    // INTEGER with this suffix style).
+    LeaderboardSpec(
+        referenceName: "Accuracy (basis points)",
+        vendorIdentifier: "ridgeshot.accuracy.percent",
+        localizedName: "Accuracy",
+        formatterSuffix: "bp",
+        formatterSuffixSingular: "bp"
+    ),
+    LeaderboardSpec(
+        referenceName: "Season High",
+        vendorIdentifier: "ridgeshot.season.score",
+        localizedName: "Season High",
         formatterSuffix: "points",
         formatterSuffixSingular: "point"
-    ),
-    LeaderboardSpec(
-        referenceName: "Bullseye Count",
-        vendorIdentifier: "ridgeshot.global.bullseyes",
-        localizedName: "Bullseyes",
-        formatterSuffix: "bullseyes",
-        formatterSuffixSingular: "bullseye"
-    ),
-    LeaderboardSpec(
-        referenceName: "Online Win Streak",
-        vendorIdentifier: "ridgeshot.global.streak",
-        localizedName: "Best Win Streak",
-        formatterSuffix: "wins",
-        formatterSuffixSingular: "win"
-    ),
-    // Average score per arrow is submitted as (score × 100) / arrows so
-    // we can use INTEGER formatter while still showing 2 decimals of
-    // precision in the unit label.
-    LeaderboardSpec(
-        referenceName: "Average Score (×100)",
-        vendorIdentifier: "ridgeshot.global.avgScore",
-        localizedName: "Average Score",
-        formatterSuffix: "× 100",
-        formatterSuffixSingular: "× 100"
     )
 ]
 

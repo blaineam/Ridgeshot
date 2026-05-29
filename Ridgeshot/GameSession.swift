@@ -162,7 +162,10 @@ final class GameSession: ObservableObject {
         // and iMessage matches pass nil so the streak counter isn't touched
         // (those wins aren't competitive against the global pool).
         let localId = gameCenter.localPlayer?.id ?? localPlayer.id
-        let wasLocalWin: Bool?
+        // `wasLocalWin` only counts for the wins leaderboard if this was
+        // an online (Game Center) match. Pass-and-play and iMessage
+        // wins aren't competitive against the global pool.
+        let wasLocalWin: Bool
         switch matchOrigin {
         case .gameCenter:
             switch match.outcome {
@@ -171,21 +174,15 @@ final class GameSession: ObservableObject {
             default:          wasLocalWin = false
             }
         case .local, .iMessage:
-            wasLocalWin = nil
+            wasLocalWin = false
         }
-        let submission = LeaderboardStats.recordMatch(
-            match,
-            wasLocalWin: wasLocalWin,
-            localPlayerId: localId
-        )
-        // Most-wins leaderboard fires only on an online win — the other
-        // four submit on every match completion (BEST_SCORE keeps the
-        // user's max, so resubmitting on every match is safe).
+        let localSlot = match.localPlayerSlot(matching: localId)
         Task {
-            if wasLocalWin == true {
-                await gameCenter.submitWin()
-            }
-            await gameCenter.submitMatchLeaderboards(submission)
+            await gameCenter.submitMatchEnd(
+                match,
+                localSlot: localSlot,
+                wasLocalWin: wasLocalWin
+            )
         }
 
         route = .results(match)

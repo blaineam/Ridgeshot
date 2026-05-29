@@ -11,12 +11,59 @@ import RidgeshotCore
 final class GameCenterManager: ObservableObject {
 
     // MARK: - Leaderboard IDs (must match what asc-leaderboards.swift creates)
+    //
+    // Ridgeshot ships five Game Center boards, all BEST_SCORE / DESC. The IDs
+    // are the canonical source of truth — anything that needs to reference a
+    // board (the ASC setup script, telemetry filters, etc.) reads them from
+    // here so they can't drift.
 
-    static let winsLeaderboardID         = "ridgeshot.global.wins"
-    static let highScoreLeaderboardID    = "ridgeshot.global.highScore"
-    static let bullseyesLeaderboardID    = "ridgeshot.global.bullseyes"
-    static let streakLeaderboardID       = "ridgeshot.global.streak"
-    static let avgScoreLeaderboardID     = "ridgeshot.global.avgScore"
+    /// Cumulative wins across all online matches. Incremented by 1 each
+    /// time the local player wins a match. Game Center keeps the max so
+    /// resubmitting (currentWins + 1) on every win keeps it monotonic.
+    static let winsLeaderboardID        = "ridgeshot.global.wins"
+
+    /// Longest confirmed shot the player has hit (meters). Submitted on
+    /// EVERY shot the local player takes that registers >=1 point —
+    /// Game Center keeps their personal best.
+    static let longestShotLeaderboardID = "ridgeshot.longest.shot"
+
+    /// Olympic 10-ring hit count. Incremented (locally tracked then
+    /// resubmitted as the new total) for every shot of score == 10 on
+    /// an Olympic target. Marked "season" in the spec — uses default
+    /// reset window from the ASC side.
+    static let tenRingLeaderboardID     = "ridgeshot.tenring.count"
+
+    /// Accuracy in basis points (0–10000, e.g. 8742 = 87.42%). Submitted
+    /// after every completed match the local player participated in.
+    /// "Rolling" window on the ASC side.
+    static let accuracyLeaderboardID    = "ridgeshot.accuracy.percent"
+
+    /// Season high — the highest single-match score the player has
+    /// posted. Submitted after every completed match; Game Center keeps
+    /// the max within the season window.
+    static let seasonScoreLeaderboardID = "ridgeshot.season.score"
+
+    /// All five leaderboard IDs in one place — convenience for tests /
+    /// diagnostics that want to enumerate boards without re-typing the
+    /// list. Order matches the spec table in Phase 7.
+    static let allLeaderboardIDs: [String] = [
+        winsLeaderboardID,
+        longestShotLeaderboardID,
+        tenRingLeaderboardID,
+        accuracyLeaderboardID,
+        seasonScoreLeaderboardID
+    ]
+
+    /// Running total of Olympic 10-ring hits, persisted across launches.
+    /// Game Center boards are BEST_SCORE, so to make a "count" board behave
+    /// like a running counter we resubmit (priorTotal + delta) after each
+    /// new ten-ring shot. Stored in UserDefaults under a namespaced key.
+    private static let tenRingTotalDefaultsKey = "ridgeshot.stats.tenRingTotal"
+
+    /// Running total of online wins for the same reason as `tenRingTotal`
+    /// above — Game Center keeps the max submitted, so we resubmit
+    /// (priorWins + 1) on each new win.
+    private static let winsTotalDefaultsKey    = "ridgeshot.stats.winsTotal"
 
     @Published var isAuthenticated = false
     @Published var localPlayer: Player?
@@ -191,56 +238,114 @@ final class GameCenterManager: ObservableObject {
 
     private var turnListener: TurnListener?
 
-    /// Submit a leaderboard score (called when the local player wins a match).
-    func submitWin() async {
+    /// Submit a single score to a single board. Centralised so every push
+    /// goes through the same authentication gate and the same
+    /// best-effort error swallow. Non-throwing on purpose: leaderboard
+    /// posts are telemetry, not gameplay state, so a transient failure
+    /// shouldn't bubble up to the UI.
+    private func submit(_ value: Int, to leaderboardID: String) async {
         guard isAuthenticated else { return }
         do {
             try await GKLeaderboard.submitScore(
-                1,
+                value,
                 context: 0,
                 player: GKLocalPlayer.local,
-                leaderboardIDs: [Self.winsLeaderboardID]
+                leaderboardIDs: [leaderboardID]
             )
         } catch {
             // Telemetry only; ignore submission failures.
         }
     }
 
-    /// Push the full bag of post-match leaderboard values. Called after
-    /// `LeaderboardStats.recordMatch(...)` has rolled the match into the
-    /// persisted stats. Each individual submitScore call swallows its
-    /// error so a transient network blip on one leaderboard doesn't
-    /// abort the rest.
+    /// Submit a win on the global-wins board. Called by `submitMatchEnd`
+    /// when the local player wins an online match. Resubmits
+    /// (priorTotal + 1) so the BEST_SCORE board behaves like a running
+    /// counter.
     ///
-    /// All five leaderboards use BEST_SCORE submission, so resubmitting
-    /// the same value (or a lower one) on every match completion is safe
-    /// — Game Center keeps the player's max and ignores regressions.
-    func submitMatchLeaderboards(_ submission: LeaderboardStats.Submission) async {
+    /// Public for back-compat with any call site that still wants to
+    /// post a win in isolation; new callers should prefer
+    /// `submitMatchEnd(_:localSlot:wasLocalWin:)` which fires all the
+    /// post-match boards at once.
+    func submitWin() async {
+        let next = UserDefaults.standard.integer(forKey: Self.winsTotalDefaultsKey) + 1
+        UserDefaults.standard.set(next, forKey: Self.winsTotalDefaultsKey)
+        await submit(next, to: Self.winsLeaderboardID)
+    }
+
+    /// Fire per-shot leaderboards for a shot the LOCAL player just took.
+    /// Drives two boards:
+    ///   * `longest.shot` — submit floor(distanceMeters) if the shot
+    ///     registered >= 1 point (any hit, animal or paper).
+    ///   * `tenring.count` — increment + resubmit if score == 10 AND
+    ///     the station was an Olympic paper target.
+    ///
+    /// Both boards are BEST_SCORE, so the longest-shot value is
+    /// inherently max-keep, and the ten-ring counter uses the
+    /// resubmit-running-total trick.
+    func submitShot(_ shot: Shot) async {
         guard isAuthenticated else { return }
 
-        // (leaderboardID, value, gate) — `gate` is a precondition we
-        // re-check before submitting, used to skip the average leaderboard
-        // until the player has shot enough arrows for it to be meaningful.
-        let pushes: [(id: String, value: Int, gate: Bool)] = [
-            (Self.highScoreLeaderboardID, submission.bestMatchScore, true),
-            (Self.bullseyesLeaderboardID, submission.totalBullseyes, true),
-            (Self.streakLeaderboardID,    submission.bestStreak,     true),
-            (Self.avgScoreLeaderboardID,  submission.averageScoreTimes100,
-             submission.totalArrowsAfter >= LeaderboardStats.avgScoreSubmitThreshold)
-        ]
+        // Longest-shot — any confirmed hit qualifies. `>= 1` is the
+        // "hit" predicate per the spec; a 0 means a complete miss.
+        if shot.score >= 1 {
+            let meters = max(0, Int(shot.station.distanceMeters.rounded(.down)))
+            await submit(meters, to: Self.longestShotLeaderboardID)
+        }
 
-        for push in pushes {
-            guard push.gate else { continue }
-            do {
-                try await GKLeaderboard.submitScore(
-                    push.value,
-                    context: 0,
-                    player: GKLocalPlayer.local,
-                    leaderboardIDs: [push.id]
-                )
-            } catch {
-                // Per-leaderboard failures are non-fatal — telemetry only.
-            }
+        // Ten-ring — Olympic paper only, perfect score only.
+        if shot.score == 10 && shot.station.target == .olympic {
+            let next = UserDefaults.standard.integer(forKey: Self.tenRingTotalDefaultsKey) + 1
+            UserDefaults.standard.set(next, forKey: Self.tenRingTotalDefaultsKey)
+            await submit(next, to: Self.tenRingLeaderboardID)
+        }
+    }
+
+    /// Fire post-match leaderboards once a match has completed. Pushes
+    /// three boards on every call:
+    ///   * `accuracy.percent` — basis-point accuracy (hits / total × 10000)
+    ///     across all of the LOCAL player's shots in this match.
+    ///   * `season.score`     — the LOCAL player's final match score.
+    ///   * `global.wins`      — only if `wasLocalWin == true`.
+    ///
+    /// `localSlot` is the slot the local player occupied. For
+    /// pass-and-play matches (where the local user owns both slots) the
+    /// caller passes `nil` and we fold in both slots' arrows so the
+    /// accuracy / season-score values still reflect what was just played.
+    ///
+    /// `wasLocalWin` is `true` only for ONLINE wins — pass-and-play and
+    /// iMessage wins aren't competitive against the global pool and
+    /// don't touch the wins board.
+    func submitMatchEnd(_ match: Match, localSlot: PlayerSlot?, wasLocalWin: Bool) async {
+        guard isAuthenticated else { return }
+
+        // Pull the local player's shots. With no slot match (pass-and-play),
+        // fold BOTH slots together — the device-holder is both shooters.
+        let shots: [Shot]
+        let matchScore: Int
+        if let slot = localSlot {
+            shots = match.shotsByPlayer[slot] ?? []
+            matchScore = match.score(for: slot)
+        } else {
+            shots = (match.shotsByPlayer[.one] ?? []) + (match.shotsByPlayer[.two] ?? [])
+            matchScore = max(match.score(for: .one), match.score(for: .two))
+        }
+
+        // Accuracy — hits / total × 10000. Skip if no shots were taken
+        // (avoids a divide-by-zero AND avoids posting a 0% for matches
+        // that ended via forfeit before the local player drew a shot).
+        let total = shots.count
+        if total > 0 {
+            let hits = shots.filter { $0.score >= 1 }.count
+            let basisPoints = (hits * 10_000) / total
+            await submit(basisPoints, to: Self.accuracyLeaderboardID)
+        }
+
+        // Season high — best-score board, just push this match's total.
+        await submit(matchScore, to: Self.seasonScoreLeaderboardID)
+
+        // Global wins — only on confirmed online wins.
+        if wasLocalWin {
+            await submitWin()
         }
     }
 

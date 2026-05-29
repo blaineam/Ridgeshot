@@ -19,6 +19,7 @@
 		237939B7333ECC4F37FE6AB7 /* ProceduralMusicPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CE82DBACE763EB5F709A71 /* ProceduralMusicPlayer.swift */; };
 		26E8BCD14EB133120BED8A2E /* GameCenterManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24B95F7C5177567FA4716174 /* GameCenterManager.swift */; };
 		292F6DAE1F944977D564F934 /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62F78A194D676CF7A9E01C12 /* Palette.swift */; };
+		29C72495A441C15CC0350D01 /* TargetMover.swift in Sources */ = {isa = PBXBuildFile; fileRef = 274E6378E501310C8EE56720 /* TargetMover.swift */; };
 		2B16FFFF74F6F9D9B8973F2A /* FirstPersonRig.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0B24BA5993D84AF011CC1F3 /* FirstPersonRig.swift */; };
 		3165ED33FD304EE3C87B4B17 /* InMessageGameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3326BE834DD158AD9B990B16 /* InMessageGameView.swift */; };
 		32E6B38427DE09372CD4E710 /* LeaderboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B41DCE6190C29E63C56C9D79 /* LeaderboardView.swift */; };
@@ -47,6 +48,7 @@
 		97A9BA7D1A37824DE3CF7B8C /* CelestialMaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FBAAD299FB1D7A6F4DE5341 /* CelestialMaker.swift */; };
 		98648140543CC67B9B4A0EAB /* WeatherMaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAA8C1F78D3CC662EB924A0F /* WeatherMaker.swift */; };
 		A0691329B6E8D4D8E692C8FD /* RidgeshotCore in Frameworks */ = {isa = PBXBuildFile; productRef = 53CA42E5497D06F38E91EBB7 /* RidgeshotCore */; };
+		A2D8AF29B0D0532B7062DDB2 /* TargetMover.swift in Sources */ = {isa = PBXBuildFile; fileRef = 274E6378E501310C8EE56720 /* TargetMover.swift */; };
 		A6FB7EAFA58E6FE59C719E69 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E7258E2F7A97F29E301127C /* ContentView.swift */; };
 		A823FFD3B5E6A4AEB113BB38 /* UnitsPreference.swift in Sources */ = {isa = PBXBuildFile; fileRef = 723881BE06C07F5E95D714BC /* UnitsPreference.swift */; };
 		AFB88E870F960E18511C4789 /* MessagesViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17E7BB6D0A262CE376E222DA /* MessagesViewController.swift */; };
@@ -105,6 +107,7 @@
 		1B7503CA1DC5E7A4A83C846F /* RifleControlOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RifleControlOverlay.swift; sourceTree = "<group>"; };
 		2021F1082BA9AC73E02D3930 /* GameSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameSession.swift; sourceTree = "<group>"; };
 		24B95F7C5177567FA4716174 /* GameCenterManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameCenterManager.swift; sourceTree = "<group>"; };
+		274E6378E501310C8EE56720 /* TargetMover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TargetMover.swift; sourceTree = "<group>"; };
 		27B6A40A6584C3AF0F662803 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		32078CD7FE4BAAFBEFD39802 /* ResultsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultsView.swift; sourceTree = "<group>"; };
 		3326BE834DD158AD9B990B16 /* InMessageGameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InMessageGameView.swift; sourceTree = "<group>"; };
@@ -285,6 +288,7 @@
 				62F78A194D676CF7A9E01C12 /* Palette.swift */,
 				F5847833DB4611E02420443A /* ProceduralTextures.swift */,
 				5AB633E422F9F93CA6207944 /* TargetGeometry.swift */,
+				274E6378E501310C8EE56720 /* TargetMover.swift */,
 				A6597D4438F085719B18EBDC /* TreeMaker.swift */,
 				EAA8C1F78D3CC662EB924A0F /* WeatherMaker.swift */,
 			);
@@ -488,6 +492,7 @@
 				D57DE48FD97400DEFE9B3928 /* SFXGenerator.swift in Sources */,
 				6FD4852560697A9D1B2CA281 /* SettingsView.swift in Sources */,
 				4540BCD867DCA3D2B9E8A03B /* TargetGeometry.swift in Sources */,
+				29C72495A441C15CC0350D01 /* TargetMover.swift in Sources */,
 				E274D2E0381C52631B7C7742 /* TreeMaker.swift in Sources */,
 				7CBCF3D648A8A82D4A8377A5 /* TurnBasedLobbyView.swift in Sources */,
 				8E118E47DAF253C38B05DFC3 /* TutorialOverlay.swift in Sources */,
@@ -520,6 +525,7 @@
 				F89467FDDBAD23524DA96DD3 /* ReticleView.swift in Sources */,
 				70DCBE21C0D1F61B4C40CE48 /* RifleControlOverlay.swift in Sources */,
 				070CF9952CA63BE182422A3F /* TargetGeometry.swift in Sources */,
+				A2D8AF29B0D0532B7062DDB2 /* TargetMover.swift in Sources */,
 				C6041BA45BAFA56788C102C5 /* TreeMaker.swift in Sources */,
 				768F105CA2520D87AD9C2909 /* WeatherMaker.swift in Sources */,
 			);

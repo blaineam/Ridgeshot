@@ -413,6 +413,18 @@ struct GameView: View {
         audio.playImpact(score: shot.score)
         haptics.arrowLanded(score: shot.score)
 
+        // Per-shot leaderboards — fires the longest-shot and (when
+        // applicable) the Olympic ten-ring boards. Always a local shot:
+        // `handleArrowLanded` is only invoked when THIS device just
+        // released, so it's never an opponent's online turn even when
+        // the match origin is `.gameCenter`. Pass-and-play counts BOTH
+        // shooters as the local player (same device, same Game Center
+        // identity), which is the right behaviour for these boards too.
+        let landedShot = shot
+        Task { @MainActor in
+            await session.gameCenter.submitShot(landedShot)
+        }
+
         let endBefore = match.endIndex
         match = MatchEngine.recordShot(shot, in: match)
         let endChanged = match.endIndex > endBefore
