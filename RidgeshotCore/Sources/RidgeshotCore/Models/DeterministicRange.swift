@@ -18,7 +18,7 @@ public struct SeededRNG: RandomNumberGenerator {
 public enum RangeBuilder {
 
     public static func stations(for match: Match) -> [ShotStation] {
-        let total = match.format.endsCount * match.format.arrowsPerEnd
+        let total = match.format.endsCount * match.format.shotsPerEnd
         var rng = SeededRNG(seed: match.rangeSeed)
 
         // Theme, time-of-day and weather are picked ONCE per match. They
@@ -49,7 +49,7 @@ public enum RangeBuilder {
         let targetMode = match.targetMode
         return (0..<total).map { idx in
             station(
-                arrowIndex: idx,
+                shotIndex: idx,
                 total: total,
                 theme: theme,
                 timeOfDay: timeOfDay,
@@ -61,7 +61,7 @@ public enum RangeBuilder {
     }
 
     private static func station(
-        arrowIndex: Int,
+        shotIndex: Int,
         total: Int,
         theme: SceneTheme,
         timeOfDay: TimeOfDay,
@@ -81,7 +81,7 @@ public enum RangeBuilder {
         // mid-kill-zone on a 3D animal. The player can also AIM BETWEEN
         // two pins to interpolate (the actual archery skill we want to
         // teach).
-        _ = arrowIndex
+        _ = shotIndex
         _ = total
         let distance = Double.random(in: 18.0...50.0, using: &rng)
 
@@ -97,11 +97,11 @@ public enum RangeBuilder {
             target = .olympic
         case .animalsOnly:
             let animals: [TargetKind] = [.foamWhitetail, .foamTurkey, .foamBoar]
-            // arrowIndex / 2 → two consecutive stations share an animal.
+            // shotIndex / 2 → two consecutive stations share an animal.
             // That gives each player one shot per station × 2 stations per
             // animal = the "shoot the same target twice" experience the
             // player expects from a real 3D archery round.
-            target = animals[(arrowIndex / 2) % animals.count]
+            target = animals[(shotIndex / 2) % animals.count]
         }
 
         // Wind: lateral-only (left or right cross), no head/tail component.

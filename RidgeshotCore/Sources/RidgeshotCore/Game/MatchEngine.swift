@@ -20,7 +20,7 @@ public enum MatchEngine {
 
     public static func currentStation(for match: Match) -> ShotStation? {
         let stations = RangeBuilder.stations(for: match)
-        let absoluteArrow = match.endIndex * match.format.arrowsPerEnd + match.arrowIndex
+        let absoluteArrow = match.endIndex * match.format.shotsPerEnd + match.shotIndex
         guard absoluteArrow < stations.count else { return nil }
         return stations[absoluteArrow]
     }
@@ -33,9 +33,9 @@ public enum MatchEngine {
         let arrowsByOne = out.shotsByPlayer[.one]?.count ?? 0
         let arrowsByTwo = out.shotsByPlayer[.two]?.count ?? 0
         if arrowsByOne == arrowsByTwo {
-            out.arrowIndex += 1
-            if out.arrowIndex >= out.format.arrowsPerEnd {
-                out.arrowIndex = 0
+            out.shotIndex += 1
+            if out.shotIndex >= out.format.shotsPerEnd {
+                out.shotIndex = 0
                 out.endIndex += 1
             }
         }
@@ -46,7 +46,7 @@ public enum MatchEngine {
         var out = match
         let arrowsByOne = out.shotsByPlayer[.one]?.count ?? 0
         let arrowsByTwo = out.shotsByPlayer[.two]?.count ?? 0
-        let total = out.format.endsCount * out.format.arrowsPerEnd
+        let total = out.format.endsCount * out.format.shotsPerEnd
         let bothDone = arrowsByOne >= total && arrowsByTwo >= total
         let s1 = out.score(for: .one)
         let s2 = out.score(for: .two)
@@ -73,7 +73,7 @@ public enum MatchEngine {
         var out = match
         out.outcome = .inProgress
         out.endIndex = match.format.endsCount  // virtual extra end
-        out.arrowIndex = 0
+        out.shotIndex = 0
         // Stash the shoot-off station onto the seed by reseeding to deterministically include it.
         // Cheap trick: hash the existing seed with current end count.
         var seed = match.rangeSeed

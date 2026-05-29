@@ -271,12 +271,12 @@ final class GameSession: ObservableObject {
         let hero = Player(
             id: "screenshot.local",
             displayName: "You",
-            bowColorHex: "FF6D2A"
+            rifleColorHex: "FF6D2A"
         )
         let villain = Player(
             id: Player.localChallenger.id,
             displayName: "Challenger",
-            bowColorHex: "2E63C8"
+            rifleColorHex: "2E63C8"
         )
 
         switch name {
@@ -340,9 +340,9 @@ final class GameSession: ObservableObject {
     private func seedPracticeShots(into match: Match, p1Total: Int, p2Total: Int) -> Match {
         var m = match
         let endsTaken = 2
-        let perEnd = m.format.arrowsPerEnd
+        let perEnd = m.format.shotsPerEnd
         m.endIndex = endsTaken
-        m.arrowIndex = 0
+        m.shotIndex = 0
         m.currentShooter = .one
         var p1: [Shot] = []
         var p2: [Shot] = []
@@ -363,18 +363,18 @@ final class GameSession: ObservableObject {
                     weather: .clear
                 )
                 p1.append(Shot(
-                    endIndex: endIdx, arrowIndex: arrowIdx,
+                    endIndex: endIdx, shotIndex: arrowIdx,
                     station: station,
-                    chosenPinYards: 30,
+                    chosenHoldoverYards: 30,
                     aimOffset: AimOffset(xMeters: 0, yMeters: 0),
                     hitPoint: HitPoint(xMeters: 0, yMeters: 0),
                     score: p1Score,
                     holdSeconds: 2.0
                 ))
                 p2.append(Shot(
-                    endIndex: endIdx, arrowIndex: arrowIdx,
+                    endIndex: endIdx, shotIndex: arrowIdx,
                     station: station,
-                    chosenPinYards: 30,
+                    chosenHoldoverYards: 30,
                     aimOffset: AimOffset(xMeters: 0, yMeters: 0),
                     hitPoint: HitPoint(xMeters: 0, yMeters: 0),
                     score: p2Score,

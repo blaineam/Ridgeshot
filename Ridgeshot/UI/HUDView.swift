@@ -22,7 +22,7 @@ struct HUDView: View {
                 )
                 Spacer()
                 EndPill(endIndex: match.endIndex, format: match.format,
-                        arrowIndex: match.arrowIndex)
+                        shotIndex: match.shotIndex)
                 Spacer()
                 PlayerScoreChip(
                     player: match.player2,
@@ -87,7 +87,7 @@ private struct PlayerScoreChip: View {
 private struct EndPill: View {
     let endIndex: Int
     let format: MatchFormat
-    let arrowIndex: Int
+    let shotIndex: Int
     @Environment(\.horizontalSizeClass) private var hSizeClass
     private var isWide: Bool { hSizeClass == .regular }
 
@@ -96,7 +96,7 @@ private struct EndPill: View {
             Text("END \(endIndex + 1)/\(format.endsCount)")
                 .font((isWide ? Font.subheadline : Font.footnote).bold())
                 .kerning(0.5)
-            Text("Arrow \(arrowIndex + 1)/\(format.arrowsPerEnd)")
+            Text("Shot \(shotIndex + 1)/\(format.shotsPerEnd)")
                 .font((isWide ? Font.footnote : Font.caption).monospacedDigit())
                 .foregroundStyle(.secondary)
         }

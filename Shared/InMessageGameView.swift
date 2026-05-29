@@ -4,7 +4,7 @@ import RidgeshotCore
 
 /// Self-contained 3D archery view for taking exactly ONE arrow from
 /// inside the iMessage extension. Uses the actual `ArcheryScene` +
-/// `ArcherySceneView` + `SightView` + `BowControlOverlay` from the main
+/// `ArcherySceneView` + `SightView` + `RifleControlOverlay` from the main
 /// app (cross-compiled into RidgeshotMessages via project.yml `sources:`
 /// directives), so what the recipient plays inside the bubble is the
 /// real game — not a 2D approximation.
@@ -68,7 +68,7 @@ private struct Content: View {
     @State private var scorePopup: IMScorePopup?
     @State private var processedLandingForShot: UUID?
 
-    private let shooterBowColorHex: String
+    private let shooterRifleColorHex: String
 
     init(
         match: Match,
@@ -80,7 +80,7 @@ private struct Content: View {
         self.localSlot = localSlot
         self.onTurnComplete = onTurnComplete
         self.onAbort = onAbort
-        self.shooterBowColorHex = match.player(at: match.currentShooter).bowColorHex
+        self.shooterRifleColorHex = match.player(at: match.currentShooter).rifleColorHex
     }
 
     var body: some View {
@@ -98,7 +98,7 @@ private struct Content: View {
                     fireTrigger: arrowFlying,
                     shot: lastShot,
                     resetNonce: resetNonce,
-                    shooterBowColorHex: shooterBowColorHex,
+                    shooterRifleColorHex: shooterRifleColorHex,
                     onArrowLanded: handleArrowLanded
                 )
                 .ignoresSafeArea()
@@ -107,7 +107,7 @@ private struct Content: View {
 
                 SightView(engine: engine)
 
-                BowControlOverlay(
+                RifleControlOverlay(
                     engine: engine,
                     sightZoomed: $sightZoomed,
                     onRelease: handleRelease
@@ -157,7 +157,7 @@ private struct Content: View {
         let engine = ShotEngine(
             station: station,
             endIndex: match.endIndex,
-            arrowIndex: match.arrowIndex
+            shotIndex: match.shotIndex
         )
         shotEngine = engine
         lastShot = nil
@@ -290,7 +290,7 @@ private struct Content: View {
                     subtitle: station.target.displayName
                 )
                 Spacer()
-                Text("END \(match.endIndex + 1)/\(match.format.endsCount) · ARROW \(match.arrowIndex + 1)/\(match.format.arrowsPerEnd)")
+                Text("END \(match.endIndex + 1)/\(match.format.endsCount) · SHOT \(match.shotIndex + 1)/\(match.format.shotsPerEnd)")
                     .font(.system(size: 10, weight: .heavy, design: .rounded))
                     .tracking(1.3)
                     .foregroundStyle(.white)

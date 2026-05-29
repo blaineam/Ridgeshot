@@ -3,58 +3,61 @@ import UIKit
 import simd
 import RidgeshotCore
 
-/// First-person low-poly compound bow rig.
+/// First-person low-poly bolt-action rifle rig.
 ///
 /// HIDDEN BETWEEN SHOTS — the rig is completely invisible at drawProgress=0
-/// so the player gets a clean view of the range between arrows. The bow
-/// fades in over the first 15% of the draw, simulating "raising the bow"
-/// from a relaxed hold. This matches the UX of modern archery games where
-/// the equipment only appears when the player engages with the draw.
+/// so the player gets a clean view of the range between shots. The rifle
+/// fades in over the first 15% of the prep, simulating "shouldering the
+/// rifle" from a low-ready hold. This matches the UX of modern marksman
+/// games where the weapon only appears when the player engages with the
+/// shot cycle.
 ///
-/// Compound silhouette (when visible):
-///   * Tall riser with an hourglass cutout pattern (NOT just a rectangle —
-///     the original geometry read as "a stack of bars" because the riser
-///     was a featureless 4.4mm rectangle)
-///   * Short, stocky LIMBS angled forward (compound bows have short limbs,
-///     not the long sweeping limbs of a recurve)
-///   * Large eccentric CAMS at the limb tips
-///   * Twin cables crossing the riser plane
-///   * Single bowstring running cam → nock → cam
-///   * Arrow nocked on the string, pointing forward
-///   * Grip wrap + hand
+/// Bolt-action silhouette (when visible):
+///   * Wood STOCK with cheekpiece, pistol grip neck, and recoil pad
+///   * FOREND (handguard) forward of receiver
+///   * Steel RECEIVER block with bolt body + RIGHT-side bolt handle
+///   * Long BARREL extending forward + small muzzle brake
+///   * SCOPE: tube + objective bell (front) + ocular (rear) + glass disc
+///   * Two scope-ring mounts clamping tube to receiver
+///   * TRIGGER GUARD loop + small trigger + box MAGAZINE under receiver
+///   * Trigger hand wrapping pistol grip; support hand on the forend
 ///
 /// All materials are flat-shaded Lambert with palette colors.
 final class FirstPersonRig {
 
     let root = SCNNode()
 
-    private let bowGroup = SCNNode()
-    private let stringNode = SCNNode()
-    private let nockedArrow = SCNNode()
-    private let drawHand = SCNNode()
-    private let bowHand = SCNNode()
-    private let stringMid = SCNNode()
+    private let rifleGroup = SCNNode()
+    private let boltGroup = SCNNode()       // bolt body + handle; cycles between shots
+    private let triggerFinger = SCNNode()   // small finger node on the trigger
+    private let triggerHand = SCNNode()
+    private let supportHand = SCNNode()
     private let palette: Palette
 
-    /// Idle: bow is HIDDEN. We still keep an idle transform for the lerp
-    /// math (the bow needs a "from" pose so the draw lerp has somewhere to
-    /// start), but at p=0 opacity is 0 so nothing renders.
-    private let idleTransform = SCNVector3(0.18, -0.28, -0.50)
-    private let idleRotation = SCNVector3(0.06, -0.18, 0.02)
-    /// Draw pose — the bow's final position at full draw. Riser is pushed
-    /// down-and-left so the centre of the screen (where the SwiftUI peep
-    /// ring sits) is clear and the sight picture is unobstructed.
-    ///   - x = -0.10: shifts the riser 10cm left of centre, fully outside
-    ///     the 10° FOV visible cone (half-width 0.024 at z=-0.28)
-    ///   - y = -0.10: drops the riser below screen centre so the cams +
-    ///     arrow rest in the lower-left of the frame
-    private let drawTransform = SCNVector3(-0.10, -0.10, -0.28)
+    /// Idle: rifle is HIDDEN. We still keep an idle transform for the lerp
+    /// math (the rifle needs a "from" pose so the shoulder lerp has somewhere
+    /// to start), but at p=0 opacity is 0 so nothing renders.
+    private let idleTransform = SCNVector3(0.18, -0.30, -0.55)
+    private let idleRotation = SCNVector3(0.10, -0.20, -0.05)
+    /// Shouldered pose — the rifle's final position at full prep. Scope
+    /// tube aligned with screen center, stock pulled against the shoulder.
+    ///   - x = -0.06: barrel sits just left-of-center; reticle overlay
+    ///     sits at exact center so the scope tube reads as "below" the
+    ///     reticle picture (you're looking THROUGH it, not AT it).
+    ///   - y = -0.05: drops the receiver below screen center; the scope
+    ///     tube + barrel are the only parts in the upper half of the view.
+    private let drawTransform = SCNVector3(-0.06, -0.05, -0.22)
     private let drawRotation = SCNVector3(0.0, 0.0, 0.0)
+
+    private var currentDrawProgress: CGFloat = 0
+    /// Materials whose diffuse colour gets replaced when the active player's
+    /// rifle stock colour changes (wood parts only — steel, scope, barrel,
+    /// glass stay constant).
+    private var customColorMaterials: [SCNMaterial] = []
 
     init(palette: Palette) {
         self.palette = palette
-        buildBow()
-        buildArrow()
+        buildRifle()
         buildHands()
         setDrawProgress(0)
         startBreathing()
@@ -62,15 +65,9 @@ final class FirstPersonRig {
 
     // MARK: - Public API
 
-    private var currentDrawProgress: CGFloat = 0
-    private var topLimbBend: SCNNode?
-    private var bottomLimbBend: SCNNode?
-    /// Materials whose diffuse colour gets replaced when the active player's bow colour
-    /// changes (riser + limbs only — string, cams, grip stay constant).
-    private var customColorMaterials: [SCNMaterial] = []
-
-    /// Recolour the riser + limbs to the active player's preferred colour.
-    func setBowColor(_ color: UIColor) {
+    /// Recolour the wood (stock + grip + forend) to the active player's
+    /// preferred colour.
+    func setRifleColor(_ color: UIColor) {
         for mat in customColorMaterials {
             mat.diffuse.contents = color
         }
@@ -84,68 +81,77 @@ final class FirstPersonRig {
         SCNTransaction.animationDuration = 0
         SCNTransaction.disableActions = true
 
-        // Whole rig fades in over the first 15% of the draw. At p=0 the bow
-        // is COMPLETELY HIDDEN — the player sees a clean range. As the draw
-        // begins the bow comes up into shooting position. At p>=0.15 it's
-        // fully visible and lerps to the draw pose.
+        // Whole rig fades in over the first 15% of prep. At p=0 the rifle
+        // is COMPLETELY HIDDEN — the player sees a clean range. As prep
+        // begins the rifle shoulders into shooting position. At p>=0.15
+        // it's fully visible and lerps to the shouldered pose.
         //
         // Using opacity (not isHidden) so the fade is smooth — isHidden
-        // would pop the bow into existence on the first tick of draw.
+        // would pop the rifle into existence on the first tick of prep.
         let fadeIn: CGFloat = 0.15
         let visibility = p < 0.001 ? 0 : min(1, p / fadeIn)
         root.opacity = visibility
         // Still set isHidden when fully invisible so SceneKit can skip the
-        // bow's render pass entirely — saves a fragment shader run on the
-        // bow geometry between shots when the player is just looking at
+        // rifle's render pass entirely — saves a fragment shader run on
+        // the geometry between shots when the player is just looking at
         // the range.
         root.isHidden = visibility < 0.001
 
-        // String pulls back.
-        stringMid.position = SCNVector3(0, 0, Float(p) * 0.22)
+        // Trigger finger preps as the shooter settles into the shot. The
+        // finger creeps from the guard wall onto the trigger face.
+        let triggerCreep = Float(p) * 0.004
+        triggerFinger.position = SCNVector3(0, 0, -triggerCreep)
 
-        // Limbs flex (a tiny rotation at the limb mount).
-        let bend = Float(p) * 0.08
-        topLimbBend?.eulerAngles.x = -bend
-        bottomLimbBend?.eulerAngles.x = bend
-
-        // Bow lerps from idle to draw posture.
+        // Rifle lerps from idle to shouldered posture.
         let pos = lerpVec(idleTransform, drawTransform, t: Float(p))
         let rot = lerpVec(idleRotation, drawRotation, t: Float(p))
         root.position = pos
         root.eulerAngles = rot
 
-        // Draw hand fades in slightly later than the bow body.
-        drawHand.isHidden = p < 0.10
-        drawHand.opacity = CGFloat(max(0, p - 0.10) / 0.90)
+        // Support hand fades in slightly after the rifle body.
+        supportHand.isHidden = p < 0.10
+        supportHand.opacity = CGFloat(max(0, p - 0.10) / 0.90)
 
         SCNTransaction.commit()
     }
 
-    func loose() {
-        nockedArrow.isHidden = true
-        let snap = SCNAction.move(to: SCNVector3(0, 0, -0.03), duration: 0.04)
-        snap.timingMode = .easeOut
-        let rebound = SCNAction.move(to: SCNVector3(0, 0, 0.015), duration: 0.10)
-        let settle = SCNAction.move(to: SCNVector3(0, 0, 0), duration: 0.18)
-        stringMid.runAction(.sequence([snap, rebound, settle]))
+    /// Fire the shot: trigger pull + recoil + muzzle rise + recovery.
+    /// Called by the scene on shot release.
+    func fire() {
+        // Trigger snap.
+        let pull = SCNAction.move(to: SCNVector3(0, 0, -0.018), duration: 0.025)
+        pull.timingMode = .easeOut
+        let release = SCNAction.move(to: SCNVector3(0, 0, 0), duration: 0.10)
+        triggerFinger.runAction(.sequence([pull, release]))
 
-        let recoil = SCNAction.rotateBy(x: -0.06, y: 0, z: 0, duration: 0.08)
-        recoil.timingMode = .easeOut
-        let recover = SCNAction.rotateBy(x: 0.06, y: 0, z: 0, duration: 0.30)
-        recover.timingMode = .easeInEaseOut
-        bowGroup.runAction(.sequence([recoil, recover]))
-
-        SCNTransaction.begin()
-        SCNTransaction.animationDuration = 0.18
-        drawHand.opacity = 0
-        SCNTransaction.commit()
+        // Recoil: rifle group kicks back along z + slight muzzle rise.
+        let kick = SCNAction.move(by: SCNVector3(0, 0.006, 0.034), duration: 0.05)
+        kick.timingMode = .easeOut
+        let muzzleRise = SCNAction.rotateBy(x: -0.05, y: 0, z: 0, duration: 0.05)
+        muzzleRise.timingMode = .easeOut
+        let kickGroup = SCNAction.group([kick, muzzleRise])
+        let recoverPos = SCNAction.move(by: SCNVector3(0, -0.006, -0.034), duration: 0.32)
+        recoverPos.timingMode = .easeInEaseOut
+        let recoverRot = SCNAction.rotateBy(x: 0.05, y: 0, z: 0, duration: 0.32)
+        recoverRot.timingMode = .easeInEaseOut
+        let recoverGroup = SCNAction.group([recoverPos, recoverRot])
+        rifleGroup.runAction(.sequence([kickGroup, recoverGroup]))
     }
 
-    func resetForNextArrow() {
-        nockedArrow.isHidden = false
+    /// Cycle the bolt and re-settle to idle for the next shot. Classic
+    /// four-step bolt-action cycle: lift → pull → push → lock. Then the
+    /// whole rig lerps back to the hidden idle pose.
+    func resetForNextShot() {
         currentDrawProgress = 0
+
+        let liftBolt = SCNAction.rotateBy(x: -.pi / 2, y: 0, z: 0, duration: 0.12)
+        let pullBolt = SCNAction.move(by: SCNVector3(0, 0, 0.030), duration: 0.12)
+        let pushBolt = SCNAction.move(by: SCNVector3(0, 0, -0.030), duration: 0.12)
+        let lockBolt = SCNAction.rotateBy(x: .pi / 2, y: 0, z: 0, duration: 0.12)
+        boltGroup.runAction(.sequence([liftBolt, pullBolt, pushBolt, lockBolt]))
+
         SCNTransaction.begin()
-        SCNTransaction.animationDuration = 0.25
+        SCNTransaction.animationDuration = 0.30
         SCNTransaction.animationTimingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
         setDrawProgress(0)
         SCNTransaction.commit()
@@ -153,305 +159,244 @@ final class FirstPersonRig {
 
     // MARK: - Geometry
 
-    private func buildBow() {
-        root.addChildNode(bowGroup)
+    private func buildRifle() {
+        root.addChildNode(rifleGroup)
 
-        let riserMat = MaterialMaker.lambert(color: palette.bowRiser)
-        let gripMat = MaterialMaker.lambert(color: palette.bowGrip)
-        let camMat = MaterialMaker.lambert(color: palette.bowCam)
-        // The riser material is the one we'll recolour per-player. Both the riser
-        // shape and the limbs share it, so a single update tints the whole bow body.
-        customColorMaterials = [riserMat]
-        let stringMat = MaterialMaker.constant(color: UIColor(white: 0.92, alpha: 1))
+        let stockMat = MaterialMaker.lambert(color: palette.rifleStock)
+        let gripMat = MaterialMaker.lambert(color: palette.rifleGrip)
+        let steelMat = MaterialMaker.lambert(color: UIColor(white: 0.32, alpha: 1))
+        let bluedMat = MaterialMaker.lambert(color: UIColor(white: 0.12, alpha: 1))
+        let scopeMat = MaterialMaker.lambert(color: palette.rifleAccent)
+        // Stock + grip + forend share so a single update tints the whole
+        // wood body when the player's preferred colour changes.
+        customColorMaterials = [stockMat, gripMat]
 
-        // ── RISER ──
-        // Real compound risers have an unmistakable silhouette: wide at top
-        // and bottom (where the limbs bolt on), narrow in the middle (where
-        // your hand wraps the grip), with a window cutout for the arrow.
-        // Previous implementation was a 4.4mm-wide RECTANGLE, which rendered
-        // as three indistinct vertical bars from any angle that wasn't dead
-        // perpendicular — the user's "looks nothing like a compound bow"
-        // complaint.
-        //
-        // This silhouette is an hourglass with curved sides + flared limb
-        // pockets at top and bottom. Extruded along z so it has visible
-        // thickness.
-        let riserPath = UIBezierPath()
-        // Start at lower-left corner of bottom limb pocket
-        riserPath.move(to: CGPoint(x: -0.038, y: -0.18))
-        // Bottom limb pocket (wider at the bottom edge to fit a limb bolt)
-        riserPath.addLine(to: CGPoint(x: -0.038, y: -0.15))
-        // Curve inward to the grip neck
-        riserPath.addQuadCurve(
-            to: CGPoint(x: -0.022, y: -0.06),
-            controlPoint: CGPoint(x: -0.030, y: -0.10)
+        // ── BUTTSTOCK ──
+        // Wood shoulder body; curved comb sloping from heel down to wrist.
+        let stockPath = UIBezierPath()
+        stockPath.move(to: CGPoint(x: -0.150, y: -0.025))
+        stockPath.addLine(to: CGPoint(x: -0.150, y:  0.028))
+        stockPath.addQuadCurve(
+            to: CGPoint(x: -0.038, y: 0.022),
+            controlPoint: CGPoint(x: -0.095, y: 0.032)
         )
-        // Grip neck (narrow waist where hand wraps)
-        riserPath.addLine(to: CGPoint(x: -0.022, y: 0.06))
-        // Curve back outward to the top limb pocket
-        riserPath.addQuadCurve(
-            to: CGPoint(x: -0.038, y: 0.15),
-            controlPoint: CGPoint(x: -0.030, y: 0.10)
-        )
-        riserPath.addLine(to: CGPoint(x: -0.038, y: 0.18))
-        // Top edge of the riser
-        riserPath.addLine(to: CGPoint(x: 0.038, y: 0.18))
-        // Top limb pocket
-        riserPath.addLine(to: CGPoint(x: 0.038, y: 0.15))
-        // Curve in to the front side of the grip neck
-        riserPath.addQuadCurve(
-            to: CGPoint(x: 0.022, y: 0.06),
-            controlPoint: CGPoint(x: 0.030, y: 0.10)
-        )
-        riserPath.addLine(to: CGPoint(x: 0.022, y: -0.06))
-        // Curve back out to the bottom limb pocket
-        riserPath.addQuadCurve(
-            to: CGPoint(x: 0.038, y: -0.15),
-            controlPoint: CGPoint(x: 0.030, y: -0.10)
-        )
-        riserPath.addLine(to: CGPoint(x: 0.038, y: -0.18))
-        riserPath.close()
+        stockPath.addLine(to: CGPoint(x: 0.000, y: -0.006))
+        stockPath.addLine(to: CGPoint(x: 0.000, y: -0.030))
+        stockPath.addLine(to: CGPoint(x: -0.150, y: -0.025))
+        stockPath.close()
+        let stockShape = SCNShape(path: stockPath, extrusionDepth: 0.046)
+        stockShape.chamferRadius = 0.006
+        stockShape.materials = [stockMat]
+        let stockNode = SCNNode(geometry: stockShape)
+        stockNode.position = SCNVector3(0, 0, -0.023)
+        stockNode.castsShadow = false
+        rifleGroup.addChildNode(stockNode)
 
-        let riserShape = SCNShape(path: riserPath, extrusionDepth: 0.040)
-        riserShape.chamferRadius = 0.004
-        riserShape.materials = [riserMat]
-        let riserNode = SCNNode(geometry: riserShape)
-        riserNode.castsShadow = false
-        bowGroup.addChildNode(riserNode)
+        // ── RECOIL PAD ──
+        let pad = SCNBox(width: 0.012, height: 0.052, length: 0.046, chamferRadius: 0.004)
+        pad.materials = [MaterialMaker.lambert(color: UIColor(white: 0.04, alpha: 1))]
+        let padNode = SCNNode(geometry: pad)
+        padNode.position = SCNVector3(-0.156, 0.002, 0)
+        rifleGroup.addChildNode(padNode)
 
-        // ── GRIP ──
-        // Wraps the narrow middle section of the riser.
-        let gripBox = SCNBox(width: 0.052, height: 0.13, length: 0.052, chamferRadius: 0.018)
-        gripBox.materials = [gripMat]
-        let gripNode = SCNNode(geometry: gripBox)
-        gripNode.position = SCNVector3(0, -0.01, 0.008)
+        // ── PISTOL GRIP ──
+        let gripPath = UIBezierPath()
+        gripPath.move(to: CGPoint(x: 0.002, y: -0.006))
+        gripPath.addLine(to: CGPoint(x: 0.024, y: -0.006))
+        gripPath.addQuadCurve(
+            to: CGPoint(x: 0.020, y: -0.072),
+            controlPoint: CGPoint(x: 0.042, y: -0.042)
+        )
+        gripPath.addLine(to: CGPoint(x: -0.014, y: -0.072))
+        gripPath.addQuadCurve(
+            to: CGPoint(x: 0.002, y: -0.006),
+            controlPoint: CGPoint(x: -0.012, y: -0.040)
+        )
+        gripPath.close()
+        let gripShape = SCNShape(path: gripPath, extrusionDepth: 0.042)
+        gripShape.chamferRadius = 0.005
+        gripShape.materials = [gripMat]
+        let gripNode = SCNNode(geometry: gripShape)
+        gripNode.position = SCNVector3(0, 0, -0.021)
         gripNode.castsShadow = false
-        bowGroup.addChildNode(gripNode)
+        rifleGroup.addChildNode(gripNode)
 
-        // ── ARROW SHELF ──
-        // Small horizontal ledge sticking out the front of the riser, just
-        // above the grip — this is where the arrow rests. Distinctive
-        // compound-bow visual cue.
-        let shelfBox = SCNBox(width: 0.026, height: 0.006, length: 0.038, chamferRadius: 0.001)
-        shelfBox.materials = [MaterialMaker.lambert(color: UIColor(white: 0.20, alpha: 1))]
-        let shelfNode = SCNNode(geometry: shelfBox)
-        shelfNode.position = SCNVector3(0.020, 0.025, 0.022)
-        bowGroup.addChildNode(shelfNode)
+        // ── FOREND (handguard forward of receiver) ──
+        let forend = SCNBox(width: 0.230, height: 0.042, length: 0.048, chamferRadius: 0.008)
+        forend.materials = [stockMat]
+        let forendNode = SCNNode(geometry: forend)
+        forendNode.position = SCNVector3(0.185, -0.020, 0)
+        rifleGroup.addChildNode(forendNode)
 
-        // ── LIMBS ──
-        // Short, stocky limbs angled forward — compound bows have short
-        // limbs (12-15" typical), NOT the long sweeping limbs of a
-        // recurve. The previous geometry made limbs 30cm long, which
-        // made the bow read like a longbow/recurve.
-        let topPivot = SCNNode()
-        topPivot.position = SCNVector3(0, 0.18, 0)
-        bowGroup.addChildNode(topPivot)
-        let topLimbNode = makeLimbNode(material: riserMat, isTop: true)
-        topPivot.addChildNode(topLimbNode)
-        topLimbBend = topPivot
+        // ── RECEIVER ──
+        let receiver = SCNBox(width: 0.115, height: 0.040, length: 0.044, chamferRadius: 0.003)
+        receiver.materials = [bluedMat]
+        let receiverNode = SCNNode(geometry: receiver)
+        receiverNode.position = SCNVector3(0.048, 0.011, 0)
+        rifleGroup.addChildNode(receiverNode)
 
-        let botPivot = SCNNode()
-        botPivot.position = SCNVector3(0, -0.18, 0)
-        bowGroup.addChildNode(botPivot)
-        let botLimbNode = makeLimbNode(material: riserMat, isTop: false)
-        botPivot.addChildNode(botLimbNode)
-        bottomLimbBend = botPivot
+        // ── MAGAZINE (detachable box) ──
+        let mag = SCNBox(width: 0.044, height: 0.030, length: 0.036, chamferRadius: 0.003)
+        mag.materials = [bluedMat]
+        let magNode = SCNNode(geometry: mag)
+        magNode.position = SCNVector3(0.050, -0.023, 0)
+        rifleGroup.addChildNode(magNode)
 
-        // ── CAMS ──
-        // Large eccentric pulleys at the limb tips. These are the most
-        // visually distinctive part of a compound bow — they look like
-        // big oval wheels. Render as flat discs (cylinders viewed edge-on)
-        // with a darker inner cutout to suggest the cam track.
-        for (pivot, sign): (SCNNode, Float) in [(topPivot, 1), (botPivot, -1)] {
-            // Outer cam disc — larger than before (radius 0.060 vs 0.052)
-            // so the cam silhouette is more obviously cam-shaped.
-            let cam = SCNCylinder(radius: 0.060, height: 0.020)
-            cam.materials = [camMat]
-            let camNode = SCNNode(geometry: cam)
-            camNode.eulerAngles = SCNVector3(0, 0, Float.pi / 2)
-            // Position at the limb tip, with the forward droop of the limb.
-            camNode.position = SCNVector3(0, sign * 0.20, -0.085)
-            pivot.addChildNode(camNode)
+        // ── TRIGGER GUARD ──
+        let guardPath = UIBezierPath()
+        guardPath.move(to: CGPoint(x: 0.020, y: -0.012))
+        guardPath.addLine(to: CGPoint(x: 0.020, y: -0.024))
+        guardPath.addQuadCurve(
+            to: CGPoint(x: 0.054, y: -0.024),
+            controlPoint: CGPoint(x: 0.037, y: -0.036)
+        )
+        guardPath.addLine(to: CGPoint(x: 0.054, y: -0.012))
+        guardPath.addLine(to: CGPoint(x: 0.050, y: -0.012))
+        guardPath.addLine(to: CGPoint(x: 0.050, y: -0.020))
+        guardPath.addQuadCurve(
+            to: CGPoint(x: 0.024, y: -0.020),
+            controlPoint: CGPoint(x: 0.037, y: -0.030)
+        )
+        guardPath.addLine(to: CGPoint(x: 0.024, y: -0.012))
+        guardPath.close()
+        let guardShape = SCNShape(path: guardPath, extrusionDepth: 0.014)
+        guardShape.chamferRadius = 0.001
+        guardShape.materials = [bluedMat]
+        let guardNode = SCNNode(geometry: guardShape)
+        guardNode.position = SCNVector3(0, 0, -0.007)
+        guardNode.castsShadow = false
+        rifleGroup.addChildNode(guardNode)
 
-            // Inner darker ring — suggests the cam's eccentric track that
-            // the string wraps around. Render as a thinner disc with a
-            // contrasting colour, slightly offset so it sits inside the
-            // outer cam face.
-            let inner = SCNCylinder(radius: 0.038, height: 0.022)
-            inner.materials = [MaterialMaker.lambert(color: UIColor(white: 0.12, alpha: 1))]
-            let innerNode = SCNNode(geometry: inner)
-            innerNode.eulerAngles = SCNVector3(0, 0, Float.pi / 2)
-            innerNode.position = SCNVector3(0, sign * 0.20, -0.085)
-            pivot.addChildNode(innerNode)
+        // ── TRIGGER ──
+        let trigger = SCNBox(width: 0.004, height: 0.014, length: 0.005, chamferRadius: 0.001)
+        trigger.materials = [steelMat]
+        let triggerNode = SCNNode(geometry: trigger)
+        triggerNode.position = SCNVector3(0.036, -0.019, 0)
+        triggerFinger.addChildNode(triggerNode)
+        rifleGroup.addChildNode(triggerFinger)
 
-            // Central axle bolt — bright steel dot at the cam's centre,
-            // gives the cam an obvious "this is a pulley" focal point.
-            let bolt = SCNCylinder(radius: 0.008, height: 0.024)
-            bolt.materials = [MaterialMaker.lambert(color: UIColor(white: 0.85, alpha: 1))]
-            let boltNode = SCNNode(geometry: bolt)
-            boltNode.eulerAngles = SCNVector3(0, 0, Float.pi / 2)
-            boltNode.position = SCNVector3(0, sign * 0.20, -0.085)
-            pivot.addChildNode(boltNode)
+        // ── BARREL ──
+        let barrelLength: CGFloat = 0.58
+        let barrel = SCNCylinder(radius: 0.0090, height: barrelLength)
+        barrel.materials = [bluedMat]
+        let barrelNode = SCNNode(geometry: barrel)
+        barrelNode.eulerAngles.z = .pi / 2
+        barrelNode.position = SCNVector3(0.108 + Float(barrelLength) / 2, 0.015, 0)
+        rifleGroup.addChildNode(barrelNode)
+
+        // ── MUZZLE BRAKE ──
+        let brake = SCNCylinder(radius: 0.0120, height: 0.026)
+        brake.materials = [bluedMat]
+        let brakeNode = SCNNode(geometry: brake)
+        brakeNode.eulerAngles.z = .pi / 2
+        brakeNode.position = SCNVector3(0.108 + Float(barrelLength) + 0.013, 0.015, 0)
+        rifleGroup.addChildNode(brakeNode)
+
+        // ── SCOPE ──
+        // Tube + objective bell + ocular + glass disc + 2 mounting rings.
+        let scopeCenterX: Float = 0.078
+        let scopeY: Float = 0.046
+        let scopeLength: CGFloat = 0.195
+
+        let tube = SCNCylinder(radius: 0.012, height: scopeLength)
+        tube.materials = [scopeMat]
+        let tubeNode = SCNNode(geometry: tube)
+        tubeNode.eulerAngles.z = .pi / 2
+        tubeNode.position = SCNVector3(scopeCenterX, scopeY, 0)
+        rifleGroup.addChildNode(tubeNode)
+
+        // Objective bell (front; wider than the tube)
+        let objective = SCNCylinder(radius: 0.022, height: 0.033)
+        objective.materials = [scopeMat]
+        let objectiveNode = SCNNode(geometry: objective)
+        objectiveNode.eulerAngles.z = .pi / 2
+        objectiveNode.position = SCNVector3(scopeCenterX + Float(scopeLength) / 2 + 0.013, scopeY, 0)
+        rifleGroup.addChildNode(objectiveNode)
+
+        // Glass disc at the front face of the objective
+        let glass = SCNCylinder(radius: 0.020, height: 0.0015)
+        glass.materials = [MaterialMaker.lambert(color: UIColor(red: 0.06, green: 0.14, blue: 0.20, alpha: 1))]
+        let glassNode = SCNNode(geometry: glass)
+        glassNode.eulerAngles.z = .pi / 2
+        glassNode.position = SCNVector3(scopeCenterX + Float(scopeLength) / 2 + 0.030, scopeY, 0)
+        rifleGroup.addChildNode(glassNode)
+
+        // Ocular (rear; slightly wider)
+        let ocular = SCNCylinder(radius: 0.020, height: 0.030)
+        ocular.materials = [scopeMat]
+        let ocularNode = SCNNode(geometry: ocular)
+        ocularNode.eulerAngles.z = .pi / 2
+        ocularNode.position = SCNVector3(scopeCenterX - Float(scopeLength) / 2 - 0.013, scopeY, 0)
+        rifleGroup.addChildNode(ocularNode)
+
+        // Eye-cup at the back (player side)
+        let eyeCup = SCNCylinder(radius: 0.022, height: 0.008)
+        eyeCup.materials = [MaterialMaker.lambert(color: .black)]
+        let eyeCupNode = SCNNode(geometry: eyeCup)
+        eyeCupNode.eulerAngles.z = .pi / 2
+        eyeCupNode.position = SCNVector3(scopeCenterX - Float(scopeLength) / 2 - 0.030, scopeY, 0)
+        rifleGroup.addChildNode(eyeCupNode)
+
+        // Scope-ring mounts (2 small rings clamping tube to receiver)
+        for ringX: Float in [0.040, 0.115] {
+            let ring = SCNTorus(ringRadius: 0.013, pipeRadius: 0.0030)
+            ring.materials = [steelMat]
+            let ringNode = SCNNode(geometry: ring)
+            ringNode.eulerAngles.x = .pi / 2
+            ringNode.position = SCNVector3(ringX, scopeY, 0)
+            rifleGroup.addChildNode(ringNode)
         }
 
-        // ── BOWSTRING ──
-        // Single string from top cam edge → nock point → bottom cam edge.
-        // The string is what touches the arrow nock and gets drawn back.
-        let topString = makeStringSegment(
-            from: SCNVector3(0, 0.38, -0.085),
-            to:   SCNVector3(0, 0, 0),
-            material: stringMat,
-            radius: 0.0018
-        )
-        topString.name = "string_top"
-        stringNode.addChildNode(topString)
-        let botString = makeStringSegment(
-            from: SCNVector3(0, -0.38, -0.085),
-            to:   SCNVector3(0, 0, 0),
-            material: stringMat,
-            radius: 0.0018
-        )
-        botString.name = "string_bot"
-        stringNode.addChildNode(botString)
+        // ── BOLT BODY + HANDLE ──
+        // Bolt sits in the top of the receiver. Bolt handle protrudes
+        // RIGHT (positive z) — the classic right-hand bolt position.
+        let boltBody = SCNCylinder(radius: 0.009, height: 0.082)
+        boltBody.materials = [steelMat]
+        let boltBodyNode = SCNNode(geometry: boltBody)
+        boltBodyNode.eulerAngles.z = .pi / 2
+        boltBodyNode.position = SCNVector3(0.022, 0.027, 0)
+        boltGroup.addChildNode(boltBodyNode)
 
-        // ── CABLES ──
-        // THE defining visual of a compound bow: two cables that run from
-        // cam to cam, crossing the riser plane. They sit BEHIND the riser
-        // (at z negative relative to the riser) so the riser obscures them
-        // in the middle — that obscured-then-revealed crossing is what
-        // makes a compound bow read as a compound to the eye.
-        let cableMat = MaterialMaker.constant(color: UIColor(white: 0.40, alpha: 1))
-        let cableOffsetX: Float = 0.018
-        for side: Float in [-1, 1] {
-            // Long cable runs cam-to-cam parallel to the string, offset to
-            // the side so two cables flank the centerline.
-            let cable = makeStringSegment(
-                from: SCNVector3(side * cableOffsetX, 0.38, -0.085),
-                to:   SCNVector3(side * cableOffsetX, -0.38, -0.085),
-                material: cableMat,
-                radius: 0.0014
-            )
-            stringNode.addChildNode(cable)
-        }
+        // Bolt handle shaft — small lever sticking RIGHT from the bolt body.
+        let handleShaft = SCNCylinder(radius: 0.003, height: 0.024)
+        handleShaft.materials = [steelMat]
+        let handleShaftNode = SCNNode(geometry: handleShaft)
+        handleShaftNode.eulerAngles.x = .pi / 2
+        handleShaftNode.position = SCNVector3(-0.014, 0.027, 0.022)
+        boltGroup.addChildNode(handleShaftNode)
 
-        bowGroup.addChildNode(stringNode)
-        bowGroup.addChildNode(stringMid)
-        stringMid.position = SCNVector3(0, 0, 0)
-    }
+        // Bolt handle ball
+        let handleBall = SCNSphere(radius: 0.006)
+        handleBall.materials = [steelMat]
+        let handleBallNode = SCNNode(geometry: handleBall)
+        handleBallNode.position = SCNVector3(-0.014, 0.027, 0.035)
+        boltGroup.addChildNode(handleBallNode)
 
-    /// Build one short, stocky compound-bow limb as a flat extruded
-    /// SCNShape. Compound limbs are short (typically 12-15" / ~0.30-0.38m)
-    /// and angled forward steeply from the riser pocket — that distinctive
-    /// "swept forward" silhouette is what differentiates a compound from
-    /// a recurve at a glance.
-    private func makeLimbNode(material: SCNMaterial, isTop: Bool) -> SCNNode {
-        // Limb length cut from 0.30 → 0.20 — shorter limbs read as
-        // compound instead of recurve.
-        let length: CGFloat = 0.20
-        let path = UIBezierPath()
-        // Outer side of limb (away from riser centerline)
-        path.move(to: CGPoint(x: -0.020, y: 0))
-        // Limb narrows toward the cam tip
-        path.addQuadCurve(
-            to: CGPoint(x: -0.012, y: isTop ? length : -length),
-            controlPoint: CGPoint(x: -0.024, y: isTop ? length * 0.50 : -length * 0.50)
-        )
-        path.addLine(to: CGPoint(x: 0.012, y: isTop ? length : -length))
-        path.addQuadCurve(
-            to: CGPoint(x: 0.020, y: 0),
-            controlPoint: CGPoint(x: 0.024, y: isTop ? length * 0.50 : -length * 0.50)
-        )
-        path.close()
-
-        let shape = SCNShape(path: path, extrusionDepth: 0.024)
-        shape.chamferRadius = 0.003
-        shape.materials = [material]
-        let node = SCNNode(geometry: shape)
-        // Steeper forward droop (-0.45 / +0.45 rad ≈ 26°) so the cam ends
-        // up clearly in FRONT of the riser plane — characteristic compound
-        // bow profile.
-        node.eulerAngles.x = isTop ? -0.45 : 0.45
-        node.castsShadow = false
-        return node
-    }
-
-    /// String/cable cylinder helper. `radius` parameterised so cables can be
-    /// thinner than the main bowstring (cables are typically narrower in
-    /// real bows — the visual hierarchy reads better with thinner cables).
-    private func makeStringSegment(from a: SCNVector3, to b: SCNVector3, material: SCNMaterial, radius: CGFloat = 0.0015) -> SCNNode {
-        let dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z
-        let length = CGFloat(sqrt(dx * dx + dy * dy + dz * dz))
-        let cyl = SCNCylinder(radius: radius, height: length)
-        cyl.materials = [material]
-        let node = SCNNode(geometry: cyl)
-        node.position = SCNVector3((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)
-        let up = SIMD3<Float>(0, 1, 0)
-        let dir = simd_normalize(SIMD3<Float>(dx, dy, dz))
-        let dot = simd_dot(up, dir)
-        if abs(dot - 1) < 1e-5 {
-            // already aligned
-        } else if abs(dot + 1) < 1e-5 {
-            node.eulerAngles = SCNVector3(Float.pi, 0, 0)
-        } else {
-            let axis = simd_normalize(simd_cross(up, dir))
-            let angle = acos(dot)
-            node.rotation = SCNVector4(axis.x, axis.y, axis.z, angle)
-        }
-        return node
-    }
-
-    private func buildArrow() {
-        let shaft = SCNCylinder(radius: 0.006, height: 0.72)
-        shaft.materials = [MaterialMaker.lambert(color: UIColor(white: 0.85, alpha: 1))]
-        let shaftNode = SCNNode(geometry: shaft)
-        shaftNode.eulerAngles.x = Float.pi / 2
-        nockedArrow.addChildNode(shaftNode)
-
-        let head = SCNCone(topRadius: 0.0, bottomRadius: 0.014, height: 0.05)
-        head.materials = [MaterialMaker.lambert(color: UIColor(white: 0.55, alpha: 1))]
-        let headNode = SCNNode(geometry: head)
-        headNode.position = SCNVector3(0, 0, -0.38)
-        headNode.eulerAngles.x = -Float.pi / 2
-        nockedArrow.addChildNode(headNode)
-
-        for i in 0..<3 {
-            let vane = SCNPlane(width: 0.018, height: 0.06)
-            let mat = MaterialMaker.lambert(color: i == 0 ? palette.accent : .white)
-            mat.isDoubleSided = true
-            vane.materials = [mat]
-            let vaneNode = SCNNode(geometry: vane)
-            vaneNode.position = SCNVector3(0, 0, 0.30)
-            vaneNode.eulerAngles.z = Float(i) * (2 * Float.pi / 3)
-            nockedArrow.addChildNode(vaneNode)
-        }
-
-        // Arrow rests on the bow shelf — front-of-riser, just above grip.
-        nockedArrow.position = SCNVector3(0.030, 0.030, 0.020)
-        bowGroup.addChildNode(nockedArrow)
+        rifleGroup.addChildNode(boltGroup)
     }
 
     private func buildHands() {
         let skin = UIColor(red: 0.78, green: 0.62, blue: 0.50, alpha: 1)
         let glove = UIColor(red: 0.18, green: 0.18, blue: 0.22, alpha: 1)
 
-        // Bow hand — wrapped around the grip.
-        let bowHandShape = SCNBox(width: 0.055, height: 0.11, length: 0.065, chamferRadius: 0.022)
-        bowHandShape.materials = [MaterialMaker.lambert(color: skin)]
-        let bowHandNode = SCNNode(geometry: bowHandShape)
-        bowHandNode.position = SCNVector3(-0.012, -0.04, 0.005)
-        bowHandNode.eulerAngles.z = -0.08
-        bowHand.addChildNode(bowHandNode)
-        bowGroup.addChildNode(bowHand)
+        // Trigger hand — wraps the pistol grip behind the trigger guard.
+        let triggerHandShape = SCNBox(width: 0.048, height: 0.090, length: 0.060, chamferRadius: 0.022)
+        triggerHandShape.materials = [MaterialMaker.lambert(color: skin)]
+        let triggerHandNode = SCNNode(geometry: triggerHandShape)
+        triggerHandNode.position = SCNVector3(0.012, -0.046, 0.012)
+        triggerHandNode.eulerAngles.z = -0.22
+        triggerHand.addChildNode(triggerHandNode)
+        rifleGroup.addChildNode(triggerHand)
 
-        // Draw hand — gloved, behind the string at full draw.
-        let drawHandShape = SCNBox(width: 0.07, height: 0.09, length: 0.06, chamferRadius: 0.02)
-        drawHandShape.materials = [MaterialMaker.lambert(color: glove)]
-        let drawHandNode = SCNNode(geometry: drawHandShape)
-        drawHandNode.position = .init(0, 0, 0)
-        drawHand.addChildNode(drawHandNode)
-        drawHand.position = SCNVector3(0.05, -0.02, 0.22)
-        drawHand.isHidden = true
-        bowGroup.addChildNode(drawHand)
+        // Support hand — gloved, gripping the forend forward of the receiver.
+        let supportHandShape = SCNBox(width: 0.062, height: 0.078, length: 0.058, chamferRadius: 0.022)
+        supportHandShape.materials = [MaterialMaker.lambert(color: glove)]
+        let supportHandNode = SCNNode(geometry: supportHandShape)
+        supportHandNode.position = .init(0, 0, 0)
+        supportHand.addChildNode(supportHandNode)
+        supportHand.position = SCNVector3(0.205, -0.062, 0)
+        supportHand.isHidden = true
+        rifleGroup.addChildNode(supportHand)
     }
 
     private func lerpVec(_ a: SCNVector3, _ b: SCNVector3, t: Float) -> SCNVector3 {
@@ -461,11 +406,14 @@ final class FirstPersonRig {
     }
 
     private func startBreathing() {
-        let up = SCNAction.move(by: SCNVector3(0, 0.012, 0), duration: 1.8)
+        // Slow marksman breathing cadence: 3.5s up / 3.5s down. Slower than
+        // a drawn bow's 1.8s — rifle shooters take longer, more controlled
+        // breaths because they're not fighting draw weight.
+        let up = SCNAction.move(by: SCNVector3(0, 0.008, 0), duration: 3.5)
         up.timingMode = .easeInEaseOut
-        let down = SCNAction.move(by: SCNVector3(0, -0.012, 0), duration: 1.8)
+        let down = SCNAction.move(by: SCNVector3(0, -0.008, 0), duration: 3.5)
         down.timingMode = .easeInEaseOut
         let breathe = SCNAction.repeatForever(.sequence([up, down]))
-        bowGroup.runAction(breathe, forKey: "breathing")
+        rifleGroup.runAction(breathe, forKey: "breathing")
     }
 }

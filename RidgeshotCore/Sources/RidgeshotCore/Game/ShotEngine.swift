@@ -9,7 +9,7 @@ public final class ShotEngine: ObservableObject {
 
     public let station: ShotStation
     public let endIndex: Int
-    public let arrowIndex: Int
+    public let shotIndex: Int
     private let config: DrawConfig
     private let sway = SwayCalculator()
 
@@ -29,7 +29,7 @@ public final class ShotEngine: ObservableObject {
     /// must read the HUD distance and tap the matching pin. Falls back to
     /// 20yd inside `finalizeShot` so a hot-trigger release still has a
     /// trajectory (which will almost certainly miss).
-    @Published public var chosenPinYards: Int?
+    @Published public var chosenHoldoverYards: Int?
 
     private var drawProgress: Double = 0
     private var lastTick: Date?
@@ -37,18 +37,18 @@ public final class ShotEngine: ObservableObject {
     public init(
         station: ShotStation,
         endIndex: Int,
-        arrowIndex: Int,
+        shotIndex: Int,
         config: DrawConfig = .default
     ) {
         self.station = station
         self.endIndex = endIndex
-        self.arrowIndex = arrowIndex
+        self.shotIndex = shotIndex
         self.config = config
         // Pin starts UNSELECTED. The player must read the HUD distance
         // and tap the matching pin on the on-screen picker. No pin gets
         // an auto-highlight, so the player can't just trust whatever's
         // glowing — they have to make the call themselves.
-        self.chosenPinYards = nil
+        self.chosenHoldoverYards = nil
     }
 
     // MARK: - Input
@@ -145,23 +145,23 @@ public final class ShotEngine: ObservableObject {
             xMeters: aimAdjust.x + sightOffset.x,
             yMeters: aimAdjust.y + sightOffset.y
         )
-        // chosenPin no longer affects trajectory (continuous model with
-        // fixed 40yd baseline). Record 40 in the Shot for legacy
-        // compatibility — display tools that show the pin distance can
-        // still infer which pin the player aligned from aim.y if needed.
-        let effectivePin = chosenPinYards ?? 40
-        let hit = ArrowPhysics.computeHit(
+        // chosenHoldover no longer affects trajectory (continuous model
+        // with a fixed scope-zero baseline). Record the player's choice
+        // in the Shot for the results screen — display tools that show
+        // which holdover hash the player picked still need the value.
+        let effectiveHoldover = chosenHoldoverYards ?? BulletPhysics.scopeZeroYards
+        let hit = BulletPhysics.computeHit(
             aimOffset: aim,
-            chosenPinYards: effectivePin,
+            chosenHoldoverYards: effectiveHoldover,
             targetDistanceMeters: station.distanceMeters,
             wind: station.wind
         )
         let score = Scoring.score(hit: hit, target: station.target)
         let shot = Shot(
             endIndex: endIndex,
-            arrowIndex: arrowIndex,
+            shotIndex: shotIndex,
             station: station,
-            chosenPinYards: effectivePin,
+            chosenHoldoverYards: effectiveHoldover,
             aimOffset: aim,
             hitPoint: hit,
             score: score,

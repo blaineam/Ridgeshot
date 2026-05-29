@@ -83,13 +83,13 @@ targets:
       # SceneKit + Palette / texture helpers — no env-object deps, so it
       # links cleanly into the extension. We also pull in the three
       # SwiftUI gameplay views (ArcherySceneView, SightView,
-      # BowControlOverlay) that the extension's InMessageGameView
+      # RifleControlOverlay) that the extension's InMessageGameView
       # composes. HUDView is NOT shared (depends on UnitsPreference);
       # the extension uses its own minimal HUD chips instead.
       - path: Ridgeshot/Game
       - path: Ridgeshot/UI/ArcherySceneView.swift
       - path: Ridgeshot/UI/SightView.swift
-      - path: Ridgeshot/UI/BowControlOverlay.swift
+      - path: Ridgeshot/UI/RifleControlOverlay.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.ridgeshot.messages

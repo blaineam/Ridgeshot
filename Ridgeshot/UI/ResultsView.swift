@@ -26,7 +26,7 @@ struct ResultsView: View {
                     .font(.caption2.bold())
                     .foregroundStyle(.white.opacity(0.6))
                     .padding(.horizontal)
-                Text("Each end is a group of \(match.format.arrowsPerEnd) arrows. \(match.format.endsCount) ends per match.")
+                Text("Each end is a group of \(match.format.shotsPerEnd) arrows. \(match.format.endsCount) ends per match.")
                     .font(.caption2)
                     .foregroundStyle(.white.opacity(0.55))
                     .padding(.horizontal)
@@ -152,7 +152,7 @@ private struct EndRow: View {
         let shots = match.shotsByPlayer[slot] ?? []
         return shots
             .filter { $0.endIndex == end }
-            .sorted { $0.arrowIndex < $1.arrowIndex }
+            .sorted { $0.shotIndex < $1.shotIndex }
             .map(\.score)
     }
 

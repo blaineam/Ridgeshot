@@ -56,9 +56,9 @@ public enum IMessageScreenshotStub {
     /// 21-13 — looks like a meaningful match the recipient just opened.
     public static func syntheticInProgressMatch() -> Match {
         let you = Player(id: "stub.you", displayName: "You",
-                         bowColorHex: "C03030")
+                         rifleColorHex: "C03030")
         let opp = Player(id: "stub.opp", displayName: "Challenger",
-                         bowColorHex: "2E63C8")
+                         rifleColorHex: "2E63C8")
         var match = Match(
             format: .classic,
             player1: you,
@@ -74,7 +74,7 @@ public enum IMessageScreenshotStub {
         match.shotsByPlayer[.one] = stubShots(scores: [7, 8, 6, 0])
         match.shotsByPlayer[.two] = stubShots(scores: [6, 0, 7])
         match.endIndex = 3              // end 4 of 6 (0-based)
-        match.arrowIndex = 0
+        match.shotIndex = 0
         match.currentShooter = .two     // recipient's turn
         match.outcome = .inProgress
         return match
@@ -90,9 +90,9 @@ public enum IMessageScreenshotStub {
     /// ~3 KB encoded — comfortably under the limit.
     public static func syntheticGameOverMatch() -> Match {
         let you = Player(id: "stub.you", displayName: "You",
-                         bowColorHex: "C03030")
+                         rifleColorHex: "C03030")
         let opp = Player(id: "stub.opp", displayName: "Challenger",
-                         bowColorHex: "2E63C8")
+                         rifleColorHex: "2E63C8")
         var match = Match(
             format: .classic,
             player1: you,
@@ -118,7 +118,7 @@ public enum IMessageScreenshotStub {
             1, 0, 0, 0, 0
         ])
         match.endIndex = 5
-        match.arrowIndex = match.format.arrowsPerEnd - 1
+        match.shotIndex = match.format.shotsPerEnd - 1
         match.currentShooter = .one
         match.outcome = .player1Won
         return match
@@ -128,14 +128,14 @@ public enum IMessageScreenshotStub {
         scores.enumerated().map { (i, score) in
             Shot(
                 endIndex: i / 5,
-                arrowIndex: i % 5,
+                shotIndex: i % 5,
                 station: ShotStation(
                     distanceMeters: 30,
                     target: .olympic,
                     wind: Wind(headingRadians: 0, speedMetersPerSecond: 0),
                     sceneTheme: .alpineMeadow
                 ),
-                chosenPinYards: 30,
+                chosenHoldoverYards: 30,
                 aimOffset: AimOffset(xMeters: 0, yMeters: 0),
                 hitPoint: HitPoint(xMeters: 0, yMeters: 0),
                 score: score,

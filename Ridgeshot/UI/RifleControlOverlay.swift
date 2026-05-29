@@ -4,7 +4,7 @@ import RidgeshotCore
 
 /// Sits over the whole screen, captures the tap-and-hold gesture, and lets the player
 /// drag to fine-tune their aim while at full draw.
-struct BowControlOverlay: View {
+struct RifleControlOverlay: View {
 
     @ObservedObject var engine: ShotEngine
     @Binding var sightZoomed: Bool

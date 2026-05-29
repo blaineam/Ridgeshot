@@ -228,9 +228,9 @@ final class MessagesViewController: MSMessagesAppViewController {
             let myId = activeConversation?.localParticipantIdentifier.uuidString
                 ?? UUID().uuidString
             let me  = Player(id: myId, displayName: "You",
-                             bowColorHex: "C03030")
+                             rifleColorHex: "C03030")
             let opp = Player(id: UUID().uuidString, displayName: "Challenger",
-                             bowColorHex: "2E63C8")
+                             rifleColorHex: "2E63C8")
             let match = Match(format: format, player1: me, player2: opp,
                               targetMode: targetMode,
                               iMessageOriginatorId: myId)

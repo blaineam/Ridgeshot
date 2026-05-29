@@ -1,9 +1,9 @@
 import Foundation
 
 public enum MatchFormat: String, Codable, Sendable, CaseIterable {
-    case quickfire   // 3 ends of 3 arrows, target 18 points
-    case classic     // 6 ends of 5 arrows, target 30 points
-    case tournament  // 10 ends of 3 arrows, target 30 points
+    case quickfire   // 3 ends of 3 shots, target 18 points
+    case classic     // 6 ends of 5 shots, target 30 points
+    case tournament  // 10 ends of 3 shots, target 30 points
 
     public var endsCount: Int {
         switch self {
@@ -13,7 +13,7 @@ public enum MatchFormat: String, Codable, Sendable, CaseIterable {
         }
     }
 
-    public var arrowsPerEnd: Int {
+    public var shotsPerEnd: Int {
         switch self {
         case .quickfire: return 3
         case .classic: return 5
@@ -50,7 +50,7 @@ public struct Match: Codable, Sendable, Equatable, Identifiable {
     public var player1: Player
     public var player2: Player
     public var endIndex: Int        // 0-based, current end being shot
-    public var arrowIndex: Int      // 0-based, current arrow within end
+    public var shotIndex: Int      // 0-based, current shot within end
     public var currentShooter: PlayerSlot
     public var shotsByPlayer: [PlayerSlot: [Shot]]
     public var outcome: MatchOutcome
@@ -83,7 +83,7 @@ public struct Match: Codable, Sendable, Equatable, Identifiable {
         self.player1 = player1
         self.player2 = player2
         self.endIndex = 0
-        self.arrowIndex = 0
+        self.shotIndex = 0
         self.currentShooter = .one
         self.shotsByPlayer = [.one: [], .two: []]
         self.outcome = .inProgress
@@ -99,7 +99,7 @@ public struct Match: Codable, Sendable, Equatable, Identifiable {
     // "standard" (an earlier mixed-targets mode that we dropped) — it gets
     // mapped to .olympic since that's the closer experience.
     private enum CodingKeys: String, CodingKey {
-        case id, format, player1, player2, endIndex, arrowIndex
+        case id, format, player1, player2, endIndex, shotIndex
         case currentShooter, shotsByPlayer, outcome, rangeSeed, targetMode
         case iMessageOriginatorId
     }
@@ -111,7 +111,7 @@ public struct Match: Codable, Sendable, Equatable, Identifiable {
         self.player1 = try c.decode(Player.self, forKey: .player1)
         self.player2 = try c.decode(Player.self, forKey: .player2)
         self.endIndex = try c.decode(Int.self, forKey: .endIndex)
-        self.arrowIndex = try c.decode(Int.self, forKey: .arrowIndex)
+        self.shotIndex = try c.decode(Int.self, forKey: .shotIndex)
         self.currentShooter = try c.decode(PlayerSlot.self, forKey: .currentShooter)
         self.shotsByPlayer = try c.decode([PlayerSlot: [Shot]].self, forKey: .shotsByPlayer)
         self.outcome = try c.decode(MatchOutcome.self, forKey: .outcome)
@@ -152,7 +152,7 @@ public struct Match: Codable, Sendable, Equatable, Identifiable {
     }
 
     /// True if it's the local player's turn to shoot. Used by the online
-    /// (Game Center) and iMessage match paths to lock the BowControlOverlay
+    /// (Game Center) and iMessage match paths to lock the RifleControlOverlay
     /// when the opponent is the active shooter.
     ///
     /// Pass-and-play matches always return true — both players "are" the
@@ -174,8 +174,8 @@ public struct Match: Codable, Sendable, Equatable, Identifiable {
         shotsByPlayer[slot]?.count ?? 0
     }
 
-    public var totalArrowsPerPlayer: Int {
-        format.endsCount * format.arrowsPerEnd
+    public var totalShotsPerPlayer: Int {
+        format.endsCount * format.shotsPerEnd
     }
 
     public var isComplete: Bool {

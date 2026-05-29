@@ -71,28 +71,28 @@ enum TutorialStep {
     var title: String {
         switch self {
         case .welcome: return "Welcome to Ridgeshot"
-        case .draw: return "Tap and hold to draw"
-        case .holdAndZoom: return "The sight zooms in"
-        case .pickPin: return "Pick the right pin"
+        case .draw: return "Press and hold to settle"
+        case .holdAndZoom: return "Steady on glass"
+        case .pickPin: return "Pick your holdover"
         case .readWind: return "Read the wind"
-        case .release: return "Lift to release"
+        case .release: return "Lift to fire"
         }
     }
 
     var body: String {
         switch self {
         case .welcome:
-            return "First to 30 points wins. You'll alternate arrows with your opponent. Let's walk through your first shot — go through to the next prompt with Continue or by following the on-screen action."
+            return "First to 30 points wins. You'll alternate shots with your opponent. Let's walk through your first round — advance with Continue or by following the on-screen prompts."
         case .draw:
-            return "Press anywhere on the screen and keep your finger down. Your bow raises into shooting position."
+            return "Press anywhere on the screen and keep your finger down. The rifle shoulders and you settle into your shooting position."
         case .holdAndZoom:
-            return "Keep holding. When you reach full draw, you'll zoom into your compound-bow sight."
+            return "Keep holding. As you settle, the scope picture takes over — your zoomed reticle is your sight picture."
         case .pickPin:
-            return "Tap a pin at the bottom for the distance shown on the right-hand HUD. Green 20yd, yellow 30, red 40, blue 50."
+            return "Tap a hash on the Christmas-tree reticle that matches the distance shown on the right-hand HUD. Zero is the center crosshair; the tree marks holdovers out to 800 yards."
         case .readWind:
-            return "The wind indicator shows direction and speed. Crosswinds push your arrow sideways — drag on the screen to compensate."
+            return "The wind indicator shows direction and speed. Crosswinds drift the bullet sideways — drag on the screen to apply windage."
         case .release:
-            return "When you're aligned, lift your finger to release. The longer you hold, the more your hand will shake — don't wait too long."
+            return "When the reticle is on target, lift your finger to break the shot. Hold too long and your breathing wanders — don't wait."
         }
     }
 

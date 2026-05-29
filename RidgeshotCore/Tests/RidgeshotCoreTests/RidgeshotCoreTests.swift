@@ -3,6 +3,8 @@ import XCTest
 
 final class RidgeshotCoreTests: XCTestCase {
 
+    // MARK: - Scoring
+
     func testOlympicBullseyeScoresTen() {
         let hit = HitPoint(xMeters: 0, yMeters: 0)
         XCTAssertEqual(Scoring.olympicScore(hitRadiusMeters: hit.radiusMeters), 10)
@@ -23,82 +25,106 @@ final class RidgeshotCoreTests: XCTestCase {
         XCTAssertEqual(Scoring.animalScore(hitRadiusMeters: r, target: .foamElk), 0)
     }
 
-    func testPhysicsCorrectPinHitsCenterInCalm() {
-        // True distance 30m, choose 30yd pin (~27.4m), no wind → expect near-bullseye
+    // MARK: - Bullet physics
+
+    /// At the scope zero (200 yd ≈ 182.88 m), aim.y = 0 should land
+    /// directly on the bullseye in calm wind — the whole continuous-angle
+    /// model collapses to identity here.
+    func testZeroDistanceCalmIsBullseye() {
         let calm = Wind(headingRadians: 0, speedMetersPerSecond: 0)
-        let hit = ArrowPhysics.computeHit(
+        let hit = BulletPhysics.computeHit(
             aimOffset: AimOffset(xMeters: 0, yMeters: 0),
-            chosenPinYards: 30,
-            targetDistanceMeters: 27.43,
+            chosenHoldoverYards: 200,
+            targetDistanceMeters: Double(BulletPhysics.scopeZeroYards) * 0.9144,
             wind: calm
         )
-        XCTAssertLessThan(hit.radiusMeters, 0.05) // within 5 cm
+        XCTAssertLessThan(hit.radiusMeters, 0.005, "bullet missed bullseye at zero by \(hit.radiusMeters)m")
     }
 
-    func testPhysicsCrosswindPushesArrow() {
-        let crosswind = Wind(headingRadians: .pi / 2, speedMetersPerSecond: 8)
-        let hit = ArrowPhysics.computeHit(
+    /// Closer than zero: the bullet rises slightly above line-of-sight
+    /// because the barrel is pre-pitched up for the 200 yd zero. At 100 yd
+    /// (91.44 m) and 800 m/s muzzle velocity the rise is a few cm — well
+    /// inside the 10-ring for any Olympic-style face.
+    func testCloserThanZeroRisesSlightly() {
+        let calm = Wind(headingRadians: 0, speedMetersPerSecond: 0)
+        let hit = BulletPhysics.computeHit(
             aimOffset: AimOffset(xMeters: 0, yMeters: 0),
-            chosenPinYards: 30,
-            targetDistanceMeters: 27.43,
+            chosenHoldoverYards: 100,
+            targetDistanceMeters: 100 * 0.9144,
+            wind: calm
+        )
+        XCTAssertGreaterThan(hit.yMeters, 0.02, "bullet didn't rise at 100yd (got \(hit.yMeters)m)")
+        XCTAssertLessThan(hit.yMeters, 0.10, "bullet rose too much at 100yd (got \(hit.yMeters)m)")
+    }
+
+    /// Farther than zero: significant drop. At 500 yd (~457 m) a .308-class
+    /// round at 800 m/s drops roughly a meter under line-of-sight — the
+    /// Christmas-tree holdover must compensate.
+    func testFartherThanZeroDropsSignificantly() {
+        let calm = Wind(headingRadians: 0, speedMetersPerSecond: 0)
+        let hit = BulletPhysics.computeHit(
+            aimOffset: AimOffset(xMeters: 0, yMeters: 0),
+            chosenHoldoverYards: 500,
+            targetDistanceMeters: 500 * 0.9144,
+            wind: calm
+        )
+        XCTAssertLessThan(hit.yMeters, -0.7, "bullet didn't drop enough at 500yd (got \(hit.yMeters)m)")
+        XCTAssertGreaterThan(hit.yMeters, -1.5, "bullet dropped too much at 500yd (got \(hit.yMeters)m)")
+    }
+
+    /// Crosswind pushes the bullet sideways. At 500 yd in an 8 m/s
+    /// crosswind the drift should be visible but not absurd.
+    func testCrosswindDriftsBullet() {
+        let crosswind = Wind(headingRadians: .pi / 2, speedMetersPerSecond: 8)
+        let hit = BulletPhysics.computeHit(
+            aimOffset: AimOffset(xMeters: 0, yMeters: 0),
+            chosenHoldoverYards: 500,
+            targetDistanceMeters: 500 * 0.9144,
             wind: crosswind
         )
-        XCTAssertGreaterThan(hit.xMeters, 0.05)
+        XCTAssertGreaterThan(hit.xMeters, 0.10, "crosswind didn't drift bullet (got \(hit.xMeters)m)")
+        XCTAssertLessThan(hit.xMeters, 0.40, "crosswind drift unreasonably large (got \(hit.xMeters)m)")
     }
 
-    /// Regression: a strong breeze (5 m/s ≈ 11 mph) at 16m must not blow the
-    /// arrow off a 1.22m olympic target. Earlier the bug produced ~1m of drift.
-    /// At the game-tuned launch speed (55 m/s) and windDragFactor 0.30,
-    /// 5 m/s × 0.30 × (16/55) ≈ 0.44m. That's enough to push the arrow off
-    /// the 10-ring but it must still land somewhere on the 0.61m-radius face.
-    func testRealisticBreezeDoesNotBlowArrowOffTarget() {
-        let breeze = Wind(headingRadians: .pi / 2, speedMetersPerSecond: 5)
-        let hit = ArrowPhysics.computeHit(
-            aimOffset: AimOffset(xMeters: 0, yMeters: 0),
-            chosenPinYards: 20,
-            targetDistanceMeters: 16.0,
-            wind: breeze
-        )
-        // Target radius is 0.61m. Drift should still keep the arrow on the face.
-        XCTAssertLessThan(abs(hit.xMeters), 0.60, "5 m/s crosswind drifted arrow \(hit.xMeters)m at 16m")
-    }
-
-    /// The trajectory's final point MUST equal the computed hit point. If they
-    /// disagree, the user sees an arrow land somewhere and get scored elsewhere.
+    /// The trajectory's final point MUST equal the computed hit point.
+    /// If they disagree the player sees the bullet land somewhere and get
+    /// scored elsewhere.
     func testTrajectoryEndsAtComputedHitPoint() {
         let wind = Wind(headingRadians: .pi / 3, speedMetersPerSecond: 4)
-        let aim = AimOffset(xMeters: 0.10, yMeters: -0.05)
-        let hit = ArrowPhysics.computeHit(
+        let aim = AimOffset(xMeters: 0.05, yMeters: -0.02)
+        let target = 400 * 0.9144
+        let hit = BulletPhysics.computeHit(
             aimOffset: aim,
-            chosenPinYards: 30,
-            targetDistanceMeters: 22.0,
+            chosenHoldoverYards: 400,
+            targetDistanceMeters: target,
             wind: wind
         )
-        let traj = ArrowPhysics.trajectory(
+        let traj = BulletPhysics.trajectory(
             aimOffset: aim,
-            chosenPinYards: 30,
-            targetDistanceMeters: 22.0,
+            chosenHoldoverYards: 400,
+            targetDistanceMeters: target,
             wind: wind,
             samples: 16
         )
         let last = traj.last!
-        XCTAssertEqual(Double(last.x), hit.xMeters, accuracy: 0.001, "trajectory end x \(last.x) != computed hit \(hit.xMeters)")
-        XCTAssertEqual(Double(last.y), hit.yMeters, accuracy: 0.001, "trajectory end y \(last.y) != computed hit \(hit.yMeters)")
+        XCTAssertEqual(Double(last.x), hit.xMeters, accuracy: 0.001)
+        XCTAssertEqual(Double(last.y), hit.yMeters, accuracy: 0.001)
     }
 
-    /// A focused shot at default pin distance in calm wind hits ≥9.
-    func testFocusedShotInCalmWindHitsHighScore() {
+    /// A focused shot at the zero range in calm wind hits ≥9.
+    func testFocusedZeroShotInCalmHitsHighScore() {
         let calm = Wind(headingRadians: 0, speedMetersPerSecond: 0)
-        // 20yd pin → 18.29m. Shoot at 20yd target.
-        let hit = ArrowPhysics.computeHit(
+        let hit = BulletPhysics.computeHit(
             aimOffset: AimOffset(xMeters: 0, yMeters: 0),
-            chosenPinYards: 20,
-            targetDistanceMeters: 18.29,
+            chosenHoldoverYards: 200,
+            targetDistanceMeters: 200 * 0.9144,
             wind: calm
         )
         let score = Scoring.olympicScore(hitRadiusMeters: hit.radiusMeters)
-        XCTAssertGreaterThanOrEqual(score, 9, "focused calm shot scored only \(score)")
+        XCTAssertGreaterThanOrEqual(score, 9, "focused calm shot at zero scored only \(score)")
     }
+
+    // MARK: - Match flow
 
     func testMatchEngineRecordsAndAdvances() {
         var match = Match(
@@ -110,9 +136,9 @@ final class RidgeshotCoreTests: XCTestCase {
         let station = MatchEngine.currentStation(for: match)!
         let shot = Shot(
             endIndex: 0,
-            arrowIndex: 0,
+            shotIndex: 0,
             station: station,
-            chosenPinYards: 30,
+            chosenHoldoverYards: 200,
             aimOffset: AimOffset(xMeters: 0, yMeters: 0),
             hitPoint: HitPoint(xMeters: 0, yMeters: 0),
             score: 10,
@@ -121,7 +147,7 @@ final class RidgeshotCoreTests: XCTestCase {
         match = MatchEngine.recordShot(shot, in: match)
         XCTAssertEqual(match.score(for: .one), 10)
         XCTAssertEqual(match.currentShooter, .two)
-        XCTAssertEqual(match.arrowIndex, 0) // p2 still on arrow 0 of end 0
+        XCTAssertEqual(match.shotIndex, 0) // p2 still on shot 0 of end 0
     }
 
     func testDeterministicRangeGeneratesSameStations() {

@@ -12,7 +12,7 @@ struct ArcherySceneView: UIViewRepresentable {
     let fireTrigger: Bool
     let shot: Shot?
     let resetNonce: Int          // bump to ask the scene to reload the next arrow
-    let shooterBowColorHex: String   // hex colour of the currently shooting player's bow
+    let shooterRifleColorHex: String   // hex colour of the currently shooting player's bow
     let onArrowLanded: () -> Void
 
     func makeCoordinator() -> Coordinator {
@@ -79,7 +79,7 @@ struct ArcherySceneView: UIViewRepresentable {
             sightOffset: engine.sightOffset,
             aimAdjust: engine.aimAdjust,
             resetNonce: resetNonce,
-            bowColorHex: shooterBowColorHex
+            rifleColorHex: shooterRifleColorHex
         )
         if fireTrigger, let shot = shot, !context.coordinator.didFire {
             context.coordinator.didFire = true
@@ -112,7 +112,7 @@ struct ArcherySceneView: UIViewRepresentable {
         // transactions every frame).
         private var lastAppliedFOV: CGFloat = -1
         private var lastAppliedDrawProgress: CGFloat = -1
-        private var lastAppliedBowColorHex: String = ""
+        private var lastAppliedRifleColorHex: String = ""
 
         init(station: ShotStation, onArrowLanded: @escaping () -> Void) {
             self.station = station
@@ -172,7 +172,7 @@ struct ArcherySceneView: UIViewRepresentable {
             inFollowCam = false
         }
 
-        func update(stage: DrawStage, sightOffset: SIMD2<Double>, aimAdjust: SIMD2<Double>, resetNonce: Int, bowColorHex: String) {
+        func update(stage: DrawStage, sightOffset: SIMD2<Double>, aimAdjust: SIMD2<Double>, resetNonce: Int, rifleColorHex: String) {
             handleStageTransition(from: lastStage, to: stage)
             lastStage = stage
 
@@ -180,12 +180,12 @@ struct ArcherySceneView: UIViewRepresentable {
                 lastResetNonce = resetNonce
                 scene.reloadNextArrow()
                 // Player switched — recolour the bow ONLY when the hex
-                // actually changed. setBowColor walks the rig and recreates
+                // actually changed. setRifleColor walks the rig and recreates
                 // materials, so we don't want to do that every reset if it's
                 // the same player picking up another arrow.
-                if bowColorHex != lastAppliedBowColorHex {
-                    scene.setBowColor(UIColor(hex: bowColorHex))
-                    lastAppliedBowColorHex = bowColorHex
+                if rifleColorHex != lastAppliedRifleColorHex {
+                    scene.setRifleColor(UIColor(hex: rifleColorHex))
+                    lastAppliedRifleColorHex = rifleColorHex
                 }
             }
 
@@ -253,14 +253,14 @@ struct ArcherySceneView: UIViewRepresentable {
             // was steep. At 88 m/s launch speed and 18-50m distances the
             // arc is shallow enough that 48 samples is visually identical
             // to 96. Halving it cuts the per-shot allocation in half.
-            let traj = ArrowPhysics.trajectory(
+            let traj = BulletPhysics.trajectory(
                 aimOffset: shot.aimOffset,
-                chosenPinYards: shot.chosenPinYards,
+                chosenHoldoverYards: shot.chosenHoldoverYards,
                 targetDistanceMeters: shot.station.distanceMeters,
                 wind: shot.station.wind,
                 samples: 48
             )
-            let physicalFlight = shot.station.distanceMeters / ArrowPhysics.launchSpeed
+            let physicalFlight = shot.station.distanceMeters / BulletPhysics.muzzleVelocity
             let flightDuration = physicalFlight * 1.8
             let followCam = shot.score >= 8
             if followCam { inFollowCam = true }

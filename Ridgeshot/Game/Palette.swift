@@ -23,10 +23,11 @@ struct Palette: Sendable {
     let rock: UIColor
     let accent: UIColor
 
-    /// The bow's metallic riser color — themed so it ties into the scene.
-    let bowRiser: UIColor
-    let bowGrip: UIColor
-    let bowCam: UIColor
+    /// Rifle stock + grip + scope-body colors — themed so the weapon ties
+    /// into the surrounding palette instead of reading as a foreign object.
+    let rifleStock: UIColor
+    let rifleGrip: UIColor
+    let rifleAccent: UIColor
 
     /// Fog / atmospheric haze color (= what distant objects fade toward).
     var atmosphere: UIColor { skyHorizon }
@@ -74,9 +75,9 @@ struct Palette: Sendable {
             mountainFar: shift(mountainFar),
             rock: shift(rock),
             accent: accent,  // accent stays bright for UI legibility
-            bowRiser: shift(bowRiser),
-            bowGrip: shift(bowGrip),
-            bowCam: shift(bowCam)
+            rifleStock: shift(rifleStock),
+            rifleGrip: shift(rifleGrip),
+            rifleAccent: shift(rifleAccent)
         )
     }
 
@@ -95,9 +96,9 @@ struct Palette: Sendable {
                 mountainFar:  UIColor(r: 178, g: 196, b: 212),
                 rock:         UIColor(r: 132, g: 124, b: 112),
                 accent:       UIColor(r: 232, g: 168, b: 96),
-                bowRiser:     UIColor(r: 38,  g: 44,  b: 56),
-                bowGrip:      UIColor(r: 60,  g: 40,  b: 32),
-                bowCam:       UIColor(r: 96,  g: 104, b: 116)
+                rifleStock:     UIColor(r: 38,  g: 44,  b: 56),
+                rifleGrip:      UIColor(r: 60,  g: 40,  b: 32),
+                rifleAccent:       UIColor(r: 96,  g: 104, b: 116)
             )
         case .desertCanyon:
             return Palette(
@@ -112,9 +113,9 @@ struct Palette: Sendable {
                 mountainFar:  UIColor(r: 224, g: 168, b: 138),
                 rock:         UIColor(r: 138, g: 80,  b: 60),
                 accent:       UIColor(r: 248, g: 200, b: 96),
-                bowRiser:     UIColor(r: 50,  g: 30,  b: 28),
-                bowGrip:      UIColor(r: 78,  g: 52,  b: 36),
-                bowCam:       UIColor(r: 132, g: 88,  b: 64)
+                rifleStock:     UIColor(r: 50,  g: 30,  b: 28),
+                rifleGrip:      UIColor(r: 78,  g: 52,  b: 36),
+                rifleAccent:       UIColor(r: 132, g: 88,  b: 64)
             )
         case .forestClearing:
             return Palette(
@@ -129,9 +130,9 @@ struct Palette: Sendable {
                 mountainFar:  UIColor(r: 142, g: 156, b: 138),
                 rock:         UIColor(r: 88,  g: 82,  b: 72),
                 accent:       UIColor(r: 218, g: 132, b: 64),
-                bowRiser:     UIColor(r: 26,  g: 36,  b: 30),
-                bowGrip:      UIColor(r: 52,  g: 38,  b: 28),
-                bowCam:       UIColor(r: 70,  g: 80,  b: 68)
+                rifleStock:     UIColor(r: 26,  g: 36,  b: 30),
+                rifleGrip:      UIColor(r: 52,  g: 38,  b: 28),
+                rifleAccent:       UIColor(r: 70,  g: 80,  b: 68)
             )
         case .coastalBluff:
             // Coastal bluff: pale sandy ground, sun-bleached dune grass, chalky
@@ -150,9 +151,9 @@ struct Palette: Sendable {
                 mountainFar:  UIColor(r: 232, g: 236, b: 240),
                 rock:         UIColor(r: 178, g: 168, b: 152),
                 accent:       UIColor(r: 248, g: 156, b: 80),
-                bowRiser:     UIColor(r: 30,  g: 48,  b: 64),
-                bowGrip:      UIColor(r: 60,  g: 48,  b: 38),
-                bowCam:       UIColor(r: 110, g: 124, b: 134)
+                rifleStock:     UIColor(r: 30,  g: 48,  b: 64),
+                rifleGrip:      UIColor(r: 60,  g: 48,  b: 38),
+                rifleAccent:       UIColor(r: 110, g: 124, b: 134)
             )
         }
     }

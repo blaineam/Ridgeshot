@@ -65,7 +65,7 @@ struct SightView: View {
                 CompoundHousing(
                     diameter: aperture,
                     progress: CGFloat(progress),
-                    chosenYards: engine.chosenPinYards,    // nil → no halo
+                    chosenYards: engine.chosenHoldoverYards,    // nil → no halo
                     pinSpacing: pinSpacingPts(for: geo.size)
                 )
                 .position(peepCenter)
@@ -83,8 +83,8 @@ struct SightView: View {
     /// step per 10yd is (g/2v²)·(10yd in meters) — a constant. Projected at
     /// the full-draw FOV this becomes a constant screen-pt spacing.
     private func pinSpacingPts(for size: CGSize) -> CGFloat {
-        let g = ArrowPhysics.gravity
-        let v = ArrowPhysics.launchSpeed
+        let g = BulletPhysics.gravity
+        let v = BulletPhysics.muzzleVelocity
         let metersPerStep = 10.0 * 0.9144              // 10 yd → m
         let anglePerStep = g / (2 * v * v) * metersPerStep
         let halfFOV = AimCalibration.fullDrawFOVDegrees * .pi / 180 / 2
@@ -96,7 +96,7 @@ struct SightView: View {
     ///
     /// The pin shows the COMBINED aim + sway, so the pin physically wanders
     /// during hold (sway) and follows the player's finger (aim). Because
-    /// ArrowPhysics now lands the arrow at exactly `aim + sway` on the
+    /// BulletPhysics now lands the arrow at exactly `aim + sway` on the
     /// target plane (the chosen-pin compensation term was dropped), this
     /// means **pin position on screen == where the arrow will land**. Align
     /// the pin with the bullseye, release, arrow hits the bullseye —
@@ -166,7 +166,7 @@ private struct CompoundHousing: View {
 
     var body: some View {
         let radius = diameter / 2
-        let pinYards = ArrowPhysics.pinDistancesYards   // [20, 30, 40, 50, 60]
+        let pinYards = BulletPhysics.holdoverDistancesYards   // [20, 30, 40, 50, 60]
         // When chosen pin is set, that pin sits on the centerline; others
         // stack around it. When nil (no pin chosen), default to the middle
         // pin's index so the stack is balanced — no glow shows on any pin.

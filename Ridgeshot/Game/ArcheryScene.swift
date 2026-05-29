@@ -20,7 +20,7 @@ final class ArcheryScene: SCNScene {
 
     let cameraNode = SCNNode()
     let rig: FirstPersonRig
-    private let flyingArrow = SCNNode()
+    private let flyingBullet = SCNNode()
     private let targetNode = SCNNode()
     private let windFlagNode = SCNNode()
     private let rangeMarkersGroup = SCNNode()   // re-built per shot, cheap (≤5 markers)
@@ -667,7 +667,7 @@ final class ArcheryScene: SCNScene {
 
     private func buildFlyingArrow() {
         // Anchor the arrow at the TIP (local z=0). The shaft + vanes extend BACKWARD
-        // (+z) from the anchor. When flyingArrow.position = impactPoint, the tip
+        // (+z) from the anchor. When flyingBullet.position = impactPoint, the tip
         // lands at the target plane and the shaft/fletching stick out toward the
         // shooter — like a real stuck arrow, not a shaft poking out the back of the boss.
         let shaft = SCNCylinder(radius: 0.006, height: 0.72)
@@ -675,7 +675,7 @@ final class ArcheryScene: SCNScene {
         let shaftNode = SCNNode(geometry: shaft)
         shaftNode.eulerAngles.x = Float.pi / 2
         shaftNode.position = SCNVector3(0, 0, 0.36)   // shaft centered behind tip
-        flyingArrow.addChildNode(shaftNode)
+        flyingBullet.addChildNode(shaftNode)
 
         // Broadhead — tip is at local z=0 (the anchor). The cone extends from z=0 to
         // z=-0.05 (in front of the anchor). When stuck in target it pokes ~5cm in.
@@ -684,7 +684,7 @@ final class ArcheryScene: SCNScene {
         let headNode = SCNNode(geometry: head)
         headNode.position = SCNVector3(0, 0, -0.025)
         headNode.eulerAngles.x = -Float.pi / 2
-        flyingArrow.addChildNode(headNode)
+        flyingBullet.addChildNode(headNode)
 
         // Fletching — at the back end of the shaft.
         for i in 0..<3 {
@@ -695,11 +695,11 @@ final class ArcheryScene: SCNScene {
             let vaneNode = SCNNode(geometry: vane)
             vaneNode.position = SCNVector3(0, 0, 0.68)
             vaneNode.eulerAngles.z = Float(i) * (2 * Float.pi / 3)
-            flyingArrow.addChildNode(vaneNode)
+            flyingBullet.addChildNode(vaneNode)
         }
 
-        flyingArrow.isHidden = true
-        rootNode.addChildNode(flyingArrow)
+        flyingBullet.isHidden = true
+        rootNode.addChildNode(flyingBullet)
     }
 
     /// Build the boss + (Olympic only) stands once. The face/animal body is
@@ -780,7 +780,7 @@ final class ArcheryScene: SCNScene {
 
     func loose(trajectory: [SIMD3<Float>], duration: Double, followCam: Bool, completion: @escaping () -> Void) {
         guard trajectory.count >= 2 else { completion(); return }
-        rig.loose()
+        rig.fire()
 
         // Build the world-frame flight path. The trajectory function returns points in
         // "muzzle frame" (y=0 at muzzle height) with the LAST point ending at hit.y
@@ -808,8 +808,8 @@ final class ArcheryScene: SCNScene {
                 p.z + muzzleWorld.z + bossFrontOffset * progress
             )
         }
-        flyingArrow.position = path[0]
-        flyingArrow.isHidden = false
+        flyingBullet.position = path[0]
+        flyingBullet.isHidden = false
 
         // Follow-cam timeline (only when followCam=true):
         //   phase 1 — TRAIL    (duration: flightDuration * 4.5)  camera tracks arrow, zooming in
@@ -940,7 +940,7 @@ final class ArcheryScene: SCNScene {
             }
         }
 
-        flyingArrow.runAction(action) { [weak self] in
+        flyingBullet.runAction(action) { [weak self] in
             guard let self = self else { completion(); return }
             if followCam {
                 // Phase 3 should have landed us at first-person. Snap final to be exact,
@@ -953,8 +953,8 @@ final class ArcheryScene: SCNScene {
     }
 
     func reloadNextArrow() {
-        flyingArrow.isHidden = true
-        rig.resetForNextArrow()
+        flyingBullet.isHidden = true
+        rig.resetForNextShot()
         // Safety net: even if a previous follow-cam's completion was missed, restore
         // the first-person camera + rig parent before the next shot starts.
         restoreFirstPerson()
@@ -977,8 +977,8 @@ final class ArcheryScene: SCNScene {
 
     /// Set the bow's riser/limb colour — used to render each player's preferred colour
     /// when it's their turn to shoot.
-    func setBowColor(_ color: UIColor) {
-        rig.setBowColor(color)
+    func setRifleColor(_ color: UIColor) {
+        rig.setRifleColor(color)
     }
 }
 

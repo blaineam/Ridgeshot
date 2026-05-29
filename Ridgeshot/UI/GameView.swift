@@ -54,7 +54,7 @@ struct GameView: View {
                     fireTrigger: arrowFlying,
                     shot: lastShot,
                     resetNonce: resetNonce,
-                    shooterBowColorHex: match.player(at: match.currentShooter).bowColorHex,
+                    shooterRifleColorHex: match.player(at: match.currentShooter).rifleColorHex,
                     onArrowLanded: handleArrowLanded
                 )
                 .ignoresSafeArea()
@@ -73,7 +73,7 @@ struct GameView: View {
                 // the pin picker buttons receive taps while the rest passes through.
                 SightView(engine: engine)
 
-                BowControlOverlay(
+                RifleControlOverlay(
                     engine: engine,
                     sightZoomed: $sightZoomed,
                     onRelease: handleRelease
@@ -212,7 +212,7 @@ struct GameView: View {
             // Only act on a genuine update (different state, e.g. opponent
             // recorded a shot or end advanced).
             guard routed.endIndex != match.endIndex
-                    || routed.arrowIndex != match.arrowIndex
+                    || routed.shotIndex != match.shotIndex
                     || routed.shotsByPlayer != match.shotsByPlayer
                     || routed.currentShooter != match.currentShooter else { return }
             match = routed
@@ -313,7 +313,7 @@ struct GameView: View {
         let engine = ShotEngine(
             station: station,
             endIndex: match.endIndex,
-            arrowIndex: match.arrowIndex
+            shotIndex: match.shotIndex
         )
         shotEngine = engine
         lastShot = nil
@@ -653,7 +653,7 @@ private final class BridgeTarget: NSObject {
 // MARK: - Waiting-for-opponent overlay (Game Center turn-based)
 
 /// Shown after the local player submits their arrow over Game Center.
-/// Blocks BowControlOverlay until the opponent ends their turn — at
+/// Blocks RifleControlOverlay until the opponent ends their turn — at
 /// which point GKLocalPlayerListener fires and the game advances.
 ///
 /// Provides a "Back to menu" CTA so the user can leave the waiting
@@ -802,9 +802,9 @@ struct HandoffOverlay: View {
                 // user sees at a glance whose turn it is.
                 ZStack {
                     Circle()
-                        .fill(Color(uiColor: UIColor(hex: player.bowColorHex)))
+                        .fill(Color(uiColor: UIColor(hex: player.rifleColorHex)))
                         .frame(width: 132, height: 132)
-                        .shadow(color: Color(uiColor: UIColor(hex: player.bowColorHex)).opacity(0.55),
+                        .shadow(color: Color(uiColor: UIColor(hex: player.rifleColorHex)).opacity(0.55),
                                 radius: 28)
                     Image(systemName: player.avatarSymbol)
                         .font(.system(size: 70, weight: .black))
