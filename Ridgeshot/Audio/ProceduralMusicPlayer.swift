@@ -17,12 +17,20 @@ final class ProceduralMusicPlayer {
     private let mixer: AVAudioMixerNode
     private let engine: AVAudioEngine
     private var started = false
+    /// Format the player was CONNECTED with at init. Buffers must be
+    /// generated at this exact format or `scheduleBuffer` throws an
+    /// NSException — the engine's live `outputFormat` can drift after
+    /// audio-route changes (headphones, simulator, AirPlay) while the
+    /// connection format stays fixed until the graph is rebuilt.
+    /// Caching here was the same fix AudioManager already had for SFX.
+    private let connectionFormat: AVAudioFormat
 
     init(engine: AVAudioEngine, mixer: AVAudioMixerNode) {
         self.engine = engine
         self.mixer = mixer
         engine.attach(player)
         let format = engine.outputNode.outputFormat(forBus: 0)
+        self.connectionFormat = format
         engine.connect(player, to: mixer, format: format)
         // Pad sits a touch louder than the previous pluck mix — the brass
         // formants are darker so they need a little more headroom to read
@@ -47,7 +55,10 @@ final class ProceduralMusicPlayer {
     }
 
     private func scheduleNextLoop() {
-        let format = engine.outputNode.outputFormat(forBus: 0)
+        // Always synth at the CONNECTION format — never re-read the
+        // engine's live output format here. See `connectionFormat` for
+        // why this was crashing in simulator after a route change.
+        let format = connectionFormat
         // Synthesise on a background queue (.utility — low priority, doesn't
         // compete with audio thread). When done, hop back to main and schedule.
         DispatchQueue.global(qos: .utility).async { [weak self] in
@@ -55,6 +66,14 @@ final class ProceduralMusicPlayer {
             let buffer = Self.generateLoop(format: format, durationSeconds: 24)
             DispatchQueue.main.async { [weak self] in
                 guard let self, self.started else { return }
+                // Belt-and-braces: if the buffer's format somehow doesn't
+                // match the player's connection format, skip this loop
+                // rather than throwing. The engine config change handler
+                // will rebuild on the next route event.
+                guard buffer.format.sampleRate == format.sampleRate,
+                      buffer.format.channelCount == format.channelCount else {
+                    return
+                }
                 self.player.scheduleBuffer(buffer, at: nil, options: []) { [weak self] in
                     DispatchQueue.main.async {
                         guard let self, self.started else { return }

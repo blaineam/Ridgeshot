@@ -5,6 +5,37 @@ All notable changes to Ridgeshot will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] — 2026-05-29
+
+### Fixed
+
+- **Music scheduler crash on launch.** `ProceduralMusicPlayer` now
+  caches the player's connection format at init and synthesises buffers
+  against that fixed format instead of reading the audio engine's live
+  `outputFormat`, which can drift after route changes (headphones,
+  AirPlay, simulator reboot) and was throwing an NSException from
+  `scheduleBuffer` on the first loop. Mirrors the same defence
+  `AudioManager` already had for SFX.
+
+### Changed
+
+- **Bullet + tracer disappear at impact.** Previously the bullet and
+  its tracer trail sat lodged on the target face through the hold and
+  return phases of the follow-cam — visually wrong for a long-range
+  rifle round, which either smashes or passes through. Both now hide
+  at the instant of impact.
+- **Black bullet hole stamps on the target face.** A small dark dot
+  appears at the precise impact point on the boss; holes accumulate
+  through the current target and clear when the station rolls over.
+- **Reticle is now true second-focal-plane.** The Christmas-tree hash
+  positions are baked in screen points rather than derived from the
+  current scope FOV, so the reticle stays the same visual size
+  regardless of the auto-zoom magnification. Hashes are calibrated so
+  the matching yardage hash sits exactly where the bullet lands at
+  that station's auto-zoom — drag the 600 yd hash onto a 600 yd target
+  and the round hits, the same way a real SFP BDC reticle works at its
+  calibrated power.
+
 ## [1.0.0] — 2026-05-28
 
 Initial App Store release.

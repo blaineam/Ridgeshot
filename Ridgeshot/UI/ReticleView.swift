@@ -41,7 +41,7 @@ struct ReticleView: View {
                 x: baseCenter.x + aimShift.width,
                 y: baseCenter.y + aimShift.height
             )
-            let pxPerMil = milSpacingPts(for: geo.size)
+            let reticleScale = reticleScale(for: geo.size)
 
             ZStack {
                 // Vignette mimicking the scope's tunnel — soft darkening
@@ -59,9 +59,10 @@ struct ReticleView: View {
                 }
                 .allowsHitTesting(false)
 
-                // The Christmas-tree reticle itself.
+                // The Christmas-tree reticle itself — fixed visual size
+                // (second focal plane). Hash positions are baked in pts.
                 ChristmasTree(
-                    pxPerMil: pxPerMil,
+                    scale: reticleScale,
                     progress: CGFloat(progress),
                     illuminationColor: illuminationSwiftUIColor,
                     brightness: CGFloat(brightness),
@@ -82,23 +83,17 @@ struct ReticleView: View {
         }
     }
 
-    /// Screen-points per MIL — physically accurate, derived from the
-    /// current scope FOV at the station's distance.
-    ///
-    /// The Christmas-tree hash positions in `ChristmasTree.rows` are
-    /// the REAL MIL drop for each yardage relative to the 200 yd
-    /// scope zero. Multiplying by this FOV-correct pxPerMil places
-    /// every hash exactly where the bullet actually lands at that
-    /// distance — so the player drags the matching hash onto target
-    /// and the round goes there. (At low magnification the hashes are
-    /// squished near the brass dot; at high magnification they fan out
-    /// across the lower half of the scope picture, which is exactly
-    /// how a real Christmas-tree BDC reticle behaves.)
-    private func milSpacingPts(for size: CGSize) -> CGFloat {
-        let fovDeg = AimCalibration.holdingFOVDegrees(forDistanceMeters: engine.station.distanceMeters)
-        let halfFOV = fovDeg * .pi / 180 / 2
-        let focalLength = Double(size.width) / (2 * tan(halfFOV))
-        return CGFloat(focalLength * 0.001)
+    /// Scale factor for the second-focal-plane reticle. The hash
+    /// positions in `ChristmasTree.rows` are CALIBRATED in points for
+    /// a 430 pt screen at each yardage's own auto-zoom — i.e. each
+    /// hash sits exactly where the bullet's drop ends up when the
+    /// auto-zoom dials that yardage. Multiplying by this scale just
+    /// keeps the reticle visually proportional on bigger screens
+    /// (iPad reads ≈2× the iPhone size). The reticle itself does NOT
+    /// shrink or grow with the camera FOV — that's the whole point of
+    /// a second-focal-plane optic.
+    private func reticleScale(for size: CGSize) -> CGFloat {
+        size.width / 430.0
     }
 
     /// Whole-reticle translation in screen points — same approach as the
@@ -149,39 +144,42 @@ enum AimCalibration {
 // MARK: - Christmas-tree reticle
 
 private struct ChristmasTree: View {
-    let pxPerMil: CGFloat
+    let scale: CGFloat
     let progress: CGFloat
     let illuminationColor: Color
     let brightness: CGFloat
     let chosenYards: Int?
     let onSelect: (Int) -> Void
 
-    /// Each holdover row: yardage label + REAL drop in MIL relative to
-    /// the 200 yd scope zero. Derived from BulletPhysics:
-    ///   mil_below_zero = coeff · (d_hash − d_zero)
-    /// with coeff = g/(2v²) = 9.81/(2·800²) ≈ 7.66×10⁻⁶ rad/m and
-    /// d_zero = 200 yd ≈ 182.88 m. Multiplied by 1000 to get MIL.
-    ///
-    /// Because milSpacingPts is FOV-correct, each hash visually lands
-    /// at exactly the bullet's drop position for its yardage — drag the
-    /// 600 yd hash onto a 600 yd target and the bullet hits.
-    private static let rows: [(yards: Int, mil: Double)] = [
-        (100, -0.70),  // bullet rises slightly above LoS at close range
-        (200,  0.00),  // brass dot — scope zero
-        (300,  0.70),
-        (400,  1.40),
-        (500,  2.10),
-        (600,  2.80),
-        (700,  3.50),
-        (800,  4.20)
+    /// Each holdover row: yardage label + REAL drop in screen points,
+    /// calibrated at a 430 pt screen for the auto-zoom magnification
+    /// that the station generator picks at that yardage. The math:
+    ///   hash_pts = (coeff · d_hash · (d_hash − d_zero)) / mPerPoint
+    /// with mPerPoint = d_hash/W · 2·tan(FOV(d_hash)/2). At each
+    /// yardage's matching shot, FOV is the auto-zoom value and the
+    /// drag-to-meters math agrees with the hash position — drag the
+    /// 600 yd hash onto a 600 yd target and the bullet hits. Off-zoom
+    /// (player chose a non-matching hash) the alignment drifts slightly,
+    /// which mirrors real-world second-focal-plane BDC behaviour.
+    private static let rows: [(yards: Int, pts: Double)] = [
+        (100, -2.3),   // rises slightly above LoS at close range
+        (200,  0.0),   // brass dot — scope zero
+        (300,  5.7),
+        (400, 15.0),
+        (500, 27.6),
+        (600, 43.7),
+        (700, 63.4),
+        (800, 86.3)
     ]
 
     var body: some View {
         let etchColor = Color.black.opacity(0.92)
         let crosshairLen: CGFloat = 28
         let crosshairThickness: CGFloat = 1.4
-        let totalMilRange: CGFloat = 5.0
-        let verticalReach = pxPerMil * totalMilRange
+        // Vertical reach is now a fixed pt span (max hash + a little
+        // headroom for the tail of the crosshair), scaled to keep the
+        // proportion sane on iPad. Independent of FOV → SFP behavior.
+        let verticalReach: CGFloat = 100 * scale
 
         ZStack {
             // ── ETCHED CROSSHAIR ──
@@ -222,8 +220,8 @@ private struct ChristmasTree: View {
             ForEach(Array(Self.rows.enumerated()), id: \.offset) { _, row in
                 HoldoverRow(
                     yards: row.yards,
-                    pxPerMil: pxPerMil,
-                    yOffset: pxPerMil * CGFloat(row.mil),
+                    scale: scale,
+                    yOffset: CGFloat(row.pts) * scale,
                     isChosen: chosenYards == row.yards,
                     illuminationColor: illuminationColor,
                     brightness: brightness,
@@ -240,7 +238,7 @@ private struct ChristmasTree: View {
 
 private struct HoldoverRow: View {
     let yards: Int
-    let pxPerMil: CGFloat
+    let scale: CGFloat
     let yOffset: CGFloat
     let isChosen: Bool
     let illuminationColor: Color
@@ -265,7 +263,10 @@ private struct HoldoverRow: View {
             }
         }()
         let mainHashLen: CGFloat = yards == 200 ? 0 : 18
-        let windageStep: CGFloat = pxPerMil   // 1 MIL between windage ticks
+        // Fixed windage tick spacing — SFP reticles use baked-in pt
+        // spacing, not FOV-derived MIL. 12 pt at 430 pt reference width
+        // reads about right next to the BDC hashes.
+        let windageStep: CGFloat = 12 * scale
         let labelOffset: CGFloat = 30
 
         ZStack {

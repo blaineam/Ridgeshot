@@ -870,6 +870,10 @@ final class MarksmanScene: SCNScene {
 
         // Cache impact-frame data for the HOLD phase to use without recomputing.
         let impactPoint = path.last!
+        // One-shot flag for the moment the bullet crosses the impact
+        // boundary inside customAction — bullet + tracer hide, black
+        // bullet hole spawns on the target face.
+        var impactSpawned = false
         let preImpact = path[max(0, path.count - 2)]
         let impactForward = SCNVector3(
             impactPoint.x - preImpact.x,
@@ -887,6 +891,16 @@ final class MarksmanScene: SCNScene {
         let action = SCNAction.customAction(duration: totalDuration) { [weak self] node, elapsed in
             let e = Double(elapsed)
             guard let self = self else { return }
+
+            // First tick past flightDuration is the impact moment.
+            // Hide the bullet + tracer (rounds don't sit visible on the
+            // target face after impact in real life — they smash or
+            // pass through) and stamp a black hole at the impact point.
+            if e >= flightDuration && !impactSpawned {
+                impactSpawned = true
+                self.flyingBullet.isHidden = true
+                self.spawnBulletHole(atWorldPosition: impactPoint)
+            }
 
             if e < flightDuration {
                 // PHASE 1 — TRAIL
@@ -992,6 +1006,30 @@ final class MarksmanScene: SCNScene {
         // Safety net: even if a previous follow-cam's completion was missed, restore
         // the first-person camera + rig parent before the next shot starts.
         restoreFirstPerson()
+    }
+
+    /// Stamp a small dark dot at the world position where the bullet
+    /// landed. Parented to `targetFaceNode` so it cleans up automatically
+    /// when the target swaps between stations — the holes from the
+    /// current shot accumulate visibly on the boss until the next
+    /// station change.
+    private func spawnBulletHole(atWorldPosition worldPos: SCNVector3) {
+        guard let face = targetFaceNode else { return }
+        let hole = SCNNode()
+        let dot = SCNPlane(width: 0.045, height: 0.045)
+        let mat = MaterialMaker.constant(color: UIColor.black)
+        dot.materials = [mat]
+        hole.geometry = dot
+        // Local position relative to targetFaceNode (which sits at the
+        // boss centre with no rotation). Bump slightly toward the
+        // shooter (+z) to avoid z-fighting with the face plane.
+        let local = SCNVector3(
+            worldPos.x - targetNode.position.x,
+            worldPos.y - targetNode.position.y,
+            worldPos.z - targetNode.position.z + 0.003
+        )
+        hole.position = local
+        face.addChildNode(hole)
     }
 
     /// Direct camera FOV — caller passes the exact value tied to aimProgress so
