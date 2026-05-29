@@ -6,6 +6,10 @@ public enum TargetKind: String, Codable, Sendable, CaseIterable {
     case foamElk         // 3D animal, bull elk
     case foamTurkey      // 3D animal, wild turkey (bipedal, fanned tail)
     case foamBoar        // 3D animal, wild boar (low, tusked)
+    case steelPlate      // AR500-style hanging steel plate
+    case bottleSmall     // small (beer) glass bottle
+    case bottleMedium    // medium glass bottle
+    case bottleLarge     // large (wine) glass bottle
 
     public var displayName: String {
         switch self {
@@ -14,10 +18,26 @@ public enum TargetKind: String, Codable, Sendable, CaseIterable {
         case .foamElk: return "Bull Elk"
         case .foamTurkey: return "Wild Turkey"
         case .foamBoar: return "Wild Boar"
+        case .steelPlate: return "Steel Plate"
+        case .bottleSmall: return "Small Bottle"
+        case .bottleMedium: return "Bottle"
+        case .bottleLarge: return "Large Bottle"
         }
     }
 
-    public var isAnimal: Bool { self != .olympic }
+    public var isAnimal: Bool {
+        switch self {
+        case .foamWhitetail, .foamElk, .foamTurkey, .foamBoar: return true
+        default: return false
+        }
+    }
+
+    public var isBottle: Bool {
+        switch self {
+        case .bottleSmall, .bottleMedium, .bottleLarge: return true
+        default: return false
+        }
+    }
 
     /// Diameter in meters of the maximum scoring area.
     public var hitDiameterMeters: Double {
@@ -25,50 +45,59 @@ public enum TargetKind: String, Codable, Sendable, CaseIterable {
         case .olympic: return 1.22
         case .foamWhitetail: return 0.55
         case .foamElk: return 0.80
-        case .foamTurkey: return 0.32   // turkeys have small vitals
+        case .foamTurkey: return 0.32
         case .foamBoar: return 0.60
+        case .steelPlate: return 0.30   // ~12" AR500 plate
+        case .bottleSmall: return 0.07   // beer bottle
+        case .bottleMedium: return 0.10  // soda bottle
+        case .bottleLarge: return 0.14   // wine bottle
         }
     }
 
     /// World-Y of the scoring bullseye for this target type. The camera always
     /// looks at this height, and the trajectory's "bullseye" world position
-    /// uses it too — so aim=0 always means "arrow lands at the visible
-    /// scoring centre" regardless of target kind. For animals this is the
-    /// heart (lower than the deer/elk shoulder, even lower for boar/turkey).
+    /// uses it too — so aim=0 always means "bullet lands at the visible
+    /// scoring centre" regardless of target kind.
     public var bullseyeHeightMeters: Double {
         switch self {
-        case .olympic:       return 1.30   // standard outdoor boss centre
-        case .foamWhitetail: return 0.95   // adult whitetail chest height
-        case .foamElk:       return 1.15   // bull elk chest, taller
-        case .foamTurkey:    return 0.78   // turkey upper-chest, bird-height
-        case .foamBoar:      return 0.62   // boar chest, low to the ground
+        case .olympic:       return 1.30
+        case .foamWhitetail: return 0.95
+        case .foamElk:       return 1.15
+        case .foamTurkey:    return 0.78
+        case .foamBoar:      return 0.62
+        case .steelPlate:    return 1.40   // hanging from a high frame
+        case .bottleSmall:   return 1.05   // sitting on a fence rail
+        case .bottleMedium:  return 1.05
+        case .bottleLarge:   return 1.05
         }
     }
 }
 
 /// Selects which kind of targets appear during a match.
-///
-/// Kept binary on purpose — earlier versions had a third "standard mix"
-/// (Olympic first third + animals after) but it was confusing in the UI
-/// because it overlapped with both pure modes. Olympic is the default
-/// because most new players recognise the boss target immediately.
 public enum TargetMode: String, Codable, Sendable, CaseIterable {
     /// Paper Olympic 10-ring boss for every shot — the classic target.
     case olympic
-    /// 3D animal targets only, rotating in a fixed sequence (whitetail →
-    /// turkey → boar → repeat) with two arrows per animal so each player
+    /// 3D animal targets only, rotating in a fixed sequence so each player
     /// shoots the same animal twice before it changes.
     case animalsOnly
+    /// AR500 steel plates — the satisfying "ping" round. Every shot is a
+    /// hanging plate at a varying distance.
+    case steelOnly
+    /// Bottle blasting — a fence rail of mixed-size glass bottles. Smaller
+    /// bottle = more points. Hit it and watch it shatter.
+    case bottleBlast
 
     public var displayName: String {
         switch self {
         case .olympic:     return "Olympic"
         case .animalsOnly: return "3D Animals"
+        case .steelOnly:   return "Steel Plates"
+        case .bottleBlast: return "Bottle Blast"
         }
     }
 }
 
-/// A configured shooting station: distance + target + wind for one arrow.
+/// A configured shooting station: distance + target + wind for one shot.
 public struct ShotStation: Codable, Sendable, Equatable {
     public let distanceMeters: Double
     public let target: TargetKind

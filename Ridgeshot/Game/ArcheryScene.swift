@@ -1017,6 +1017,71 @@ final class ArcheryScene: SCNScene {
     func setRifleColor(_ color: UIColor) {
         rig.setRifleColor(color)
     }
+
+    /// If the current station's target is a glass bottle, burst a small
+    /// SCNParticleSystem of shards at the target's world position and hide
+    /// the bottle face. The next station's `updateForStation(targetChanged)`
+    /// path will rebuild a fresh face, so no manual cleanup is needed here.
+    /// No-op for any non-bottle target.
+    func shatterTargetIfBottle() {
+        guard station.target.isBottle else { return }
+        guard let face = targetFaceNode else { return }
+
+        // Build a tiny glass shard as the particle template — a flat plane
+        // tinted by the bottle's general glass colour.
+        let shardSize: CGFloat = 0.012
+        let shard = SCNPlane(width: shardSize, height: shardSize * 1.6)
+        let glassTint: UIColor
+        switch station.target {
+        case .bottleSmall:  glassTint = UIColor(red: 0.55, green: 0.28, blue: 0.14, alpha: 0.85)
+        case .bottleMedium: glassTint = UIColor(red: 0.28, green: 0.55, blue: 0.36, alpha: 0.85)
+        case .bottleLarge:  glassTint = UIColor(red: 0.40, green: 0.22, blue: 0.22, alpha: 0.85)
+        default:            glassTint = UIColor.white
+        }
+        let shardMat = MaterialMaker.lambert(color: glassTint)
+        shardMat.isDoubleSided = true
+        shard.materials = [shardMat]
+
+        let ps = SCNParticleSystem()
+        ps.particleSize = shardSize
+        ps.particleSizeVariation = shardSize * 0.6
+        ps.birthRate = 0           // one-shot
+        ps.loops = false
+        ps.emissionDuration = 0.04
+        ps.particleLifeSpan = 0.85
+        ps.particleLifeSpanVariation = 0.20
+        ps.particleVelocity = 2.6
+        ps.particleVelocityVariation = 1.8
+        ps.particleAngularVelocity = 240
+        ps.particleAngularVelocityVariation = 200
+        ps.acceleration = SCNVector3(0, -9.81, 0)
+        ps.emitterShape = SCNSphere(radius: 0.05)
+        ps.spreadingAngle = 180     // full hemisphere
+        ps.particleColor = glassTint
+        ps.particleColorVariation = SCNVector4(0.05, 0.06, 0.04, 0)
+        ps.particleImage = shard
+        ps.isAffectedByGravity = true
+        ps.blendMode = .alpha
+
+        let burstNode = SCNNode()
+        burstNode.position = targetNode.position
+        burstNode.addParticleSystem(ps)
+        rootNode.addChildNode(burstNode)
+
+        // Hide the bottle for the rest of the shot — Olympic/animal swap
+        // logic handles rebuilding on the next station change.
+        face.isHidden = true
+
+        // Inject ~40 particles by tapping the system's one-shot burst.
+        ps.birthRate = 1000
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.04) {
+            ps.birthRate = 0
+        }
+        // Auto-remove the burst node after the shards have fallen.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+            burstNode.removeFromParentNode()
+        }
+    }
 }
 
 /// Convenience for creating flat-shaded materials.

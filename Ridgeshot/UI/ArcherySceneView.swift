@@ -266,6 +266,12 @@ struct ArcherySceneView: UIViewRepresentable {
             if followCam { inFollowCam = true }
             scene.loose(trajectory: traj, duration: flightDuration, followCam: followCam) { [weak self] in
                 self?.inFollowCam = false
+                // Bottle blasting: burst the shards on impact, before the
+                // UI advances to the next station. The scene method is a
+                // no-op for non-bottle targets.
+                if shot.score > 0 {
+                    self?.scene?.shatterTargetIfBottle()
+                }
                 onLanded()
             }
         }

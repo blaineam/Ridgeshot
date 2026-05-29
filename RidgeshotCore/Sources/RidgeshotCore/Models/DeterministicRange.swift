@@ -69,39 +69,48 @@ public enum RangeBuilder {
         targetMode: TargetMode,
         rng: inout SeededRNG
     ) -> ShotStation {
-        // Distance is FULLY random per shot, drawn from 18m (~20yd) to 50m
-        // (~55yd). No monotonic progression — every shot could be a chip
-        // close or a long bomber, in any order. The user explicitly asked
-        // for more variety; earlier the linear ramp + small jitter felt
-        // predictable.
+        // Distance is FULLY random per shot, drawn across the rifle range:
+        // 100yd (91.44m) to 800yd (731.52m). No monotonic progression —
+        // every shot could be a close chip or a long bomber, in any order.
         //
-        // Off-pin distances are hittable: the pin's
-        // verticalError = (g/2v²)·d·(d−d_pin), which for ±5yd from a pin's
-        // zero is ~6cm — landing in the 8-ring on a paper Olympic boss or
-        // mid-kill-zone on a 3D animal. The player can also AIM BETWEEN
-        // two pins to interpolate (the actual archery skill we want to
-        // teach).
+        // Distribution: cube-biased toward closer to keep most matches in
+        // 100–500yd range with occasional long shots — the Christmas-tree
+        // reticle has marks all the way to 800 so the player can still hit
+        // the bombers, but the bell of the distribution sits where reading
+        // wind and squeezing trigger discipline matters.
         _ = shotIndex
         _ = total
-        let distance = Double.random(in: 18.0...50.0, using: &rng)
+        let t = Double.random(in: 0...1, using: &rng)
+        let biased = t * t   // 0…1, bell shifted toward 0
+        let distanceYards = 100.0 + biased * 700.0
+        let distance = distanceYards * 0.9144
 
-        // Target kind.
+        // Target kind selection per mode.
         //   .olympic     — paper Olympic boss for every shot.
-        //   .animalsOnly — pure 3D round: cycles whitetail → turkey → boar in a
-        //                  deterministic sequence, **two stations per animal** so
-        //                  each player shoots the same animal twice before the
-        //                  round rotates.
+        //   .animalsOnly — pure 3D round: cycles whitetail → turkey → boar
+        //                  in a deterministic sequence, **two stations per
+        //                  animal** so each player shoots the same animal
+        //                  twice before the round rotates.
+        //   .steelOnly   — AR500 hanging steel plate every shot. Distance
+        //                  varies; plate diameter is constant.
+        //   .bottleBlast — mixed-size glass bottles on a rail. Smaller
+        //                  bottles cycle through with the index so the
+        //                  player gets a steady mix of sizes.
         let target: TargetKind
         switch targetMode {
         case .olympic:
             target = .olympic
         case .animalsOnly:
             let animals: [TargetKind] = [.foamWhitetail, .foamTurkey, .foamBoar]
-            // shotIndex / 2 → two consecutive stations share an animal.
-            // That gives each player one shot per station × 2 stations per
-            // animal = the "shoot the same target twice" experience the
-            // player expects from a real 3D archery round.
             target = animals[(shotIndex / 2) % animals.count]
+        case .steelOnly:
+            target = .steelPlate
+        case .bottleBlast:
+            // Cycle through small → medium → large with small showing
+            // twice as often (it's the most rewarding). Pattern of 4:
+            // S, M, S, L. Repeat.
+            let pattern: [TargetKind] = [.bottleSmall, .bottleMedium, .bottleSmall, .bottleLarge]
+            target = pattern[shotIndex % pattern.count]
         }
 
         // Wind: lateral-only (left or right cross), no head/tail component.

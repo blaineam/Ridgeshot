@@ -1,6 +1,7 @@
 import Foundation
 @preconcurrency import AVFoundation
 import Combine
+import RidgeshotCore
 
 /// Owns the AVAudioEngine, drives procedural music + SFX. SwiftUI keeps a
 /// single instance in the environment so any view can call `play*` cheaply.
@@ -157,13 +158,36 @@ final class AudioManager: ObservableObject {
     }
 
     func playImpact(score: Int) {
+        playImpact(score: score, target: nil)
+    }
+
+    /// Target-aware impact playback. Bottles get a glass-shatter cue on
+    /// hit; steel plates still use the bright `thwack` ring (the SFX was
+    /// already designed as a steel ping); animals + Olympic continue to
+    /// use the same intensity-mapped thwack as before. A miss is always
+    /// the dirt thud regardless of what was missed.
+    func playImpact(score: Int, target: TargetKind?) {
         guard sfxEnabled else { return }
-        // Hit → steel-target ping (brighter/longer with higher score).
-        // Miss → dirt thud.
-        let buf = score == 0
-            ? SFXGenerator.miss(sampleRate: sfxSampleRate)
-            : SFXGenerator.thwack(intensity: Double(score) / 11.0, sampleRate: sfxSampleRate)
-        playOneShot(generator: buf)
+
+        if score == 0 {
+            playOneShot(generator: SFXGenerator.miss(sampleRate: sfxSampleRate))
+            return
+        }
+
+        if let target, target.isBottle {
+            playOneShot(generator: SFXGenerator.glassBreak(sampleRate: sfxSampleRate))
+            return
+        }
+
+        let intensity = Double(score) / 11.0
+        playOneShot(generator: SFXGenerator.thwack(intensity: intensity, sampleRate: sfxSampleRate))
+    }
+
+    /// Direct glass-break trigger, exposed so the scene layer can fire it
+    /// in lockstep with the shatter particle system.
+    func playGlassBreak() {
+        guard sfxEnabled else { return }
+        playOneShot(generator: SFXGenerator.glassBreak(sampleRate: sfxSampleRate))
     }
 
     /// Play the bolt cycle alone — exposed in case a future caller wants

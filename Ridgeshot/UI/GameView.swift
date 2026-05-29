@@ -410,7 +410,7 @@ struct GameView: View {
         guard processedLandingForShot != shot.id else { return }
         processedLandingForShot = shot.id
 
-        audio.playImpact(score: shot.score)
+        audio.playImpact(score: shot.score, target: shot.station.target)
         haptics.arrowLanded(score: shot.score)
 
         // Per-shot leaderboards — fires the longest-shot and (when

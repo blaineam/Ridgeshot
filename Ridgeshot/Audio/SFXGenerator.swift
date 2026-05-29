@@ -141,6 +141,44 @@ enum SFXGenerator {
         }
     }
 
+    /// Glass-shatter hit. Procedurally layered:
+    ///   * sharp noise transient (the impact)
+    ///   * three high-frequency inharmonic partials decaying fast (the
+    ///     ring of the shards leaving)
+    ///   * cascading short noise bursts thinning over the tail (the
+    ///     shards bouncing on the rail before they fall)
+    ///   * faint low rumble (rail vibration)
+    static func glassBreak(sampleRate: Double) -> AVAudioPCMBuffer {
+        let duration: Double = 0.75
+        // Pre-seed a deterministic-ish per-instance shard timing so the
+        // cascade doesn't sound looped if multiple bottles break together.
+        var nextShard = 0.025
+        var shardEnergy = 1.0
+        return synthBuffer(sampleRate: sampleRate, duration: duration) { t in
+            // 1. Sharp impact transient — wide-band noise, ~5ms decay.
+            let impact = Double.random(in: -1...1) * exp(-t * 320) * 0.55
+            // 2. Three high-freq inharmonic partials (the brittle ring).
+            //    Mid-2k to 6k, decaying fast.
+            let r1 = sin(2 * .pi * 2400 * t) * exp(-t * 22) * 0.20
+            let r2 = sin(2 * .pi * 4100 * t) * exp(-t * 28) * 0.16
+            let r3 = sin(2 * .pi * 5700 * t) * exp(-t * 34) * 0.12
+            // 3. Cascading shards — random short noise bursts whose
+            //    spacing grows and energy shrinks across the tail.
+            var cascade: Double = 0
+            if t >= nextShard {
+                cascade = Double.random(in: -1...1) * shardEnergy * 0.35
+                // Increase spacing, decrease energy
+                let spacing = 0.025 + Double.random(in: 0...0.045)
+                nextShard = t + spacing
+                shardEnergy *= 0.92
+            }
+            // 4. Faint low rail-rumble.
+            let rumble = sin(2 * .pi * 80 * t) * exp(-t * 6) * 0.18
+            let total = impact + r1 + r2 + r3 + cascade + rumble
+            return Float(max(-1, min(1, total)))
+        }
+    }
+
     /// Hit confirmation tone for a miss. Originally a wooden plonk —
     /// retuned as a dirt thud: low broadband whump, no ring.
     static func miss(sampleRate: Double) -> AVAudioPCMBuffer {

@@ -31,6 +31,10 @@ enum TargetGeometry {
         case .foamElk:        return deerNode(kind: .foamElk)
         case .foamTurkey:     return turkeyNode()
         case .foamBoar:       return boarNode()
+        case .steelPlate:     return steelPlateNode()
+        case .bottleSmall:    return bottleNode(kind: .bottleSmall)
+        case .bottleMedium:   return bottleNode(kind: .bottleMedium)
+        case .bottleLarge:    return bottleNode(kind: .bottleLarge)
         }
     }
 
@@ -820,5 +824,177 @@ enum TargetGeometry {
         mat.isDoubleSided = true
         plane.materials = [mat]
         return SCNNode(geometry: plane)
+    }
+
+    // MARK: - Steel plate
+
+    /// AR500-style circular steel plate hanging from a high frame.
+    /// Centered at world (0, bullseyeHeight, 0) — the plate face is the
+    /// scoring surface; concentric scoring lives in Scoring.steelScore.
+    private static func steelPlateNode() -> SCNNode {
+        let root = SCNNode()
+
+        let plateColor = UIColor(white: 0.42, alpha: 1)
+        let plateRimColor = UIColor(white: 0.22, alpha: 1)
+        let chainColor = UIColor(white: 0.18, alpha: 1)
+        let postColor = UIColor(red: 0.20, green: 0.14, blue: 0.10, alpha: 1)
+        let crossColor = UIColor(red: 0.30, green: 0.22, blue: 0.16, alpha: 1)
+
+        let plateRadius: CGFloat = 0.15
+        let plateThickness: CGFloat = 0.018
+
+        // ── Plate face ──
+        let plate = SCNCylinder(radius: plateRadius, height: plateThickness)
+        plate.radialSegmentCount = 28
+        plate.materials = [MaterialMaker.lambert(color: plateColor)]
+        let plateNode = SCNNode(geometry: plate)
+        plateNode.eulerAngles.x = .pi / 2
+        root.addChildNode(plateNode)
+
+        // Darker rim — thin torus around the plate edge for shadow definition.
+        let rim = SCNTorus(ringRadius: plateRadius, pipeRadius: 0.005)
+        rim.materials = [MaterialMaker.lambert(color: plateRimColor)]
+        let rimNode = SCNNode(geometry: rim)
+        rimNode.eulerAngles.x = .pi / 2
+        root.addChildNode(rimNode)
+
+        // Center mark — small "X" target painted on the plate.
+        let xMat = MaterialMaker.lambert(color: UIColor.white.withAlphaComponent(0.95))
+        for angle in [Float.pi / 4, -Float.pi / 4] {
+            let bar = SCNBox(width: 0.04, height: 0.005, length: 0.002, chamferRadius: 0)
+            bar.materials = [xMat]
+            let n = SCNNode(geometry: bar)
+            n.eulerAngles.z = angle
+            n.position = SCNVector3(0, 0, Float(plateThickness) / 2 + 0.001)
+            root.addChildNode(n)
+        }
+
+        // ── Hanging frame ──
+        // Two posts + a crossbeam above the plate. Chains drop from the
+        // crossbeam to the plate's top arc.
+        let postHeight: CGFloat = 0.95
+        let postYOffset: Float = Float(postHeight) / 2 + 0.30   // crossbeam sits at ~+0.30 above plate
+        for side: Float in [-1, 1] {
+            let post = SCNCylinder(radius: 0.025, height: postHeight)
+            post.radialSegmentCount = 10
+            post.materials = [MaterialMaker.lambert(color: postColor)]
+            let postNode = SCNNode(geometry: post)
+            postNode.position = SCNVector3(side * 0.32, postYOffset - Float(postHeight) / 2 - 0.30, 0)
+            // Anchor the bottom of the post to the ground a bit below the
+            // plate centre — the plate is at y=0 locally, the ground is
+            // far below, so we extend the post downward from its mounting.
+            postNode.position.y = -Float(postHeight) / 2 + 0.18
+            root.addChildNode(postNode)
+        }
+
+        let crossLength: CGFloat = 0.78
+        let cross = SCNBox(width: crossLength, height: 0.045, length: 0.045, chamferRadius: 0.003)
+        cross.materials = [MaterialMaker.lambert(color: crossColor)]
+        let crossNode = SCNNode(geometry: cross)
+        crossNode.position = SCNVector3(0, 0.32, 0)
+        root.addChildNode(crossNode)
+
+        // Chains — two simple cylinders from the crossbeam down to the plate.
+        for side: Float in [-1, 1] {
+            let chain = SCNCylinder(radius: 0.005, height: 0.30)
+            chain.materials = [MaterialMaker.lambert(color: chainColor)]
+            let chainNode = SCNNode(geometry: chain)
+            chainNode.position = SCNVector3(side * 0.10, 0.16, 0)
+            root.addChildNode(chainNode)
+        }
+
+        return root
+    }
+
+    // MARK: - Glass bottles
+
+    /// Procedural glass bottle for the bottle-blasting mode. Body + shoulder
+    /// + neck + cap. Sized per `kind` (.bottleSmall / .bottleMedium /
+    /// .bottleLarge). The visible bottle sits on a short fence-rail mount so
+    /// it reads as "lined up to be shot", not floating.
+    ///
+    /// Bullseye position (0,0,0 in local space) is the bottle's body center
+    /// — Scoring.bottleScore treats a hit within `target.hitDiameterMeters/2`
+    /// as a shatter.
+    private static func bottleNode(kind: TargetKind) -> SCNNode {
+        precondition(kind.isBottle, "bottleNode requires a bottle TargetKind")
+
+        let root = SCNNode()
+
+        // Per-size body dimensions.
+        let bodyHeight: CGFloat
+        let bodyRadius: CGFloat
+        let glassTint: UIColor
+        switch kind {
+        case .bottleSmall:
+            bodyHeight = 0.20
+            bodyRadius = 0.035   // 7cm diameter
+            glassTint = UIColor(red: 0.45, green: 0.20, blue: 0.10, alpha: 0.85)  // brown beer
+        case .bottleMedium:
+            bodyHeight = 0.26
+            bodyRadius = 0.050   // 10cm diameter
+            glassTint = UIColor(red: 0.20, green: 0.45, blue: 0.30, alpha: 0.85)  // green
+        case .bottleLarge:
+            bodyHeight = 0.32
+            bodyRadius = 0.070   // 14cm diameter
+            glassTint = UIColor(red: 0.30, green: 0.16, blue: 0.16, alpha: 0.85)  // dark wine
+        default:
+            bodyHeight = 0.20
+            bodyRadius = 0.035
+            glassTint = UIColor.gray
+        }
+
+        let glassMat = MaterialMaker.lambert(color: glassTint)
+        glassMat.transparency = 0.78   // semi-transparent glass feel
+
+        // ── Body ──
+        let body = SCNCylinder(radius: bodyRadius, height: bodyHeight * 0.65)
+        body.radialSegmentCount = 16
+        body.materials = [glassMat]
+        let bodyNode = SCNNode(geometry: body)
+        bodyNode.position = SCNVector3(0, -Float(bodyHeight) * 0.05, 0)
+        root.addChildNode(bodyNode)
+
+        // ── Shoulder (narrowing cone) ──
+        let shoulder = SCNCone(
+            topRadius: bodyRadius * 0.42,
+            bottomRadius: bodyRadius,
+            height: bodyHeight * 0.18
+        )
+        shoulder.radialSegmentCount = 16
+        shoulder.materials = [glassMat]
+        let shoulderNode = SCNNode(geometry: shoulder)
+        shoulderNode.position = SCNVector3(0, Float(bodyHeight) * 0.28, 0)
+        root.addChildNode(shoulderNode)
+
+        // ── Neck ──
+        let neckHeight = bodyHeight * 0.20
+        let neckRadius = bodyRadius * 0.40
+        let neck = SCNCylinder(radius: neckRadius, height: neckHeight)
+        neck.radialSegmentCount = 12
+        neck.materials = [glassMat]
+        let neckNode = SCNNode(geometry: neck)
+        neckNode.position = SCNVector3(0, Float(bodyHeight) * 0.45, 0)
+        root.addChildNode(neckNode)
+
+        // ── Cap ──
+        let capColor = UIColor(red: 0.55, green: 0.50, blue: 0.40, alpha: 1)
+        let cap = SCNCylinder(radius: neckRadius * 1.18, height: bodyHeight * 0.04)
+        cap.materials = [MaterialMaker.lambert(color: capColor)]
+        let capNode = SCNNode(geometry: cap)
+        capNode.position = SCNVector3(0, Float(bodyHeight) * 0.58, 0)
+        root.addChildNode(capNode)
+
+        // ── Fence rail under the bottle (small mount so it reads as
+        //    "sitting on something"). Same wood color as the steel-plate
+        //    posts.
+        let railColor = UIColor(red: 0.20, green: 0.14, blue: 0.10, alpha: 1)
+        let rail = SCNBox(width: bodyRadius * 5, height: 0.04, length: 0.05, chamferRadius: 0.005)
+        rail.materials = [MaterialMaker.lambert(color: railColor)]
+        let railNode = SCNNode(geometry: rail)
+        railNode.position = SCNVector3(0, -Float(bodyHeight) * 0.42, 0)
+        root.addChildNode(railNode)
+
+        return root
     }
 }
