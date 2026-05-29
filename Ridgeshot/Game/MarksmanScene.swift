@@ -1140,6 +1140,25 @@ final class MarksmanScene: SCNScene {
         // skipped (e.g. the action was interrupted), the face would
         // stay frozen between stations. Unconditionally clear here.
         targetFaceNode?.isPaused = false
+        // **Restore a fresh target face if the previous shot hid it.**
+        // `shatterTargetIfBottle` sets `face.isHidden = true` so the
+        // burst particles don't fight with the geometry. When the next
+        // shooter takes their turn on the SAME station (pass-and-play
+        // or iMessage handoff — both players shoot the same shotIndex
+        // before advancing), `Coordinator.applyStationUpdate` skips
+        // the rebuild because distance/target/wind all match, and the
+        // hidden node would otherwise remain hidden — exactly the
+        // "if the other player breaks the glass the next player's
+        // turn there is no glass bottle in the scene to shoot" bug.
+        // Rebuild fresh geometry so the next shot starts with a brand-
+        // new bottle (or whatever target kind the station holds).
+        if let face = targetFaceNode, face.isHidden {
+            face.removeFromParentNode()
+            let fresh = TargetGeometry.node(for: station.target)
+            targetNode.addChildNode(fresh)
+            targetFaceNode = fresh
+            TargetMover.applyWalk(to: fresh, kind: station.target)
+        }
     }
 
     /// Stamp a small bullet-hole decal at the world position where the
