@@ -5,6 +5,28 @@ All notable changes to Ridgeshot will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.7] — 2026-05-29
+
+### Fixed
+
+- **Match-end "mostly black for 30 s" gap.** The previous transition
+  fix put the black curtain inside GameView's body — the moment SwiftUI
+  removed GameView in favour of ResultsView the curtain disappeared,
+  exposing the BackgroundGradient for however long the route swap +
+  ResultsView mount actually took. On slow rebuilds that could read as
+  30 s of "mostly black" before the results UI showed up.
+  The curtain is now driven by `GameSession.routeTransitionFading`
+  and rendered at the ContentView level, so it stays painted through
+  the entire `.game → .results` route swap — SceneKit teardown,
+  ResultsView compose, and any GC submission can all take their time
+  behind a true black overlay instead of leaking a gradient flicker.
+  Combined with: the completed-match path now routes to `.results`
+  IMMEDIATELY (post-shot delay 0.25 s → 0 s) since the curtain is
+  already up, GC submission moved from `Task { ... }` to
+  `Task.detached(priority: .utility)` so it cannot contend with the
+  main actor, and the curtain is dropped one runloop tick after
+  `route = .results` so ResultsView gets a frame to paint underneath.
+
 ## [1.0.6] — 2026-05-29
 
 ### Fixed

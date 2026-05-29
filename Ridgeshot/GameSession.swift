@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import SwiftUI
 @preconcurrency import GameKit
 import RidgeshotCore
 
@@ -34,6 +35,17 @@ final class GameSession: ObservableObject {
     @Published var localPlayer: Player = .localGuest
     @Published var gameCenter = GameCenterManager()
     @Published var tutorialSeen: Bool = UserDefaults.standard.bool(forKey: "ridgeshot.tutorialSeen")
+
+    /// True from the moment the final shot of a match lands until
+    /// ResultsView has had a runloop tick to mount. Drives a ContentView-
+    /// level black fade overlay that spans the route swap from
+    /// `.game(_:)` → `.results(_:)`. Without this the overlay was
+    /// inside GameView's body, so it disappeared the instant SwiftUI
+    /// removed GameView — and any delay before ResultsView painted
+    /// flashed the BackgroundGradient as a "mostly black for 30s" gap.
+    /// Promoting the fade up to ContentView keeps the user looking at
+    /// a solid black curtain through the entire transition.
+    @Published var routeTransitionFading: Bool = false
 
     /// Origin of the currently-active match. Reset to `.local` whenever the
     /// user lands back on the main menu.
@@ -192,8 +204,13 @@ final class GameSession: ObservableObject {
             wasLocalWin = false
         }
         let localSlot = match.localPlayerSlot(matching: localId)
-        Task {
-            await gameCenter.submitMatchEnd(
+        // Fire-and-forget the Game Center post — pushed through
+        // `Task.detached` so it absolutely cannot contend with the
+        // route-swap compose on the main actor, even though the
+        // GameCenterManager methods are @MainActor isolated.
+        let gc = gameCenter
+        Task.detached(priority: .utility) {
+            await gc.submitMatchEnd(
                 match,
                 localSlot: localSlot,
                 wasLocalWin: wasLocalWin
@@ -201,12 +218,27 @@ final class GameSession: ObservableObject {
         }
 
         route = .results(match)
+        // Drop the route-transition fade on the NEXT runloop tick so
+        // ResultsView has one full frame to paint underneath the black
+        // overlay before it fades away. Without the delay the overlay
+        // disappears the same tick the route changes and the user
+        // sees a brief gradient flicker as ResultsView's geometry
+        // settles.
+        DispatchQueue.main.async {
+            withAnimation(.easeOut(duration: 0.20)) {
+                self.routeTransitionFading = false
+            }
+        }
     }
 
     func returnToMenu() {
         matchOrigin = .local
         currentGKMatch = nil
         route = .menu
+        // Belt-and-braces — if a route swap ever lands here with the
+        // transition curtain still up, clear it so the menu isn't
+        // covered by black.
+        routeTransitionFading = false
     }
 
     func rematch(from match: Match) {

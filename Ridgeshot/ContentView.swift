@@ -71,6 +71,22 @@ struct ContentView: View {
                 ResultsView(match: match)
                     .transition(.identity)
             }
+
+            // Route-transition fade overlay. Sits at ContentView level
+            // (rather than inside GameView's body) so it PERSISTS while
+            // the route swaps from .game → .results — without this
+            // promotion the curtain disappeared the instant GameView
+            // was removed and any delay before ResultsView painted read
+            // as a "mostly black for ~30 s" gap. Animates in fast on
+            // match end via `session.routeTransitionFading = true`,
+            // then fades back out one runloop after `finishMatch` has
+            // pushed `route = .results`.
+            if session.routeTransitionFading {
+                Color.black
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+            }
         }
         .animation(nil, value: routeName)
         // No crossfade animation between routes. The animation looked

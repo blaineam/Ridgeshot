@@ -31,16 +31,10 @@ struct GameView: View {
     /// back via Messages" CTA. Cleared when the user navigates away.
     @State private var pendingIMessageReturn: Bool = false
 
-    /// True the instant the final shot of a match has been recorded,
-    /// before the route swaps to `.results`. Drives a fast black-fade
-    /// overlay on top of the game so the SwiftUI/SceneKit teardown +
-    /// ResultsView compose work is HIDDEN behind a clean transition
-    /// instead of reading as a frozen scope picture. The user reported
-    /// the game "kind of locks up or freezes near the game over results
-    /// being presented" — that perceived freeze was the static last
-    /// frame of the lane while we waited for the popup/teardown/route
-    /// to chain through.
-    @State private var routingToResults: Bool = false
+    // (The previous in-GameView `routingToResults` fade has moved up to
+    // ContentView via `GameSession.routeTransitionFading` so the curtain
+    // can span the .game → .results route swap. See ContentView for the
+    // overlay site, and `handleArrowLanded` below for the trigger.)
 
     init(initialMatch: Match) {
         self.initialMatch = initialMatch
@@ -109,19 +103,6 @@ struct GameView: View {
                         // transition = instant appear/disappear.
                         .transition(.identity)
                 }
-            }
-
-            // Match-complete fade. Painted on top of EVERYTHING the
-            // moment we know this was the last shot — covers the lane,
-            // the HUD, the popup, the reticle. Animates in over ~250 ms
-            // so the user sees IMMEDIATE feedback that the match ended
-            // (no frozen-game perception) and the actual SwiftUI route
-            // swap to ResultsView happens behind the curtain.
-            if routingToResults {
-                Color.black
-                    .ignoresSafeArea()
-                    .transition(.opacity)
-                    .allowsHitTesting(false)
             }
 
             if showEndSummary {
@@ -482,23 +463,27 @@ struct GameView: View {
         let nowComplete = match.isComplete
 
         // The instant we know this shot ended the match, raise the
-        // black-fade curtain so the game LOOKS like it's transitioning
-        // immediately instead of sitting on a frozen last frame. The
-        // actual route swap still happens on a shorter timer below;
-        // the difference is the user gets responsive visual feedback
-        // the moment the last bullet lands.
+        // ContentView-level black curtain. Unlike the older in-GameView
+        // overlay it stays painted through the entire .game → .results
+        // route swap, so SwiftUI's SceneKit teardown + ResultsView
+        // compose work is HIDDEN regardless of how long either takes.
+        // The curtain is dropped by GameSession.finishMatch one runloop
+        // tick after `route = .results` so ResultsView gets a frame to
+        // paint underneath.
         if nowComplete {
-            withAnimation(.easeIn(duration: 0.25)) {
-                routingToResults = true
+            withAnimation(.easeIn(duration: 0.18)) {
+                session.routeTransitionFading = true
             }
         }
 
         let landedShotID = shot.id
-        // Shorten the post-shot delay for the COMPLETED-match path
-        // from 0.6 s to 0.25 s — by the time the curtain has faded
-        // in we're ready to swap routes. For non-final shots keep the
-        // 0.6 s so the popup gets its full read.
-        let postShotDelay: TimeInterval = nowComplete ? 0.25 : 0.6
+        // For the completed-match path, route to .results IMMEDIATELY
+        // on the same runloop tick. The curtain is already up at this
+        // point, so the SwiftUI rebuild + SceneKit teardown happen
+        // behind black — no perceived delay, no "mostly black for 30s"
+        // gap. Non-final shots keep the 0.6 s wait so the score popup
+        // gets its full read.
+        let postShotDelay: TimeInterval = nowComplete ? 0.0 : 0.6
         DispatchQueue.main.asyncAfter(deadline: .now() + postShotDelay) {
             if nowComplete {
                 // PRE-CLEAR the heavy GameView state BEFORE the route
