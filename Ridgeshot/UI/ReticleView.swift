@@ -122,18 +122,19 @@ struct ReticleView: View {
 /// (see MarksmanScene), so the per-distance mPerPoint collapses to
 /// `dist / screenWidth · 2·tan(FOV/2)`.
 enum AimCalibration {
-    /// Distance-dependent scope magnification. 6× at 100 yd grows
-    /// linearly to 40× at 800 yd. 60° FOV / zoom = scope FOV, so
-    /// 6× → 10°, 40× → 1.5°.
+    /// Distance-dependent scope magnification. 8× at 100 yd grows
+    /// linearly to 50× at 800 yd. 60° FOV / zoom = scope FOV, so
+    /// 8× → 7.5°, 50× → 1.2°.
     ///
-    /// 20× at 800 yd left an Olympic boss as ~14 pt on a 430 pt screen
-    /// — the user couldn't see the target. Real ELR shooters ride
-    /// 25–40× for 800+ yd shots, so 40× max is true to the discipline
-    /// AND puts a 1.22 m boss at ~27 pt across the same screen.
+    /// Previous 6–40× still left an Olympic boss as ~27 pt at 800 yd
+    /// and worse in the 300–600 yd band where the linear curve dipped.
+    /// 8–50× lifts the floor (a 1.22 m boss now reads ~44 pt at 100 yd
+    /// and ~34 pt at 800 yd) and matches ELR muscle memory — real
+    /// shooters dial 40–50× on long-range scopes for the bombers.
     static func holdingFOVDegrees(forDistanceMeters d: Double) -> Double {
         let yards = d / 0.9144
         let t = max(0, min(1, (yards - 100) / 700))
-        let zoom = 6.0 + t * 34.0   // 6× → 40×
+        let zoom = 8.0 + t * 42.0   // 8× → 50×
         return 60.0 / zoom
     }
 

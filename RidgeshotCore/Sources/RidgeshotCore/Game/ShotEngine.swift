@@ -145,11 +145,14 @@ public final class ShotEngine: ObservableObject {
             xMeters: aimAdjust.x + sightOffset.x,
             yMeters: aimAdjust.y + sightOffset.y
         )
-        // chosenHoldover no longer affects trajectory (continuous model
-        // with a fixed scope-zero baseline). Record the player's choice
-        // in the Shot for the results screen — display tools that show
-        // which holdover hash the player picked still need the value.
-        let effectiveHoldover = chosenHoldoverYards ?? BulletPhysics.scopeZeroYards
+        // BDC: the SELECTED yardage hash sets the pre-pitch. When the
+        // player doesn't explicitly tap a hash, default to the nearest
+        // hash to the station's actual distance — otherwise the BDC
+        // silently anchors at the 200 yd scope zero and the bullet
+        // drops ~1.5 m at 600 yd even when the brass dot is dead on
+        // target. An explicit tap still overrides.
+        let effectiveHoldover = chosenHoldoverYards
+            ?? BulletPhysics.nearestHoldoverYards(forDistanceMeters: station.distanceMeters)
         let hit = BulletPhysics.computeHit(
             aimOffset: aim,
             chosenHoldoverYards: effectiveHoldover,

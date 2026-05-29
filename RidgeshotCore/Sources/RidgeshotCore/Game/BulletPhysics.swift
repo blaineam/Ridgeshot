@@ -29,6 +29,17 @@ public enum BulletPhysics {
     /// holdovers that the tree's horizontal hashes index.
     public static let holdoverDistancesYards: [Int] = [100, 200, 300, 400, 500, 600, 700, 800]
 
+    /// The yardage hash whose distance is closest to `distanceMeters`.
+    /// Used by `ShotEngine` as the default holdover when the player
+    /// hasn't tapped one — keeps the BDC compensating for the actual
+    /// station distance instead of the 200 yd scope zero.
+    public static func nearestHoldoverYards(forDistanceMeters d: Double) -> Int {
+        let stationYards = d / 0.9144
+        return holdoverDistancesYards.min(by: { lhs, rhs in
+            abs(Double(lhs) - stationYards) < abs(Double(rhs) - stationYards)
+        }) ?? scopeZeroYards
+    }
+
     /// Distance the scope is sighted-in at (yards). 200yd is the conventional
     /// flat-shooting rifle zero — bullet is roughly point-of-aim from 100yd
     /// out to ~250yd, with predictable holdover required past 300yd.
