@@ -328,6 +328,15 @@ struct GameView: View {
         displayLink?.invalidate()
         displayLink = DisplayLinkBridge { engine.tick() }
         resetNonce += 1
+
+        // App Store screenshot capture path: auto-drive the engine into
+        // the scope-picture state so the snapshot taken ~6 s later shows
+        // the reticle on target rather than the lane view.
+        if session.screenshotAutoScope {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                engine.beginAim()
+            }
+        }
     }
 
     private func handleStageChange(_ stage: ShotStage) {

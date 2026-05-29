@@ -81,20 +81,36 @@ final class FirstPersonRig {
         SCNTransaction.animationDuration = 0
         SCNTransaction.disableActions = true
 
-        // Whole rig fades in over the first 15% of prep. At p=0 the rifle
-        // is COMPLETELY HIDDEN — the player sees a clean range. As prep
-        // begins the rifle shoulders into shooting position. At p>=0.15
-        // it's fully visible and lerps to the shouldered pose.
+        // Rifle visibility curve — you can't see your own rifle through
+        // your own scope, so the rig fades IN during the raise then
+        // fades back OUT before the scope picture fully takes over.
         //
-        // Using opacity (not isHidden) so the fade is smooth — isHidden
-        // would pop the rifle into existence on the first tick of prep.
-        let fadeIn: CGFloat = 0.15
-        let visibility = p < 0.001 ? 0 : min(1, p / fadeIn)
+        //   p = 0.00      → hidden (clean range view)
+        //   p = 0.00→0.15 → fade in (rifle shouldering)
+        //   p = 0.15→0.60 → fully visible
+        //   p = 0.60→0.85 → fade out (scope picture taking over)
+        //   p = 0.85→1.00 → hidden (player is looking THROUGH the scope)
+        //
+        // Without the trailing fade, the brass objective bell sits in
+        // front of the reticle overlay at full zoom and blocks the shot
+        // picture — exactly what the player would see if they were
+        // holding the rifle but somehow looking at their own muzzle.
+        let visibility: CGFloat
+        if p < 0.001 {
+            visibility = 0
+        } else if p < 0.15 {
+            visibility = p / 0.15
+        } else if p < 0.60 {
+            visibility = 1
+        } else if p < 0.85 {
+            visibility = 1 - (p - 0.60) / 0.25
+        } else {
+            visibility = 0
+        }
         root.opacity = visibility
-        // Still set isHidden when fully invisible so SceneKit can skip the
-        // rifle's render pass entirely — saves a fragment shader run on
-        // the geometry between shots when the player is just looking at
-        // the range.
+        // Skip the rifle render pass entirely while invisible — saves a
+        // fragment shader run on the geometry between shots and during
+        // the scope-picture phase.
         root.isHidden = visibility < 0.001
 
         // Trigger finger preps as the shooter settles into the shot. The

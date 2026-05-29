@@ -47,9 +47,10 @@ typeset -a DEVICES=(
 # (slug|screenshot-route)
 typeset -a SCENES=(
   "01-menu|menu"
-  "02-gameplay-olympic|game-olympic"
-  "03-gameplay-animals|game-animals"
-  "04-results|results"
+  "02-scope-aim|scope-aim"
+  "03-gameplay-olympic|game-olympic"
+  "04-gameplay-animals|game-animals"
+  "05-results|results"
 )
 
 build_for_simulator() {

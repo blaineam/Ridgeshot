@@ -39,6 +39,13 @@ final class GameSession: ObservableObject {
     /// user lands back on the main menu.
     @Published var matchOrigin: MatchOrigin = .local
 
+    /// True when the screenshot capture wants the next shot to auto-drive
+    /// the engine into the scope-picture (.holding) state. GameView reads
+    /// this on engine creation and calls `engine.beginAim()` after a
+    /// short delay so the DisplayLink can stabilise before the engine
+    /// transitions raising → holding (~0.3 s).
+    var screenshotAutoScope: Bool = false
+
     /// The Game Center match handle for the currently-active online match.
     /// Held strongly through the entire `.game` route so GameView can call
     /// `endTurn` on it after each arrow. Nil for local / iMessage matches.
@@ -309,6 +316,22 @@ final class GameSession: ObservableObject {
             )
             match = seedPracticeShots(into: match, p1Total: 18, p2Total: 15)
             matchOrigin = .local
+            route = .game(match)
+
+        case "scope-aim":
+            // Mid-match Olympic shot, but engine auto-driven into the
+            // scope-picture state so the App Store screenshot actually
+            // shows the reticle on the target.
+            var match = Match(
+                format: .classic,
+                player1: hero,
+                player2: villain,
+                targetMode: .olympic,
+                rangeSeed: 8181
+            )
+            match = seedPracticeShots(into: match, p1Total: 22, p2Total: 18)
+            matchOrigin = .local
+            screenshotAutoScope = true
             route = .game(match)
 
         case "results":
