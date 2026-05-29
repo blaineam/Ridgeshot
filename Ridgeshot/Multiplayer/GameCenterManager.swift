@@ -126,7 +126,13 @@ final class GameCenterManager: ObservableObject {
     /// Quick auto-matchmake — Game Center picks whoever's available.
     /// The richer "lobby" UX (`GKTurnBasedMatchmakerViewController`) lives in
     /// TurnBasedLobbyView and feeds matches into `resolveMatch` directly.
-    func findMatch(format: MatchFormat, localPlayer: Player) async throws -> Match {
+    ///
+    /// `targetMode` is the seeder's target preference — gets baked into
+    /// the seeded `Match` payload so the joiner sees the same target
+    /// kind regardless of their own SharedDefaults pick. The first
+    /// device to open the GK match wins seeding rights; everyone else
+    /// reads the existing matchData and inherits the seeder's mode.
+    func findMatch(format: MatchFormat, localPlayer: Player, targetMode: TargetMode = .olympic) async throws -> Match {
         guard isAuthenticated else { throw GameCenterError.notAuthenticated }
 
         let request = GKMatchRequest()
@@ -135,7 +141,7 @@ final class GameCenterManager: ObservableObject {
         request.defaultNumberOfPlayers = 2
 
         let gkMatch = try await GKTurnBasedMatch.find(for: request)
-        return try await resolveMatch(gkMatch, format: format, localPlayer: localPlayer)
+        return try await resolveMatch(gkMatch, format: format, localPlayer: localPlayer, targetMode: targetMode)
     }
 
     /// Turn a `GKTurnBasedMatch` (either freshly created or resumed from the
@@ -157,7 +163,8 @@ final class GameCenterManager: ObservableObject {
     func resolveMatch(
         _ gkMatch: GKTurnBasedMatch,
         format: MatchFormat,
-        localPlayer: Player
+        localPlayer: Player,
+        targetMode: TargetMode = .olympic
     ) async throws -> Match {
         if let data = gkMatch.matchData, !data.isEmpty {
             return try JSONDecoder().decode(Match.self, from: data)
@@ -188,7 +195,7 @@ final class GameCenterManager: ObservableObject {
             p2 = localPlayer
         }
         BulletTrailColor.stampDistinctColors(p1: &p1, p2: &p2)
-        let newMatch = Match(format: format, player1: p1, player2: p2)
+        let newMatch = Match(format: format, player1: p1, player2: p2, targetMode: targetMode)
         let data = try JSONEncoder().encode(newMatch)
         try await gkMatch.saveCurrentTurn(withMatch: data)
         return newMatch

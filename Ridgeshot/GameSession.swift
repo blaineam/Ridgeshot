@@ -143,7 +143,7 @@ final class GameSession: ObservableObject {
 
     func startOnlineMatch(format: MatchFormat) async {
         do {
-            let match = try await gameCenter.findMatch(format: format, localPlayer: localPlayer)
+            let match = try await gameCenter.findMatch(format: format, localPlayer: localPlayer, targetMode: preferredTargetMode)
             matchOrigin = .gameCenter
             // findMatch via the no-UI quick-match path doesn't currently
             // surface the underlying GKTurnBasedMatch; for the lobby path

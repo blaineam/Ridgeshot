@@ -212,6 +212,14 @@ struct MainMenuView: View {
 
     private var controls: some View {
         VStack(spacing: 14) {
+            // Target picker — pulled out of Settings so the user can
+            // pick which target kind they want for each new match
+            // without diving into a separate screen. Mode selection
+            // persists via `session.preferredTargetMode` so the same
+            // pick sticks across launches; the picker just makes it
+            // visible-and-changeable at the moment of choosing how to
+            // play.
+            TargetModePicker(selection: $session.preferredTargetMode, accent: brass)
             FormatPicker(selection: $selectedFormat, accent: brass)
                 .padding(.bottom, 4)
 
@@ -412,6 +420,71 @@ private struct MenuReticle: View {
 }
 
 // MARK: - Format picker + menu button
+
+/// Target-kind picker on the main menu — surfaces the four target
+/// modes (Olympic paper, 3D animals, steel plates, bottle blast) as
+/// horizontally-scrolling chips. Moved here from `SettingsView` so the
+/// user can pick the target for the next match at the moment of
+/// choosing how to play, not by drilling into a separate screen.
+/// Settings now only holds genuine "preferences" (trail color,
+/// reticle style, units) — this is closer to "what game mode" and
+/// belongs at the entry point.
+private struct TargetModePicker: View {
+    @Binding var selection: TargetMode
+    let accent: Color
+    @EnvironmentObject private var haptics: HapticsManager
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("TARGETS")
+                .font(.caption2.bold())
+                .tracking(2)
+                .foregroundStyle(.white.opacity(0.55))
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(TargetMode.allCases, id: \.self) { mode in
+                        Button {
+                            haptics.uiTick()
+                            selection = mode
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: icon(for: mode))
+                                    .font(.callout.bold())
+                                Text(mode.displayName)
+                                    .font(.subheadline.bold())
+                            }
+                            .padding(.horizontal, 14)
+                            .frame(height: 40)
+                            .background(
+                                selection == mode
+                                    ? AnyShapeStyle(LinearGradient(
+                                        colors: [accent, accent.opacity(0.7)],
+                                        startPoint: .leading, endPoint: .trailing
+                                      ))
+                                    : AnyShapeStyle(Color.white.opacity(0.08))
+                            )
+                            .foregroundColor(selection == mode ? .black : .white)
+                            .clipShape(Capsule())
+                            .overlay(
+                                Capsule()
+                                    .stroke(selection == mode ? accent : .clear, lineWidth: 1.5)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func icon(for mode: TargetMode) -> String {
+        switch mode {
+        case .olympic:     return "scope"
+        case .animalsOnly: return "pawprint.fill"
+        case .steelOnly:   return "circle.hexagongrid.fill"
+        case .bottleBlast: return "wineglass.fill"
+        }
+    }
+}
 
 private struct FormatPicker: View {
     @Binding var selection: MatchFormat

@@ -23,6 +23,7 @@ struct LobbyView: View {
                 TurnBasedLobbyView(
                     format: format,
                     localPlayer: session.localPlayer,
+                    targetMode: session.preferredTargetMode,
                     onMatchSelected: { match, gkMatch in
                         // Hand BOTH refs through — the GK match reference
                         // is what GameView uses to call `endTurn` after each

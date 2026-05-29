@@ -20,19 +20,6 @@ struct SettingsView: View {
                     }
                     .pickerStyle(.segmented)
                 }
-                Section {
-                    Picker("Targets", selection: $session.preferredTargetMode) {
-                        ForEach(TargetMode.allCases, id: \.self) { mode in
-                            Text(mode.displayName).tag(mode)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                } header: {
-                    Text("Targets")
-                } footer: {
-                    Text("Olympic uses the classic 10-ring paper boss. 3D Animals cycles whitetail → turkey → boar, two shots per animal before it changes.")
-                        .font(.footnote)
-                }
                 Section("Sound") {
                     Toggle("Music", isOn: $audio.musicEnabled)
                     Toggle("Sound effects", isOn: $audio.sfxEnabled)
