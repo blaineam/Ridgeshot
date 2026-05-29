@@ -27,6 +27,21 @@ final class MarksmanScene: SCNScene {
     private var targetFaceNode: SCNNode?         // replaced when target kind changes
     private var windFlagVisualNode: SCNNode?     // re-oriented when wind changes
 
+    /// Live reference to the flying-bullet's tracer-streak material so the
+    /// host can update the tracer colour mid-match without rebuilding the
+    /// bullet (the player switches between P1 and P2 in pass-and-play, and
+    /// online/iMessage matches stamp distinct per-player colours at
+    /// creation time).
+    private var tracerMaterial: SCNMaterial?
+
+    /// The colour to draw the next bullet hole in. Updated alongside
+    /// `tracerMaterial` so the tracer and the hole always match for the
+    /// active shooter. Defaults to the local SharedDefaults preference
+    /// for the rare path where `setTrailColor(_:)` never gets called
+    /// (e.g. the first-frame paint before the host wires up the
+    /// per-shooter colour).
+    private var currentTrailColor: UIColor = BulletTrailColor.current().uiColor
+
     /// The distance the heavy scenery (trees, mountains, grass) was built for.
     /// Always the match's MAX possible station distance so longer shots don't
     /// reveal a gap where trees stop. Doesn't change per-shot.
@@ -714,15 +729,18 @@ final class MarksmanScene: SCNScene {
         flyingBullet.addChildNode(bulletNode)
 
         // Tracer streak — thin additive cylinder behind the bullet. The
-        // colour is the player's preference from Settings (defaults to
-        // amber). Read from UserDefaults at scene build time; a change
-        // mid-match takes effect on the next match.
+        // diffuse colour is updated mid-match by `setTrailColor(_:)`
+        // when the active shooter changes (pass-and-play swap, or in
+        // online/iMessage where each player has their own assigned
+        // colour). The material reference is kept on `self` so the
+        // recolour is a single property assignment, not a node walk.
         let tracer = SCNCylinder(radius: 0.0025, height: 0.40)
         let tracerMat = SCNMaterial()
         tracerMat.lightingModel = .constant
-        tracerMat.diffuse.contents = BulletTrailColor.current().uiColor
+        tracerMat.diffuse.contents = currentTrailColor
         tracerMat.blendMode = .add
         tracer.materials = [tracerMat]
+        self.tracerMaterial = tracerMat
         let tracerNode = SCNNode(geometry: tracer)
         tracerNode.eulerAngles.x = Float.pi / 2
         tracerNode.position = SCNVector3(0, 0, 0.22)
@@ -1045,7 +1063,7 @@ final class MarksmanScene: SCNScene {
         let fillNode = SCNNode()
         let fill = SCNPlane(width: fillSize, height: fillSize)
         fill.cornerRadius = fillSize / 2
-        fill.materials = [MaterialMaker.constant(color: BulletTrailColor.current().uiColor)]
+        fill.materials = [MaterialMaker.constant(color: currentTrailColor)]
         fillNode.geometry = fill
         // Tiny extra z-offset so the fill always paints over the ring.
         fillNode.position = SCNVector3(local.x, local.y, local.z + 0.0005)
@@ -1071,6 +1089,19 @@ final class MarksmanScene: SCNScene {
 
     /// Set the bow's riser/limb colour — used to render each player's preferred colour
     /// when it's their turn to shoot.
+    /// Update the active shooter's tracer colour AND the colour the
+    /// next bullet hole will be stamped in. Called by the SwiftUI
+    /// coordinator whenever the host advances the match's
+    /// `currentShooter` (per-shot in pass-and-play, on opponent-turn
+    /// arrival in online / iMessage). Cheap — just two property
+    /// assignments; the SceneKit material on `tracerMaterial` is
+    /// already wired into the bullet node so the next render frame
+    /// picks up the new colour.
+    func setTrailColor(_ color: BulletTrailColor) {
+        currentTrailColor = color.uiColor
+        tracerMaterial?.diffuse.contents = color.uiColor
+    }
+
     func setRifleColor(_ color: UIColor) {
         rig.setRifleColor(color)
     }

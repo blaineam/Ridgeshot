@@ -110,10 +110,18 @@ final class GameSession: ObservableObject {
     // MARK: - Match lifecycle
 
     func startLocalMatch(format: MatchFormat) {
+        // Stamp distinct trail colors on the two players so the
+        // tracers + bullet holes are visually distinguishable. In
+        // pass-and-play both players otherwise read the same device
+        // SharedDefaults and would end up identical — the helper
+        // forces P2 to contrast.
+        var p1 = localPlayer
+        var p2 = Player.localChallenger
+        BulletTrailColor.stampDistinctColors(p1: &p1, p2: &p2)
         let match = Match(
             format: format,
-            player1: localPlayer,
-            player2: .localChallenger,
+            player1: p1,
+            player2: p2,
             targetMode: preferredTargetMode
         )
         matchOrigin = .local
@@ -272,15 +280,20 @@ final class GameSession: ObservableObject {
     /// argument and we pick it up at bootstrap time.
     private func applyScreenshotRoute(_ name: String) {
         // Deterministic players so the framing reads the same across runs.
+        // Trail colors are hard-coded here (rather than derived through
+        // SharedDefaults) so the App Store screenshots show the same
+        // amber / green pairing regardless of any local preference.
         let hero = Player(
             id: "screenshot.local",
             displayName: "You",
-            rifleColorHex: "FF6D2A"
+            rifleColorHex: "FF6D2A",
+            trailColorRaw: "amber"
         )
         let villain = Player(
             id: Player.localChallenger.id,
             displayName: "Challenger",
-            rifleColorHex: "2E63C8"
+            rifleColorHex: "2E63C8",
+            trailColorRaw: "green"
         )
 
         switch name {

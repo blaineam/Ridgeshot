@@ -13,6 +13,7 @@ struct MarksmanSceneView: UIViewRepresentable {
     let shot: Shot?
     let resetNonce: Int          // bump to ask the scene to reload the next arrow
     let shooterRifleColorHex: String   // hex colour of the currently shooting player's bow
+    let shooterTrailColorRaw: String   // BulletTrailColor raw value for the active shooter
     let onArrowLanded: () -> Void
 
     func makeCoordinator() -> Coordinator {
@@ -79,7 +80,8 @@ struct MarksmanSceneView: UIViewRepresentable {
             sightOffset: engine.sightOffset,
             aimAdjust: engine.aimAdjust,
             resetNonce: resetNonce,
-            rifleColorHex: shooterRifleColorHex
+            rifleColorHex: shooterRifleColorHex,
+            trailColorRaw: shooterTrailColorRaw
         )
         if fireTrigger, let shot = shot, !context.coordinator.didFire {
             context.coordinator.didFire = true
@@ -113,6 +115,7 @@ struct MarksmanSceneView: UIViewRepresentable {
         private var lastAppliedFOV: CGFloat = -1
         private var lastAppliedDrawProgress: CGFloat = -1
         private var lastAppliedRifleColorHex: String = ""
+        private var lastAppliedTrailColorRaw: String = ""
 
         init(station: ShotStation, onArrowLanded: @escaping () -> Void) {
             self.station = station
@@ -172,7 +175,7 @@ struct MarksmanSceneView: UIViewRepresentable {
             inFollowCam = false
         }
 
-        func update(stage: ShotStage, sightOffset: SIMD2<Double>, aimAdjust: SIMD2<Double>, resetNonce: Int, rifleColorHex: String) {
+        func update(stage: ShotStage, sightOffset: SIMD2<Double>, aimAdjust: SIMD2<Double>, resetNonce: Int, rifleColorHex: String, trailColorRaw: String) {
             handleStageTransition(from: lastStage, to: stage)
             lastStage = stage
 
@@ -186,6 +189,14 @@ struct MarksmanSceneView: UIViewRepresentable {
                 if rifleColorHex != lastAppliedRifleColorHex {
                     scene.setRifleColor(UIColor(hex: rifleColorHex))
                     lastAppliedRifleColorHex = rifleColorHex
+                }
+                // Same idea for the per-shooter tracer + bullet-hole
+                // colour. Only push into SCN when it actually changes
+                // so we're not poking material properties on every
+                // shot regardless of whether the shooter rotated.
+                if trailColorRaw != lastAppliedTrailColorRaw {
+                    scene.setTrailColor(BulletTrailColor(rawValue: trailColorRaw) ?? .amber)
+                    lastAppliedTrailColorRaw = trailColorRaw
                 }
             }
 

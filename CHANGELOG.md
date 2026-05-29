@@ -5,6 +5,26 @@ All notable changes to Ridgeshot will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.4] — 2026-05-29
+
+### Added
+
+- **Per-player tracer + bullet-hole colors.** Each player in a 1v1 match
+  now has their own assigned trail color so you can immediately tell
+  whose shot was whose on the target — your hits read in your chosen
+  color, the challenger's in a contrasting color. Applied to both the
+  in-flight tracer streak and the bullet-hole decal that persists on
+  the boss.
+- **Forced-contrast challenger color.** If your tracer preference is
+  amber, the challenger is automatically assigned green (and vice
+  versa). The same rule runs in pass-and-play (where both players
+  otherwise share the device's SharedDefaults pick), in Game Center
+  online matches, and in iMessage matches — every Match-creation path
+  guarantees the two players' colors are visually distinct on the
+  target face, no matter what either device's preference is. Color is
+  carried on `Player.trailColorRaw` so it stays consistent across
+  match save/restore.
+
 ## [1.0.3] — 2026-05-29
 
 ### Fixed

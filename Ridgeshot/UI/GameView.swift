@@ -55,6 +55,7 @@ struct GameView: View {
                     shot: lastShot,
                     resetNonce: resetNonce,
                     shooterRifleColorHex: match.player(at: match.currentShooter).rifleColorHex,
+                    shooterTrailColorRaw: match.player(at: match.currentShooter).trailColorRaw,
                     onArrowLanded: handleArrowLanded
                 )
                 .ignoresSafeArea()

@@ -227,10 +227,15 @@ final class MessagesViewController: MSMessagesAppViewController {
             // matches use.
             let myId = activeConversation?.localParticipantIdentifier.uuidString
                 ?? UUID().uuidString
-            let me  = Player(id: myId, displayName: "You",
+            var me  = Player(id: myId, displayName: "You",
                              rifleColorHex: "C03030")
-            let opp = Player(id: UUID().uuidString, displayName: "Challenger",
+            var opp = Player(id: UUID().uuidString, displayName: "Challenger",
                              rifleColorHex: "2E63C8")
+            // Stamp distinct trail colors so the originator's and
+            // receiver's tracers + bullet holes contrast on the
+            // bubble's target view, regardless of either device's
+            // SharedDefaults preference.
+            BulletTrailColor.stampDistinctColors(p1: &me, p2: &opp)
             let match = Match(format: format, player1: me, player2: opp,
                               targetMode: targetMode,
                               iMessageOriginatorId: myId)

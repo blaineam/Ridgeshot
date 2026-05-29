@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import RidgeshotCore
 
 /// Bullet-trail colors the player can pick in Settings. The raw values
 /// double as the UserDefaults storage key — short stable strings so a
@@ -53,5 +54,43 @@ enum BulletTrailColor: String, CaseIterable, Identifiable {
     static func current() -> BulletTrailColor {
         let raw = SharedDefaults.resolved.string(forKey: "bulletTrailColor") ?? "amber"
         return BulletTrailColor(rawValue: raw) ?? .amber
+    }
+
+    /// Pick a color that contrasts with `other`. Used when assigning the
+    /// challenger's trail at match-creation time — if both players would
+    /// otherwise share the same color (pass-and-play on a single device,
+    /// or an opponent who happens to have picked the same setting), the
+    /// challenger gets shifted one step around the cycle so the player
+    /// can immediately tell whose tracer / bullet hole is whose.
+    ///
+    /// Priority order matches `allCases`. We skip the input color and
+    /// return the first viable alternative — typically amber→green,
+    /// green→amber, red→green, white→amber, blue→amber.
+    static func differentFrom(_ other: BulletTrailColor) -> BulletTrailColor {
+        // amber + green are the highest-contrast pair the palette offers
+        // (warm vs cool, both saturated, both legible on the ISSF dark
+        // aiming bull and the foam-elk hide); reach for them first.
+        let preferred: [BulletTrailColor] = [.amber, .green, .red, .blue, .white]
+        return preferred.first { $0 != other } ?? .green
+    }
+
+    /// Resolve a Player's stored raw trail color to the enum, with a
+    /// safe fallback. Centralises the rawValue → enum hop so callers
+    /// don't repeat the optional cascade.
+    static func forPlayer(_ player: Player) -> BulletTrailColor {
+        BulletTrailColor(rawValue: player.trailColorRaw) ?? .amber
+    }
+
+    /// Stamp distinct trail colors on a P1/P2 pair at match-creation
+    /// time. P1 takes the local device's setting; P2 is forced to a
+    /// contrasting color via `differentFrom`. Called from every match-
+    /// creation path — pass-and-play, online (Game Center), iMessage
+    /// — so the two players' tracers and bullet holes always read as
+    /// visually distinct on the target, even when both end up running
+    /// off the same device with the same SharedDefaults preference.
+    static func stampDistinctColors(p1: inout Player, p2: inout Player) {
+        let p1Color = BulletTrailColor.current()
+        p1.trailColorRaw = p1Color.rawValue
+        p2.trailColorRaw = BulletTrailColor.differentFrom(p1Color).rawValue
     }
 }

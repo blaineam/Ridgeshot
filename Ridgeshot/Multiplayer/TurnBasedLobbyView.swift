@@ -172,11 +172,13 @@ extension GameCenterManager {
         // opponent's side has state to render when they open the bubble.
         let opponent = gkMatch.participants
             .first(where: { $0.player?.gamePlayerID != localPlayer.id })?.player
-        let opp = Player(
+        var p1 = localPlayer
+        var p2 = Player(
             id: opponent?.gamePlayerID ?? "opponent",
             displayName: opponent?.displayName ?? "Opponent"
         )
-        let newMatch = Match(format: format, player1: localPlayer, player2: opp)
+        BulletTrailColor.stampDistinctColors(p1: &p1, p2: &p2)
+        let newMatch = Match(format: format, player1: p1, player2: p2)
         let data = try JSONEncoder().encode(newMatch)
         try await gkMatch.saveCurrentTurn(withMatch: data)
         return newMatch

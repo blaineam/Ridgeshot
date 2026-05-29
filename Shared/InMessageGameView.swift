@@ -69,6 +69,7 @@ private struct Content: View {
     @State private var processedLandingForShot: UUID?
 
     private let shooterRifleColorHex: String
+    private let shooterTrailColorRaw: String
 
     init(
         match: Match,
@@ -80,7 +81,9 @@ private struct Content: View {
         self.localSlot = localSlot
         self.onTurnComplete = onTurnComplete
         self.onAbort = onAbort
-        self.shooterRifleColorHex = match.player(at: match.currentShooter).rifleColorHex
+        let shooter = match.player(at: match.currentShooter)
+        self.shooterRifleColorHex = shooter.rifleColorHex
+        self.shooterTrailColorRaw = shooter.trailColorRaw
     }
 
     var body: some View {
@@ -99,6 +102,7 @@ private struct Content: View {
                     shot: lastShot,
                     resetNonce: resetNonce,
                     shooterRifleColorHex: shooterRifleColorHex,
+                    shooterTrailColorRaw: shooterTrailColorRaw,
                     onArrowLanded: handleArrowLanded
                 )
                 .ignoresSafeArea()
