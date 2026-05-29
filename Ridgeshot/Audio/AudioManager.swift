@@ -139,16 +139,45 @@ final class AudioManager: ObservableObject {
 
     func playRelease() {
         guard sfxEnabled else { return }
-        playOneShot(generator: SFXGenerator.bowstringRelease(sampleRate: sfxSampleRate))
+        // Rifle shot: muzzle report + supersonic crack first, then a brass
+        // eject ~280 ms after, and the bolt-cycle starts ~750 ms after.
+        // Scheduling them at-time (rather than nested asyncAfter chains)
+        // keeps the timing tight without the main-thread overhead of three
+        // separate dispatch hops per shot.
+        let rate = sfxSampleRate
+        playOneShot(generator: SFXGenerator.bowstringRelease(sampleRate: rate))
+        let brass = SFXGenerator.brassEject(sampleRate: rate)
+        let bolt  = SFXGenerator.boltCycle(sampleRate: rate)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) { [weak self] in
+            self?.playOneShot(generator: brass)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.75) { [weak self] in
+            self?.playOneShot(generator: bolt)
+        }
     }
 
     func playImpact(score: Int) {
         guard sfxEnabled else { return }
-        // Higher score → cleaner mid-thud. Misses are a bouncy wood-knock.
+        // Hit → steel-target ping (brighter/longer with higher score).
+        // Miss → dirt thud.
         let buf = score == 0
             ? SFXGenerator.miss(sampleRate: sfxSampleRate)
             : SFXGenerator.thwack(intensity: Double(score) / 11.0, sampleRate: sfxSampleRate)
         playOneShot(generator: buf)
+    }
+
+    /// Play the bolt cycle alone — exposed in case a future caller wants
+    /// to drive it independently (e.g. a "ready to shoot" cue or a chamber-
+    /// check from the menu).
+    func playBoltCycle() {
+        guard sfxEnabled else { return }
+        playOneShot(generator: SFXGenerator.boltCycle(sampleRate: sfxSampleRate))
+    }
+
+    /// Play the brass eject "ting" alone.
+    func playBrassEject() {
+        guard sfxEnabled else { return }
+        playOneShot(generator: SFXGenerator.brassEject(sampleRate: sfxSampleRate))
     }
 
     // MARK: - Helpers

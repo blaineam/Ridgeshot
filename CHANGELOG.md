@@ -11,78 +11,98 @@ Initial App Store release.
 
 ### Added
 
-- **First-person compound-bow archery.** Tap-and-hold to draw, drag to fine-tune
-  aim, release to loose. Camera FOV crunches from 60° to 10° during the draw —
-  matches the angular drop between yardage pins so the pin spacing reads
-  correctly at scale.
-- **Real five-pin compound sight.** Fluorescent peep ring with 20, 30, 40, 50,
-  60 yard pins on horizontal arms extending from a vertical mount bar. Pin
-  spacing is physically calibrated to the actual angular drop between yardages
-  at the bow's 88 m/s (290 fps) launch speed.
-- **Lateral wind compensation.** Wind direction restricted to ±90° (pure
-  lateral) — head/tail winds don't contribute meaningfully on a competition
-  lane. HUD shows a rotating arrow pointing in the wind's direction + total
-  speed in mph or m/s (per imperial/metric setting). A lane flag confirms
-  visually.
-- **Sway under tension.** Each draw has a random anchor offset (0.04–0.08m
-  Cartesian) plus Brownian motion + fatigue-scaled jerks during hold. Quick
-  releases land near the anchor; held releases get progressively more chaotic.
-- **Overdraw auto-release.** Hold past 6 seconds and the engine fires
-  automatically. Sway is maxed at that point — typically a wild miss.
-- **Olympic 10-ring target.** Classic paper boss with concentric scoring rings
-  (X / 10 / 9 / 8 / 7 / 6 / 5 / 4 / 3 / 2 / 1). X (centre) scores 10 + counts
-  as tiebreaker.
-- **3D Animal targets.** Whitetail deer, turkey, and boar with painted kill
-  zones on the body and proper heart/lung/gut scoring. 11/10 for heart shot,
-  decreasing rings outward. Animals rotate two arrows each through the match.
-- **Atmospheric range generator.** Four scene themes (forest, alpine,
-  coastal bluff, desert canyon), four times of day (sunrise / noon / sunset /
-  night), three weather conditions (clear / rain / snow). Theme + time + weather
-  are locked per-match for visual continuity.
-- **Procedural music + SFX.** AVAudioEngine ambient music (one track per scene
-  theme) with a pre-attached SFX node pool. No graph mutations during play, so
-  no audible crackle when shots fire.
-- **Pass-and-play mode.** Two shooters on one device with a per-arrow handoff
-  screen showing the next shooter's bow colour + display name. Per-player bow
-  colour customization in Settings.
-- **iMessage extension.** Send Ridgeshot challenge bubbles with chosen format
-  (Quickfire / Classic / Tournament) and target style (Olympic / 3D Animals).
-  Tap to take a turn → opens main app via `ridgeshot://match?payload=...` URL
-  scheme → play one arrow → return to Messages → extension auto-detects the
-  pending turn via App Group shared storage → tap to send the bubble back.
-- **Game Center turn-based 1v1.** Quick-match or matchmaker lobby. After each
-  arrow, `endTurn` hands off to the opponent. `GKLocalPlayerListener` receives
-  opponent turn events and routes the game forward. "Waiting for opponent"
-  overlay blocks the bow controls when it's not the local player's turn.
-- **Global wins leaderboard** (`ridgeshot.global.wins`) on Game Center.
-- **First-launch tutorial** with coachmarks + practice shot.
-- **Universal app.** iPhone + iPad (portrait only).
-- **Imperial / metric units toggle** in Settings.
-- **Privacy manifest** included. No tracking, no third-party SDKs, no analytics.
+- **Long-range rifle marksmanship loop.** Shots ranging from 100 to 800
+  yards across procedurally generated wilderness scenes. Aim with a
+  drag gesture, settle the reticle, tap the trigger pad to break the
+  shot. Camera FOV crunches into the scope on draw so the reticle
+  subtension reads at true angular scale.
+- **Second-focal-plane Christmas-tree reticle.** Etched-glass illusion
+  with a centre crosshair, vertical elevation hash stack, and lateral
+  windage stadia branching off each elevation line. User-selectable
+  illumination in red, green, or amber; brightness adjusts in
+  Settings.
+- **Continuous-angle bullet physics.** 800 m/s muzzle velocity, 200-yard
+  zero, 0.05 wind drag coefficient. The trajectory is a smooth closed-form
+  parabola — there is no auto-snap to the nearest hash. Holdover and
+  hold-off are entirely on the shooter.
+- **Lateral wind model.** Direction restricted to ±90° (head/tail wind
+  doesn't move the round meaningfully at our muzzle velocity). HUD
+  shows a rotating arrow and a speed chip in mph or m/s; a flag in
+  the scene confirms the call visually.
+- **Olympic concentric-ring targets.** Classic ten-ring boss with
+  X / 10 / 9 / 8 / 7 / 6 / 5 / 4 / 3 / 2 / 1 scoring. X centre counts
+  as 10 + tiebreaker.
+- **Walking 3D animal targets.** Whitetail deer, elk, pronghorn, and
+  wild boar — each with a procedural four-beat gait and a waypoint
+  pathing system that loops them through the visible scene. Painted
+  heart / lung / gut kill zones; 11 for a heart shot, decreasing
+  outward.
+- **Four wilderness theme variants.** Mountain pine basin, alpine
+  meadow, high desert plateau, and boreal river bottom. Each pairs
+  with a time-of-day (sunrise / noon / sunset / dusk) and a weather
+  state (clear / wind / overcast / light snow). Theme + time +
+  weather are locked per-match for visual continuity.
+- **Procedural-everything assets.** Rifle, scope, reticle glass,
+  vegetation, mountains, animals, app icon, music bed, and sound
+  effects are all generated in code. No third-party 3D models, no
+  canned audio loops, no licensed fonts.
+- **Pass-and-play mode.** Two shooters on one device with a
+  per-shot handoff card showing the next shooter's display name and
+  preferred reticle illumination.
+- **iMessage extension with in-bubble gameplay.** Send a Ridgeshot
+  challenge from Messages; the recipient takes their shot inside the
+  iMessage bubble using the full SceneKit gameplay flow — no app
+  redirect required. The turn payload round-trips back through an App
+  Group shared store.
+- **Game Center turn-based 1v1.** Quick-match and matchmaker lobby.
+  `endTurn` hands off after each shot; `GKLocalPlayerListener` routes
+  incoming opponent turns. A "Waiting for opponent" overlay locks the
+  rifle controls when it isn't the local player's turn.
+- **Five Game Center leaderboards.** `ridgeshot.global.wins`,
+  `ridgeshot.longest.shot`, `ridgeshot.tenring.count`,
+  `ridgeshot.accuracy.percent`, and `ridgeshot.season.score`.
+- **First-launch tutorial.** Coachmarks for reticle reading, wind
+  call, and trigger break, followed by a guided practice shot.
+- **Universal app.** iPhone + iPad (portrait optimised, landscape
+  supported on iPad).
+- **Imperial / metric units toggle** in Settings — distance, wind,
+  and elevation labels switch globally.
+- **Accessibility.** VoiceOver labels on HUD chips, Dynamic Type for
+  menu text, reduced-motion path for the scope-zoom transition.
+- **Privacy manifest** included. No tracking, no third-party SDKs,
+  no analytics.
 
 ### Performance
 
-- SCN render capped to 60 fps (was implicitly 120 Hz on ProMotion devices).
-- MSAA dropped 4× → 2× for lower fragment cost on a fragment-heavy scene.
-- Sun shadow casting disabled — saves the shadow pass + the shadow map
-  allocation.
-- SCN scene release moved to a background queue so the main thread isn't held
-  during route transitions.
-- All `.ultraThinMaterial` backgrounds replaced with opaque tinted fills —
-  eliminates offscreen Gaussian blur passes during view teardown.
-- Coordinator `update()` early-exits when SCN values haven't changed (no more
-  per-tick `SCNTransaction.commit()` during full-draw hold).
-- Scenery counts trimmed (trees, bushes, snow drifts) for better mid-range
-  device performance.
-- Per-shot diagnostic logging stripped from gameplay paths.
-- Trajectory sample count cut 96 → 48 (visually identical at our launch
-  speed, half the allocation per shot).
+- SceneKit render capped to 60 fps (was implicitly 120 Hz on
+  ProMotion devices).
+- MSAA tuned from 4× to 2× given the fragment-heavy procedural
+  vegetation.
+- Sun shadow casting disabled — saves the shadow pass and the
+  shadow-map allocation on long-distance scenes.
+- `SCNScene` release moved to a background utility queue so the
+  recursive deinit doesn't block the SwiftUI route-swap commit.
+- `.ultraThinMaterial` backgrounds replaced with opaque tinted fills
+  to remove offscreen Gaussian blur passes during teardown.
+- Coordinator `update()` early-exits when SceneKit-bound values
+  haven't changed (no per-tick `SCNTransaction.commit()` while
+  holding aim).
+- Animal animation transforms are precomputed per waypoint segment
+  and replayed via `CAKeyframeAnimation` rather than recomputed each
+  frame.
+- Trajectory sample count tuned for a smooth tracer at half the
+  per-shot allocation of a naive 96-step integration.
 
 ### Architecture
 
-- `RidgeshotCore` Swift package isolates domain logic from the iOS shell.
-- `IMessageMatchBridge` lives in `Shared/`, compiled into both targets.
+- `RidgeshotCore` Swift package isolates ballistics, scoring, and
+  match models from the iOS shell — fully unit-testable on macOS.
+- `IMessageMatchBridge` and `MatchPayloadCodec` live in `Shared/`,
+  compiled into both the app and the iMessage extension.
+- `InMessageGameView` hosts the same SceneKit `ArcheryScene` inside
+  the iMessage bubble that the host app uses on the main route.
 - SwiftUI route-driven navigation via `GameSession.Route` enum.
-- `XcodeGen` for regenerable project file.
+- XcodeGen for a regenerable project file; entitlements and
+  Info.plists tracked in-repo.
 
 [1.0.0]: https://github.com/blaineam/Ridgeshot/releases/tag/v1.0.0

@@ -4,7 +4,7 @@ import RidgeshotCore
 
 /// Self-contained 3D archery view for taking exactly ONE arrow from
 /// inside the iMessage extension. Uses the actual `ArcheryScene` +
-/// `ArcherySceneView` + `SightView` + `RifleControlOverlay` from the main
+/// `ArcherySceneView` + `ReticleView` + `RifleControlOverlay` from the main
 /// app (cross-compiled into RidgeshotMessages via project.yml `sources:`
 /// directives), so what the recipient plays inside the bubble is the
 /// real game — not a 2D approximation.
@@ -105,7 +105,7 @@ private struct Content: View {
 
                 miniHUD(engine: engine)
 
-                SightView(engine: engine)
+                ReticleView(engine: engine)
 
                 RifleControlOverlay(
                     engine: engine,

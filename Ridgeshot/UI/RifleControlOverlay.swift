@@ -39,9 +39,9 @@ struct RifleControlOverlay: View {
                 }
             }
         }
-        // Match SightView/ArcherySceneView so geo.size.width is the FULL screen
+        // Match ReticleView/ArcherySceneView so geo.size.width is the FULL screen
         // width — needed for drag-pt → meter conversion to land at the same pin
-        // screen position SightView computes from its own GeometryReader.
+        // screen position ReticleView computes from its own GeometryReader.
         .ignoresSafeArea()
     }
 

@@ -1,254 +1,148 @@
-# Ridgeshot — App Store Marketing Copy
+# Ridgeshot — Internal Marketing Brief
 
-Everything App Store Connect's listing needs, in the order ASC asks for it.
-Copy/paste-ready. Character counts noted where Apple enforces limits.
-
----
-
-## App Name (30 char max)
-
-```
-Ridgeshot
-```
-
-**7 / 30**
-
-## Subtitle (30 char max)
-
-Three candidates, pick whichever resonates:
-
-```
-1v1 Compound Bow Archery
-```
-**24 / 30** — straightforward, keyword-rich.
-
-```
-Pin the Line. Win the Match.
-```
-**28 / 30** — playful, on-brand.
-
-```
-Compound Archery, Bubble by Bubble
-```
-**33 / 30** — too long, but holds for context.
-
-**Recommended:** `1v1 Compound Bow Archery`
-
-## Promotional Text (170 char max)
-
-```
-Trade arrows with friends one bubble at a time. Real compound-bow pins, lateral wind, sway under tension. Pass-and-play, iMessage, Game Center — your move.
-```
-
-**163 / 170**
-
-> Promotional text is editable without resubmitting a binary — use it to push
-> seasonal moments (e.g. "End-of-year tournament — climb the leaderboard")
-> after launch.
-
-## Description (4000 char max)
-
-```
-Ridgeshot is real 1v1 compound-bow archery for iPhone and iPad. No tap-to-fly.
-No quiver props. Just pins, wind, and a held breath at full draw.
-
-EVERY ARROW MATTERS
-
-Pick the right pin for the distance. Read the wind off the lane flag. Hold
-steady, fight the sway, find the line. Release early and you'll be forgiving;
-hold for the perfect moment and the bow starts to shake — your call.
-
-REAL COMPOUND-BOW MECHANICS
-
-• Five-pin compound sight at 20, 30, 40, 50, and 60 yards
-• Pin spacing physically calibrated to the bow's actual angular drop
-• Lateral wind compensation with a rotating direction arrow + lane flag
-• Sway under tension: random anchor, brownian drift, fatigue jerks
-• Hold past six seconds and the engine auto-releases — usually a miss
-• Continuous bow-angle physics — pin choice = elevation, no hidden tricks
-
-TWO TARGET STYLES
-
-• Olympic 10-ring boss for the classic feel
-• 3D animal targets — whitetail, turkey, boar — with painted kill zones
-  and proper heart-shot scoring
-
-A LIVING RANGE
-
-Every match takes you to one of four scene themes — pine forest, alpine
-meadow, coastal bluff, or desert canyon — at one of four times of day, and
-under clear / rain / snow weather. Grass bends in the wind. Trees stretch
-into a tree-wall silhouette behind the target. The sky picks up the time of
-day. SceneKit, not a backdrop image.
-
-THREE WAYS TO COMPETE
-
-• Pass-and-play — two shooters, one device, per-arrow handoff screen
-• iMessage — send a Ridgeshot bubble, take one arrow, send it back. Each
-  turn is a single arrow, like a Wordle group chat with a compound bow
-• Game Center — quick-match or invite, asynchronous turn-based 1v1,
-  push notifications when it's your shot
-
-GLOBAL LEADERBOARD
-
-Every online win submits to the Ridgeshot wins leaderboard. Climb the global
-ranks one bubble at a time.
-
-UNIVERSAL & POLISHED
-
-• Built for iPhone and iPad
-• Imperial or metric units
-• Customizable bow colour per player
-• Procedural soundtrack, one track per scene theme
-• Granular haptics throughout the draw, full-draw, and release cycle
-• Optional first-launch tutorial with a practice shot
-• No ads. No tracking. No in-app purchases. No subscriptions.
-
-If you've ever picked up a compound bow at a range and wondered why no
-mobile game gets it right — this one's for you.
-```
-
-**~2,100 / 4,000**
-
-## Keywords (100 char max, comma-separated)
-
-```
-archery,bow,compound,1v1,turn based,wind,target,game center,imessage,sports,animal,olympic,multiplayer
-```
-
-**100 / 100** ← tight, optimized for archery + multiplayer / turn-based discovery
-
-> Notes:
-> - Singular forms — Apple expands plurals automatically.
-> - `game center` (no hyphen) matches Apple's own naming.
-> - `compound` doubles for compound-bow + math-curious queries.
-> - Avoid the word **arrow** — it's redundant given `archery` + `bow` and
->   would eat a character slot.
-
-## Support URL
-
-```
-https://wemiller.com/apps/ridgeshot/
-```
-
-## Marketing URL (optional)
-
-```
-https://wemiller.com/apps/ridgeshot/
-```
-
-## Privacy Policy URL
-
-```
-https://wemiller.com/privacy/
-```
-
-## Copyright
-
-```
-© 2026 Blaine Miller
-```
-
-## What's New (4000 char max, per version)
-
-```
-Welcome to Ridgeshot 1.0.
-
-• Real compound-bow archery with five-pin sight (20–60 yd)
-• Olympic and 3D animal targets
-• Pass-and-play, iMessage, and Game Center turn-based 1v1
-• Atmospheric SceneKit range — four themes, four times of day, three weather
-• Global wins leaderboard on Game Center
-• iPhone + iPad universal, portrait, no ads, no tracking
-
-Aim true.
-```
+The positioning document for Ridgeshot 1.0. Use this to brief writers,
+producers, and PR — and as the source of truth for social/press copy.
 
 ---
 
-## Categories
+## Elevator Pitch
 
-| Slot | Value |
+Ridgeshot is a long-range marksman simulator for iPhone and iPad that
+treats the rifle scope like an Olympic instrument. You look through a
+second-focal-plane illuminated Christmas-tree reticle at targets from 100
+to 800 yards — concentric competition rings and 3D animated wildlife
+moving through dense, dusk-lit wilderness. Range, hold, wind, breath.
+There is no aim-assist and no auto-fire. There is the reticle, the bullet,
+and your patience. A full iMessage extension lets two players pass an
+entire match through a Messages conversation, one shot per bubble.
+
+## Target Audience
+
+**Primary — the precision-curious sportsman (25–55).**
+Hunters, club-range shooters, biathlon viewers, and people who watched the
+Olympic shooting events and wondered what those reticles actually do.
+They want a mobile experience that respects how long-range shooting
+actually works: range, MILs, wind, holdover. They do not want a tactical
+power-fantasy. They will pay for an honest tool.
+
+**Secondary — the patient-game player (18–45).**
+The Wordle / chess.com / Golf Clash demographic who already runs
+turn-based matches inside iMessage threads. They like the social ritual of
+a slow back-and-forth. The iMessage extension is the doorway, and the
+deep ballistics are the reason they stay.
+
+## Key Features
+
+- Long-range rifle marksman simulation from 100 to 800 yards
+- Second-focal-plane illuminated reticle (red / green / amber)
+  with adjustable brightness
+- Christmas-tree subtension for elevation **and** windage holds
+- Honest ballistics — 800 m/s muzzle velocity, 200-yard zero, MIL-based
+  holdovers, real drop past 300 yards
+- Olympic-style concentric-ring targets for competition discipline
+- 3D animated wildlife — whitetail deer, elk, pronghorn, wild boar —
+  that walk through procedurally generated wilderness scenes
+- Forest-and-brass aesthetic: charcoal forest greens, copper / brass
+  accents, dusk silhouette ridgelines
+- Full iMessage extension — entire match playable in a Messages bubble
+- 5 Game Center leaderboards: global wins, longest confirmed shot
+  (meters), season high score, rolling accuracy %, Olympic 10-ring hits
+- Procedural everything: SceneKit-generated rifle, scope, animals,
+  scenery; AVAudioEngine procedural rifle SFX and frontier-feel music
+- Universal iPhone + iPad, iOS 17+
+- No ads, no tracking, no IAP, no subscriptions
+- No human targets, no real-world weapon instruction, no glorification
+
+## Differentiators
+
+| What others ship | What Ridgeshot does instead |
 |---|---|
-| Primary category | Games |
-| Subcategory 1 | Sports |
-| Subcategory 2 | Simulation |
+| Tactical / military framing, kill-cam glamour | Olympic-marksman framing — discipline, patience, breath |
+| Aim-assist, auto-zero, magnetic crosshairs | Honest MIL holdovers on a Christmas-tree reticle, no assist |
+| Static photo backdrops | Procedural SceneKit wilderness with walking 3D wildlife |
+| Generic crosshair | Second-focal-plane illuminated reticle with selectable colour and brightness |
+| Multiplayer as a separate lobby screen | The entire match plays inside an iMessage bubble |
+| Licensed real firearm brands | Generic, stylized hardware — no IP entanglements |
+| Loot boxes / unlocks / season passes | One-time purchase, no IAP, no tracking |
+| Sampled stock audio | AVAudioEngine procedural rifle report and procedural soundtrack |
 
-## Age Rating
+The three things to lean on in any single sentence about Ridgeshot:
+**the Christmas-tree reticle, the walking wildlife, the in-bubble 1v1.**
 
-**4+** — no objectionable content. Target archery; animals are 3D stylized
-deer/turkey/boar (no blood, no graphic detail).
+## Social Media One-Liners
 
-## Content Rights
+Five ready-to-post lines. Each works standalone on X, Threads, Bluesky,
+or as an Instagram caption.
 
-No third-party content. All assets generated or original.
+1. Range it. Hold it. Squeeze it. Ridgeshot is the long-range marksman
+   sim that treats your iPhone scope like an Olympic instrument. Out now.
 
-## Game Center
+2. The Christmas-tree reticle is doing the work. You just have to read it.
+   Ridgeshot, available on the App Store.
 
-- Enabled.
-- Leaderboard: **Ridgeshot Wins** (id `ridgeshot.global.wins`).
-  - Score format: integer
-  - Sort: descending (higher is better)
+3. Whitetail at 540 yards, walking left to right, light wind out of the
+   aspens. What's your hold? Try it in Ridgeshot.
 
-## Pricing & Availability
+4. The first long-range rifle game where the whole 1v1 lives inside a
+   Messages bubble. One shot, one bubble, one winner. Ridgeshot.
 
-- Paid app — one-time purchase
-- Available in all territories
-- Family Sharing: **on**
+5. No aim-assist. No auto-zero. No human targets. Just MILs, wind, and
+   the patience to wait for the broadside. Ridgeshot on iOS.
 
-## Screenshots Checklist
+## Press One-Pager
 
-Required sizes (each in portrait):
+**What it is.** Ridgeshot is a long-range rifle marksman simulator for
+iPhone and iPad. It places the player behind a second-focal-plane
+illuminated scope with a Christmas-tree subtension reticle, looking out at
+targets between 100 and 800 yards in procedurally generated dusk
+wilderness scenes. Half the targets are Olympic-style concentric rings;
+half are 3D animated wildlife — whitetail, elk, pronghorn, wild boar —
+that walk through the scene and have to be led.
 
-| Device | Resolution | Notes |
+**Why it is interesting.** Three reasons:
+
+1. **The reticle is the gameplay.** Most mobile shooters give you a
+   crosshair and an aim-assist. Ridgeshot gives you a real Christmas-tree
+   subtension and asks you to read it. The hold ticks correspond to
+   honest MIL drop on an 800 m/s round zeroed at 200 yards, so the same
+   mental model that works at a club range works in Ridgeshot.
+
+2. **Multiplayer lives in iMessage.** The full game — not a preview, not
+   a thumbnail — plays inside a single Messages bubble. Two players can
+   pass a match across a week of texting, one shot per turn. This is the
+   "Wordle group chat" pattern applied to long-range shooting, and as far
+   as we can tell no other shooting game has shipped it.
+
+3. **It is procedural top to bottom.** Rifle, scope, animals, wilderness,
+   rifle report, soundtrack — all generated in code with SceneKit and
+   AVAudioEngine. No third-party assets, no canned loops, no licensed
+   firearms. That means every match is its own evening on the ridge.
+
+**Who built it.** Ridgeshot is built by Blaine Miller (wemiller.com), an
+independent iOS / macOS developer who ships small, self-contained,
+no-tracking apps. Ridgeshot is built on the same procedural-everything
+engine pattern as his archery game Pinline, and shares that game's
+no-IAP, no-ads, one-time-purchase model.
+
+**Availability.** iOS 17 and later, iPhone and iPad, App Store worldwide.
+12+ rating. One-time purchase. No ads, no tracking, no in-app purchases,
+no subscriptions.
+
+**Press contact.** press@wemiller.com
+**Marketing site.** https://wemiller.com/apps/ridgeshot/
+
+## Stack
+
+| Layer | Choice | Why |
 |---|---|---|
-| iPhone 6.9" (iPhone 17 Pro Max / iPhone 16 Pro Max) | 1320 × 2868 | Required |
-| iPhone 6.7" (iPhone 14/15 Plus / 15 Pro Max) | 1290 × 2796 | Required if 6.9" missing |
-| iPad Pro 13" (M4) | 2064 × 2752 | Required for iPad |
-| iPad Pro 12.9" (gen 6) | 2048 × 2732 | Accepted as fallback |
-
-Use `./scripts/capture-appstore-previews.sh` to generate these from the iOS
-Simulator. Apple will reuse the iPhone 6.9" set for smaller iPhones if no
-device-specific shots are provided.
-
-### Suggested screenshot order
-
-1. **Hero** — full-draw on the bullseye, peep ring + pins visible, distance
-   chip showing yardage. Title overlay: "Pin the Line."
-2. **Sway** — full-draw with a clear lateral drift; subtitle "Hold steady."
-3. **3D Animals** — broadside whitetail with painted kill zones at distance.
-4. **iMessage** — the bubble in a conversation + the "Take my turn" CTA.
-5. **Game Center** — the waiting-for-opponent overlay or a match in the lobby.
-6. **Atmospheric range** — coastal bluff at sunset, peep ring around the
-   target.
-
-### App Preview Video (optional)
-
-15–30 seconds, portrait, no music if you want Apple's autoplay-with-sound-off
-preview to look clean. Record on-device using the Simulator's screen
-recording (⌘R) or QuickTime → New Movie Recording → device source.
-
----
-
-## Review Notes (for App Review)
-
-```
-Demo account: Game Center sign-in is OS-level — please review using your own
-sandbox account on a signed-in test device.
-
-iMessage round-trip relies on the App Group `group.com.blainemiller.ridgeshot`
-being shared between the main app and the RidgeshotMessages extension. Both
-targets have the entitlement enabled.
-
-The "Waiting for opponent" overlay shows after a Game Center arrow is fired
-and before GKLocalPlayerListener delivers the opponent's response. This is
-expected — Ridgeshot is one-arrow-per-turn, so each tap of "release" ends the
-local turn and hands off via endTurn(withNextParticipants:turnTimeout:match:).
-
-Quick smoke test path:
-1. Launch → Pass-and-play → Classic → Send Challenge
-2. Take an arrow — bow rises, peep ring + pins visible, release fires the
-   arrow and the score popup confirms
-3. Pass screen shows the opponent's bow colour, tap "I'm Ready"
-4. Repeat until the match ends; the Results screen shows totals
-```
+| Language | Swift 5.10 | First-class iOS, Sendable concurrency, modern strict-concurrency-clean codebase |
+| Minimum OS | iOS 17 | SwiftUI Observable, modern SceneKit features, current Game Center API surface |
+| 3D | SceneKit | First-party, procedural geometry friendly, no runtime asset pipeline |
+| Audio | AVAudioEngine (procedural) | Rifle report + frontier music synthesized at runtime — no sample licensing, smaller binary |
+| Multiplayer (real-time) | iMessage extension | The whole match plays in-bubble; conversations are the lobby |
+| Multiplayer (async) | Game Center | 5 leaderboards, OS-level identity, no servers to run |
+| Devices | Universal iPhone + iPad | One binary, portrait, adaptive layout |
+| Monetization | Paid up-front | No ads, no IAP, no subscriptions, no tracking |
+| 3rd-party assets | None | All geometry / audio / copy generated or original |
+</content>
+</invoke>

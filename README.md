@@ -4,17 +4,16 @@
 
 # Ridgeshot
 
-**1v1 compound-bow archery for iPhone and iPad.**
-Real pin yardages, lateral wind, sway under tension — and three ways to compete.
+**Long-range rifle marksmanship for iPhone and iPad.**
+True ballistic drop, lateral wind, illuminated holdover — and a bubble you can send to a friend.
 
 [![iOS](https://img.shields.io/badge/iOS-17%2B-1A1A1A?style=for-the-badge&logo=apple&logoColor=white)](https://www.apple.com/ios)
 [![iPadOS](https://img.shields.io/badge/iPadOS-17%2B-1A1A1A?style=for-the-badge&logo=apple&logoColor=white)](https://www.apple.com/ipados)
-[![Swift](https://img.shields.io/badge/Swift-6-F05138?style=for-the-badge&logo=swift&logoColor=white)](https://swift.org)
-[![SwiftUI](https://img.shields.io/badge/SwiftUI-26-0066CC?style=for-the-badge&logo=swift&logoColor=white)](https://developer.apple.com/swiftui/)
+[![Swift](https://img.shields.io/badge/Swift-5.10-F05138?style=for-the-badge&logo=swift&logoColor=white)](https://swift.org)
 [![SceneKit](https://img.shields.io/badge/SceneKit-3D-7B68EE?style=for-the-badge&logo=apple&logoColor=white)](https://developer.apple.com/scenekit/)
-[![App Store](https://img.shields.io/badge/App%20Store-Download-007AFF?style=for-the-badge&logo=appstore&logoColor=white)](https://apps.apple.com/us/app/ridgeshot/id6772773442)
+[![Game Center](https://img.shields.io/badge/Game%20Center-Enabled-34C759?style=for-the-badge&logo=gamecenter&logoColor=white)](https://developer.apple.com/game-center/)
 
-[**Download on the App Store**](https://apps.apple.com/us/app/ridgeshot/id6772773442) · [**Product Page**](https://wemiller.com/apps/ridgeshot/) · [**Other Apps**](https://wemiller.com/apps/)
+[**Product Page**](https://wemiller.com/apps/ridgeshot/) · [**Other Apps**](https://wemiller.com/apps/)
 
 </div>
 
@@ -22,42 +21,40 @@ Real pin yardages, lateral wind, sway under tension — and three ways to compet
 
 ## The Pitch
 
-Most "archery games" on mobile are tap-to-fly platformers with a quiver prop,
-or shovelware re-skins of a fishing app. Ridgeshot is built around the things
-that make compound-bow target archery actually fun:
+Most "sniper" games on mobile are arcade headshot reels with cinematic
+slow-mo and zero ballistics. Ridgeshot is the opposite — a quiet,
+deliberate marksmanship sim built around the parts of long-range
+shooting that actually take practice:
 
-- **Pins.** Not a crosshair — a real fluorescent five-pin compound sight at 20,
-  30, 40, 50, 60 yards. You read the distance on the HUD, you pick the pin,
-  you align it on the target. Wrong pin = wrong elevation.
-- **Wind.** Lateral only — head/tail wind on a competition lane is mostly a
-  vibe killer, not a scoring factor. A rotating arrow + a flag on the lane
-  show you exactly where it's blowing. Aim into it; let the arrow drift back.
-- **Sway.** Hold at full draw and your aim wanders — random anchor, brownian
-  motion, fatigue jerks. The longer you hold, the harder the bow shakes.
-  Quick releases are forgiving; held releases are precise but punish hesitation.
-- **A real range.** A SceneKit lane with trees, mountains, grass that bends in
-  the wind, time-of-day lighting, and four scene themes (forest / alpine /
-  coastal bluff / desert canyon).
-
-…and **three ways to compete:**
-
-1. **Pass-and-play.** Two shooters, one device. Per-arrow handoff in each
-   player's bow colour.
-2. **iMessage.** Send a Ridgeshot bubble. They open it, take one arrow, send the
-   bubble back. Each turn = one arrow.
-3. **Game Center.** Asynchronous turn-based 1v1. Push notifications keep both
-   sides in sync.
+- **The reticle does the work.** A second-focal-plane glass etched with
+  a Christmas-tree subtension grid. Hash marks for elevation, lateral
+  windage stadia for hold-off. Illumination toggles between red, green,
+  and amber. Read the distance, count the hashes, send it.
+- **The drop is real.** 800 m/s muzzle velocity, 200-yard zero, 0.05
+  drag coefficient on the wind term. The bullet flies a continuous
+  parabolic arc — there is no auto-snap to a yardage hash. If you hold
+  on the wrong stadia line, you miss low or high.
+- **Wind matters more than range.** Lateral wind is what eats your
+  group at distance. A flag in the scene and a HUD chip tell you how
+  hard and which way; you hold off in the reticle accordingly.
+- **The animals walk.** Whitetail, elk, pronghorn, and wild boar move
+  through the scene on procedural waypoint paths with a four-beat gait.
+  Your lead is on you.
+- **A real wilderness range.** SceneKit scenes between 100 and 800
+  yards across four biomes, all built procedurally — no third-party
+  models, no canned textures.
 
 ## Stack
 
 | Layer | Tech |
 |---|---|
-| Engine | SwiftUI + SceneKit, MVVM-ish with `ObservableObject` + `CADisplayLink` |
-| Domain logic | `RidgeshotCore` — pure-Swift package: `Match`, `Shot`, `ArrowPhysics`, `SwayCalculator`, `Scoring`, `DeterministicRange` |
-| Audio | `AVAudioEngine` with a procedural music player + a pre-attached SFX node pool (no graph mutations during play → no crackle) |
-| Online | GameKit (`GKTurnBasedMatch`, `GKLocalPlayerListener`) — one arrow per turn, full async loop |
-| iMessage | Messages app extension with App Group shared storage for round-trip turn submission |
-| Haptics | `UINotificationFeedbackGenerator` throughout the draw / release cycle |
+| Shell | SwiftUI app + scene routes driven by `GameSession` |
+| 3D | SceneKit — one `ArcheryScene` per match, mutated in place per shot |
+| Domain logic | `RidgeshotCore` — pure-Swift package: `Match`, `Shot`, `BulletPhysics`, `WindModel`, `Scoring`, `AnimalPath` |
+| Audio | `AVAudioEngine` with a procedural ambient bed + a pre-attached SFX node pool (no graph mutations during play) |
+| Online | GameKit (`GKTurnBasedMatch`, `GKLocalPlayerListener`) — one shot per turn |
+| iMessage | Messages extension hosts the full SceneKit gameplay inline; App Group bridges the turn payload back |
+| Haptics | `UINotificationFeedbackGenerator` on trigger break, recoil, and impact |
 | Project | XcodeGen (`project.yml`) — regenerable; entitlements + Info.plist tracked in-repo |
 
 ## Project Layout
@@ -66,43 +63,60 @@ that make compound-bow target archery actually fun:
 Ridgeshot/
 ├── Ridgeshot/                       # iOS app target
 │   ├── RidgeshotApp.swift            # @main + URL-scheme handler
-│   ├── ContentView.swift           # Route switch (menu / lobby / game / results)
-│   ├── GameSession.swift           # Top-level state, route enum, match origin
-│   ├── Audio/                      # AudioManager, ProceduralMusicPlayer, SFXGenerator
-│   ├── Game/                       # SceneKit scene builders
-│   │   ├── ArcheryScene.swift      # Range builder
-│   │   ├── FirstPersonRig.swift    # Compound bow rig (hidden at idle)
-│   │   ├── TargetGeometry.swift    # Olympic boss + 3D animals
-│   │   ├── TreeMaker.swift         # Trees / vegetation
-│   │   └── …                       # Mountains, grass, weather, etc.
+│   ├── ContentView.swift             # Route switch (menu / lobby / game / results)
+│   ├── GameSession.swift             # Top-level state, route enum, match origin
+│   ├── UnitsPreference.swift         # Imperial / metric toggle
+│   ├── Audio/                        # AudioManager, procedural music, SFX pool
+│   ├── Game/                         # SceneKit scene builders
+│   │   ├── ArcheryScene.swift        # Range builder (100–800 yd)
+│   │   ├── FirstPersonRig.swift      # Rifle + scope rig
+│   │   ├── TargetGeometry.swift      # Olympic boss + walking animal targets
+│   │   ├── TreeMaker.swift           # Vegetation
+│   │   ├── MountainMaker.swift       # Distant terrain
+│   │   ├── WeatherMaker.swift        # Wind flags, snow, rain, fog
+│   │   └── …                         # Clouds, grass, palette, procedural textures
 │   ├── Multiplayer/
-│   │   ├── GameCenterManager.swift # Auth + endTurn + turn listener
-│   │   └── TurnBasedLobbyView.swift # GKTurnBasedMatchmakerViewController wrap
-│   └── UI/                         # SwiftUI screens
+│   │   ├── GameCenterManager.swift   # Auth + endTurn + listener
+│   │   ├── LeaderboardStats.swift    # Per-board score aggregation
+│   │   └── TurnBasedLobbyView.swift  # GKTurnBasedMatchmakerViewController wrap
+│   └── UI/                           # SwiftUI screens
 │       ├── MainMenuView.swift
 │       ├── LobbyView.swift
-│       ├── GameView.swift           # Engine host + post-arrow flow
-│       ├── ArcherySceneView.swift   # UIViewRepresentable for SCNView
-│       ├── HUDView.swift            # Score / distance / wind chips
-│       ├── SightView.swift          # Compound sight overlay
-│       ├── BowControlOverlay.swift  # Touch handler
+│       ├── GameView.swift             # Engine host + post-shot flow
+│       ├── ArcherySceneView.swift     # UIViewRepresentable for SCNView
+│       ├── HUDView.swift              # Distance / wind / illumination chips
+│       ├── SightView.swift            # Christmas-tree reticle overlay
+│       ├── RifleControlOverlay.swift  # Touch handler (aim drag + trigger pad)
+│       ├── EndSummaryOverlay.swift
 │       ├── ResultsView.swift
-│       └── LeaderboardView.swift
+│       ├── SettingsView.swift         # Reticle colour, units, accessibility
+│       ├── TutorialOverlay.swift
+│       ├── LeaderboardView.swift
+│       └── iPadAdapt.swift
 ├── RidgeshotCore/                    # Local Swift package (pure logic)
 │   └── Sources/RidgeshotCore/
-│       ├── Models/                  # Match, Shot, Wind, Target, Player
-│       └── Game/                    # ArrowPhysics, SwayCalculator, Scoring
+│       ├── Models/                    # Match, Shot, Wind, Target, AnimalSpecies
+│       └── Game/                      # BulletPhysics, WindModel, AnimalPath, Scoring
 ├── RidgeshotMessages/                # iMessage extension target
 │   ├── MessagesViewController.swift
-│   └── MessagesLandingViewController.swift
-├── Shared/                         # Code compiled into BOTH targets
-│   └── IMessageMatchBridge.swift   # App Group pending-turn storage
-├── project.yml                     # XcodeGen config
+│   ├── MessagesLandingViewController.swift
+│   └── MessageImageBuilder.swift      # Bubble preview art
+├── Shared/                           # Code compiled into both app + extension
+│   ├── IMessageMatchBridge.swift     # App Group pending-turn storage
+│   ├── IMessageScreenshotStub.swift
+│   ├── InMessageGameView.swift       # SwiftUI host for in-bubble SceneKit play
+│   └── MatchPayloadCodec.swift       # URL / App Group payload codec
+├── AppStore/
+│   ├── listing.md                    # App Store copy + keywords
+│   └── release-checklist.md
+├── docs/
+│   ├── marketing.md
+│   └── appstore-screenshots/
 ├── scripts/
-│   └── capture-appstore-previews.sh  # iOS Simulator screenshot grabber
-└── docs/
-    ├── marketing.md                 # App Store copy + keywords
-    └── …
+│   ├── capture-appstore-previews.sh  # Simulator screenshot grabber
+│   ├── asc-leaderboards.swift        # Game Center board provisioning
+│   └── generate-icon.swift           # Procedural app icon renderer
+└── project.yml                       # XcodeGen config
 ```
 
 ## Building
@@ -112,16 +126,17 @@ Ridgeshot/
 brew install xcodegen
 xcodegen generate
 
-# Build for device
+# Build for the iOS simulator
 xcodebuild -project Ridgeshot.xcodeproj \
            -scheme Ridgeshot \
            -configuration Debug \
-           -destination 'generic/platform=iOS' \
+           -destination 'generic/platform=iOS Simulator' \
            build
 
-# Install on a connected device
-xcrun devicectl device install app --device <DEVICE-UUID> \
-  "<derived-data>/Build/Products/Debug-iphoneos/Ridgeshot.app"
+# Install on a booted simulator
+xcrun simctl install booted \
+  "<derived-data>/Build/Products/Debug-iphonesimulator/Ridgeshot.app"
+xcrun simctl launch booted com.blainemiller.ridgeshot
 ```
 
 Or just open `Ridgeshot.xcodeproj` and hit ⌘R.
@@ -134,78 +149,119 @@ Or just open `Ridgeshot.xcodeproj` and hit ⌘R.
 export ASC_API_KEY_ID=YOUR_KEY_ID
 export ASC_API_ISSUER_ID=YOUR_ISSUER_UUID
 
-# Archive + export + upload (uses the shared local-ci pipeline):
-~/Documents/mine/Personal/Apps/_shared/local-ci-archive.sh
+# Archive + export, then validate / upload the resulting .ipa:
+xcodebuild -project Ridgeshot.xcodeproj \
+           -scheme Ridgeshot \
+           -configuration Release \
+           -destination 'generic/platform=iOS' \
+           -archivePath build/Ridgeshot.xcarchive \
+           archive
+
+xcodebuild -exportArchive \
+           -archivePath build/Ridgeshot.xcarchive \
+           -exportPath build/export \
+           -exportOptionsPlist AppStore/ExportOptions.plist
+
+xcrun altool --upload-app -f build/export/Ridgeshot.ipa \
+             --type ios \
+             --apiKey "$ASC_API_KEY_ID" \
+             --apiIssuer "$ASC_API_ISSUER_ID"
 ```
 
-Config overrides live in `.local-ci.conf` at the repo root.
+Transporter.app accepts the same `.ipa` if you prefer a GUI upload.
 
 ### App Store screenshots
 
 ```bash
-# Captures App Store-ready PNGs for iPhone 6.7"/iPad 12.9" simulators
+# Captures App Store-ready PNGs for iPhone 6.7" / iPad 12.9" simulators
 # into docs/appstore-screenshots/.
 ./scripts/capture-appstore-previews.sh
 ```
 
 ## Capabilities Required
 
-Both targets need these enabled in **Signing & Capabilities** (Xcode regenerates
-the entitlements file from these — `xcodegen` alone won't suffice the first
-time you wire a new capability):
+Both targets need these enabled in **Signing & Capabilities** — `xcodegen`
+wires the entitlements file, but the App Store Connect provisioning
+profile still has to grant them, so open Xcode once after adding any
+new capability:
 
 | Target | Capability | Identifier |
 |---|---|---|
 | Ridgeshot | Game Center | (no identifier) |
 | Ridgeshot | App Groups | `group.com.blainemiller.ridgeshot` |
 | RidgeshotMessages | App Groups | `group.com.blainemiller.ridgeshot` |
+| RidgeshotMessages | iMessage app | (declared via `app-extension.messages` target type) |
 
-The App Group is what carries the "pending outgoing turn" payload from the
-main app back to the iMessage extension so the round-trip closes.
+The App Group carries the pending-outgoing-turn payload from the main
+app back into the iMessage extension so the bubble can close the loop
+without a second app launch.
 
 ## Game Center Setup
 
-The leaderboard ID `ridgeshot.global.wins` must be registered in App Store
-Connect → Game Center → Leaderboards before `submitWin()` will succeed. One
-integer leaderboard, descending sort, score format "integer", larger is better.
+Five leaderboards must be registered in App Store Connect → Game Center
+before submission will succeed. All five are integer, descending sort,
+larger-is-better:
+
+| ID | Meaning |
+|---|---|
+| `ridgeshot.global.wins` | Cumulative turn-based wins |
+| `ridgeshot.longest.shot` | Longest scoring shot (yards) |
+| `ridgeshot.tenring.count` | Total ten-ring (X) hits |
+| `ridgeshot.accuracy.percent` | Lifetime hit-rate × 100 |
+| `ridgeshot.season.score` | Rolling season aggregate |
+
+`scripts/asc-leaderboards.swift` can provision these via the ASC API
+once your key is exported.
 
 ## Architecture Notes
 
 A few decisions worth flagging:
 
-- **One `ArcheryScene` per match, NOT per shot.** Rebuilding 400+ SCN nodes
-  per arrow was a 1-2s freeze. The scene now mutates in place via
-  `updateForStation(_:)` — only target position, camera lookAt, fog distance,
-  and wind flag move per shot.
-- **`decorate()` runs on the next runloop tick.** Trees / grass / clouds /
-  weather are deferred so the LoadingSplash → core scene transition paints a
-  frame before the heavy backdrop allocation kicks in.
-- **SCN scene release is on a background queue.** Drop the last strong ref on
-  a utility queue so the recursive node/geometry/material deinit doesn't block
-  SwiftUI's view-swap commit (was a 10s Results→Menu freeze).
-- **Bow hidden at idle.** `FirstPersonRig` opacity = 0 + `isHidden = true` when
-  `drawProgress == 0`. Fades in over the first 15% of draw. Player sees a
-  clean range between shots.
-- **Continuous bow-angle physics.** No discrete pin snapping. Trajectory uses
-  `hit.y = aim.y + (g/2v²)·d·(40yd_m − d)` with a fixed 40yd baseline. Pin
-  choice doesn't affect the trajectory directly — it's the player's job to
-  physically align the right pin.
-- **All `.ultraThinMaterial` removed.** Replaced with opaque tinted fills.
-  Each material was an offscreen Gaussian-blur pass that compounded during
-  route transitions.
+- **Everything is procedural.** No third-party 3D models, no canned
+  audio loops, no licensed fonts, no premade textures. The animals,
+  rifle, reticle glass, mountains, vegetation, weather, music bed, and
+  app icon are all generated in code at build or scene-construction
+  time. The repo stays small and the look stays consistent.
+- **One `ArcheryScene` per match, not per shot.** Rebuilding several
+  hundred SCN nodes between shots was a visible hitch. The scene
+  mutates in place — target position, animal waypoint, wind flag, and
+  camera lookAt are the only things that move per turn.
+- **Continuous-angle BulletPhysics.** The bullet follows a closed-form
+  parabolic arc from 800 m/s muzzle velocity with a 200-yard zero and a
+  0.05 wind drag coefficient. There is no auto-snap to a Christmas-tree
+  hash. If the player's hold is between two hashes, the bullet lands
+  between two hashes. The reticle is a tool, not a guarantee.
+- **In-bubble SceneKit for iMessage.** The Messages extension links the
+  same `Ridgeshot/Game` SceneKit folder as the host app and hosts the
+  shooting flow inside `InMessageGameView` — the recipient takes their
+  shot inside the bubble. Returning the turn flips a pending-payload
+  flag in the App Group; the extension picks it up on next presentation
+  and ships the reply. No URL-scheme redirect for the common case.
+- **Reticle illumination is a shader uniform, not a separate node.**
+  Toggling red / green / amber recolours the etched glass in place,
+  so the FPS cost is constant regardless of choice.
+- **`SCNScene` release on a background queue.** Dropping the last
+  strong reference on a utility queue keeps the recursive node /
+  geometry / material deinit off the SwiftUI route-swap commit.
 
 ## Development Notes
 
-- **`xcodegen` regen invalidates provisioning.** When adding capabilities,
-  open Xcode once to re-resolve profiles.
-- **`SWIFT_TREAT_WARNINGS_AS_ERRORS=YES`** is on.
+- **`xcodegen` regen invalidates provisioning.** When adding a new
+  capability, open Xcode once to re-resolve profiles.
+- **`SWIFT_TREAT_WARNINGS_AS_ERRORS=YES`** is on for both targets.
+- **Strip-xattrs post-compile phase** runs before codesign to clear
+  `com.apple.provenance` attributes that iCloud-tracked source files
+  pick up — codesign refuses to sign anything tagged with provenance.
 - See `CHANGELOG.md` for the version history.
 
 ## License
 
-All rights reserved. Source visible on GitHub; redistribution / re-publishing
-requires written permission.
+All Rights Reserved. © 2026 Blaine Miller.
+
+Source visible at [github.com/blaineam/Ridgeshot](https://github.com/blaineam/Ridgeshot);
+redistribution, re-publishing, or derivative re-skins require written
+permission.
 
 ---
 
-<sub>Built with 🎯 by [Blaine Miller](https://wemiller.com)</sub>
+<sub>Built with patience and a calm trigger finger by [Blaine Miller](https://wemiller.com)</sub>

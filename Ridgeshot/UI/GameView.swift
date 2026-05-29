@@ -69,9 +69,9 @@ struct GameView: View {
                 .opacity(showTutorial ? 0.35 : 1.0)
 
                 // Sight overlay — peep aperture and pins driven by engine.stage
-                // internally. Hit-testing is managed per-element inside SightView so
+                // internally. Hit-testing is managed per-element inside ReticleView so
                 // the pin picker buttons receive taps while the rest passes through.
-                SightView(engine: engine)
+                ReticleView(engine: engine)
 
                 RifleControlOverlay(
                     engine: engine,
@@ -231,7 +231,7 @@ struct GameView: View {
         }
     }
 
-    /// drawProgress 0…1 derived from the engine's stage — drives the SightView's
+    /// drawProgress 0…1 derived from the engine's stage — drives the ReticleView's
     /// aperture and pin scale.
     private func drawProgressValue(for stage: DrawStage) -> Double {
         switch stage {
