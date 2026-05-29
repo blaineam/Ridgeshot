@@ -4,10 +4,10 @@ import RidgeshotCore
 
 /// SwiftUI-based landing screen for the iMessage extension.
 ///
-/// Visual language mirrors the main menu (sky gradient, mountain silhouettes,
-/// glowing peep-green title) so the bubble UI doesn't feel like a generic
-/// SwiftUI form. iMessage's compact mode is short (~270pt tall), so we keep
-/// the layout dense — title + format picker + action button.
+/// Visual language mirrors the main menu (dusk sky gradient, ridgeline
+/// silhouettes, brass-accented title) so the bubble UI doesn't feel like a
+/// generic SwiftUI form. iMessage's compact mode is short (~270pt tall), so
+/// we keep the layout dense — title + format picker + action button.
 final class MessagesLandingViewController: UIViewController {
 
     enum Action {
@@ -73,9 +73,9 @@ final class MessagesLandingViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        // Background colour matches the SwiftUI gradient's top stop so the
-        // transition into the SwiftUI content has no flash.
-        view.backgroundColor = UIColor(red: 0.06, green: 0.10, blue: 0.22, alpha: 1)
+        // Background colour matches the SwiftUI gradient's top stop (dusk
+        // teal) so the transition into the SwiftUI content has no flash.
+        view.backgroundColor = UIColor(red: 0.10, green: 0.18, blue: 0.26, alpha: 1)
 
         let host = UIHostingController(rootView: MessagesLandingView(
             match: match,
@@ -118,9 +118,10 @@ private struct MessagesLandingView: View {
     /// same targets when they open the bubble.
     @State private var targetMode: TargetMode = .olympic
 
-    /// Brand peep-green — reused on title underglow + action buttons so the
-    /// iMessage UI matches the main menu's accent.
-    private let peepGreen = Color(red: 0.78, green: 0.95, blue: 0.20)
+    /// Brand brass — reused on title underglow + action buttons so the
+    /// iMessage UI matches the main menu's accent. Warm, slightly oxidized
+    /// copper / brass tone; the Pinline-era fluorescent peep-green is gone.
+    private let peepGreen = Color(red: 0.78, green: 0.58, blue: 0.28)
 
     var body: some View {
         ZStack {
@@ -169,31 +170,34 @@ private struct MessagesLandingView: View {
     private var atmosphericBackground: some View {
         GeometryReader { geo in
             ZStack {
+                // Dusk sky — deep teal → soft purple band → warm amber horizon.
                 LinearGradient(
                     stops: [
-                        .init(color: Color(red: 0.06, green: 0.10, blue: 0.22), location: 0.00),
-                        .init(color: Color(red: 0.15, green: 0.22, blue: 0.42), location: 0.45),
-                        .init(color: Color(red: 0.78, green: 0.46, blue: 0.36), location: 0.85),
-                        .init(color: Color(red: 0.96, green: 0.74, blue: 0.50), location: 1.00)
+                        .init(color: Color(red: 0.10, green: 0.18, blue: 0.26), location: 0.00),
+                        .init(color: Color(red: 0.18, green: 0.20, blue: 0.32), location: 0.42),
+                        .init(color: Color(red: 0.32, green: 0.22, blue: 0.42), location: 0.66),
+                        .init(color: Color(red: 0.62, green: 0.36, blue: 0.34), location: 0.86),
+                        .init(color: Color(red: 0.86, green: 0.55, blue: 0.30), location: 1.00)
                     ],
                     startPoint: .top, endPoint: .bottom
                 )
 
-                // Single static sun.
+                // Single static setting-sun disc.
                 Circle()
                     .fill(RadialGradient(
-                        colors: [Color(red: 1.00, green: 0.85, blue: 0.55),
-                                 Color(red: 0.98, green: 0.60, blue: 0.35).opacity(0)],
+                        colors: [Color(red: 0.98, green: 0.78, blue: 0.46),
+                                 Color(red: 0.86, green: 0.45, blue: 0.22).opacity(0)],
                         center: .center, startRadius: 4, endRadius: 50
                     ))
                     .frame(width: 130, height: 130)
-                    .position(x: geo.size.width * 0.30, y: geo.size.height * 0.78)
+                    .position(x: geo.size.width * 0.30, y: geo.size.height * 0.84)
 
+                // Charcoal-green ridgeline silhouettes.
                 MiniMountainBand(seed: 11, peaks: 6, baseY: 0.78, amplitude: 0.07,
-                                 color: Color(red: 0.22, green: 0.28, blue: 0.42))
+                                 color: Color(red: 0.20, green: 0.26, blue: 0.28))
                 MiniMountainBand(seed: 27, peaks: 5, baseY: 0.85, amplitude: 0.09,
-                                 color: Color(red: 0.12, green: 0.18, blue: 0.30))
-                MiniForegroundHill(color: Color(red: 0.04, green: 0.06, blue: 0.12))
+                                 color: Color(red: 0.11, green: 0.17, blue: 0.16))
+                MiniForegroundHill(color: Color(red: 0.06, green: 0.10, blue: 0.09))
                     .ignoresSafeArea()
             }
         }
@@ -216,8 +220,9 @@ private struct MessagesLandingView: View {
                     .kerning(8)
                     .foregroundStyle(LinearGradient(
                         colors: [
-                            Color(red: 1.00, green: 0.78, blue: 0.30),
-                            Color(red: 0.98, green: 0.42, blue: 0.18)
+                            Color(red: 0.94, green: 0.92, blue: 0.84),
+                            Color(red: 0.78, green: 0.58, blue: 0.28),
+                            Color(red: 0.62, green: 0.40, blue: 0.20)
                         ],
                         startPoint: .top, endPoint: .bottom
                     ))
@@ -285,7 +290,7 @@ private struct MessagesLandingView: View {
                 HStack(spacing: 8) {
                     Image(systemName: "hourglass")
                         .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(Color(red: 0.78, green: 0.95, blue: 0.20))
+                        .foregroundStyle(Color(red: 0.78, green: 0.58, blue: 0.28))
                     Text("Waiting for \(opponentName(for: match))")
                         .font(.system(size: 13, weight: .heavy, design: .rounded))
                         .foregroundStyle(.white.opacity(0.85))
@@ -394,11 +399,12 @@ private struct MessagesLandingView: View {
                 Text(winnerBanner)
                     .font(.system(size: 22, weight: .black, design: .rounded))
                     .foregroundStyle(LinearGradient(
-                        colors: [Color(red: 1.0, green: 0.78, blue: 0.30),
-                                 Color(red: 0.98, green: 0.42, blue: 0.18)],
+                        colors: [Color(red: 0.94, green: 0.92, blue: 0.84),
+                                 Color(red: 0.78, green: 0.58, blue: 0.28),
+                                 Color(red: 0.62, green: 0.40, blue: 0.20)],
                         startPoint: .top, endPoint: .bottom
                     ))
-                    .shadow(color: Color(red: 1.0, green: 0.55, blue: 0.20).opacity(0.5), radius: 10)
+                    .shadow(color: Color(red: 0.78, green: 0.58, blue: 0.28).opacity(0.5), radius: 10)
             } else {
                 Text("Sudden death")
                     .font(.system(size: 22, weight: .black, design: .rounded))
@@ -510,7 +516,7 @@ private struct ScoreCell: View {
     let name: String
     let score: Int
     let isLeading: Bool
-    private let peepGreen = Color(red: 0.78, green: 0.95, blue: 0.20)
+    private let peepGreen = Color(red: 0.78, green: 0.58, blue: 0.28)
     var body: some View {
         VStack(spacing: 2) {
             Text(name)
@@ -530,7 +536,7 @@ private struct FormatPill: View {
     let format: MatchFormat
     let isSelected: Bool
     let action: () -> Void
-    private let peepGreen = Color(red: 0.78, green: 0.95, blue: 0.20)
+    private let peepGreen = Color(red: 0.78, green: 0.58, blue: 0.28)
     var body: some View {
         Button(action: action) {
             VStack(spacing: 0) {
@@ -571,7 +577,7 @@ private struct TargetModePill: View {
     let mode: TargetMode
     let isSelected: Bool
     let action: () -> Void
-    private let peepGreen = Color(red: 0.78, green: 0.95, blue: 0.20)
+    private let peepGreen = Color(red: 0.78, green: 0.58, blue: 0.28)
 
     var body: some View {
         Button(action: action) {
@@ -602,7 +608,10 @@ private struct AccentButton: View {
     let title: String
     let icon: String
     let action: () -> Void
-    private let peepGreen = Color(red: 0.78, green: 0.95, blue: 0.20)
+    private let peepGreen = Color(red: 0.78, green: 0.58, blue: 0.28)
+    /// Copper — slightly darker, redder than brass. Used as the bottom stop
+    /// of the button's gradient so the fill reads as a polished receiver.
+    private let copper = Color(red: 0.62, green: 0.40, blue: 0.20)
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
@@ -610,12 +619,12 @@ private struct AccentButton: View {
                 Text(title)
             }
             .font(.system(size: 14, weight: .heavy, design: .rounded))
-            .foregroundStyle(.black)
+            .foregroundStyle(Color(red: 0.13, green: 0.18, blue: 0.16))
             .padding(.horizontal, 22)
             .padding(.vertical, 10)
             .background(
                 LinearGradient(
-                    colors: [peepGreen, Color(red: 0.55, green: 0.78, blue: 0.10)],
+                    colors: [peepGreen, copper],
                     startPoint: .top, endPoint: .bottom
                 )
             )

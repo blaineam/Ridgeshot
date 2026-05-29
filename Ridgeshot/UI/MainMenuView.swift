@@ -2,8 +2,8 @@ import SwiftUI
 import RidgeshotCore
 
 /// Main menu — same low-poly art language as the game (layered silhouettes,
-/// dawn-sky gradient, peep-ring accents) so opening the app feels like stepping
-/// into the range, not a settings page.
+/// dusk-sky gradient, brass accents) so opening the app feels like stepping
+/// onto the ridgeline at last light, not into a settings page.
 struct MainMenuView: View {
 
     @EnvironmentObject private var session: GameSession
@@ -24,9 +24,11 @@ struct MainMenuView: View {
     /// iPhone. Drives type-size bumps + centred-column layout.
     private var isWide: Bool { hSizeClass == .regular }
 
-    /// Fluorescent yellow-green from the in-game peep ring — reused for the title
-    /// glow, the active format pill, and button highlights so the brand reads.
-    private let peepGreen = Color(red: 0.78, green: 0.95, blue: 0.20)
+    /// Brass — warm, slightly oxidized copper. Reused on the title underglow,
+    /// the active format pill, and button highlights so the brand reads.
+    /// Replaces the old Pinline fluorescent peep-green; "forest + brass" is
+    /// the Ridgeshot aesthetic (classy outdoor sport, not tactical).
+    private let peepGreen = Color(red: 0.78, green: 0.58, blue: 0.28)
 
     var body: some View {
         ZStack {
@@ -65,46 +67,53 @@ struct MainMenuView: View {
     private var atmosphericBackground: some View {
         GeometryReader { geo in
             ZStack {
-                // Sky gradient — peach dawn at the horizon, deep blue at the top.
+                // Dusk sky gradient — deep teal at the top, soft purple band
+                // in the middle, warm amber at the horizon. Reads as evening
+                // wilderness right before last light.
                 LinearGradient(
                     stops: [
-                        .init(color: Color(red: 0.06, green: 0.10, blue: 0.22), location: 0.00),
-                        .init(color: Color(red: 0.15, green: 0.22, blue: 0.42), location: 0.42),
-                        .init(color: Color(red: 0.78, green: 0.46, blue: 0.36), location: 0.78),
-                        .init(color: Color(red: 0.96, green: 0.74, blue: 0.50), location: 0.96)
+                        .init(color: Color(red: 0.10, green: 0.18, blue: 0.26), location: 0.00),
+                        .init(color: Color(red: 0.18, green: 0.20, blue: 0.32), location: 0.40),
+                        .init(color: Color(red: 0.32, green: 0.22, blue: 0.42), location: 0.62),
+                        .init(color: Color(red: 0.62, green: 0.36, blue: 0.34), location: 0.82),
+                        .init(color: Color(red: 0.86, green: 0.55, blue: 0.30), location: 0.96)
                     ],
                     startPoint: .top, endPoint: .bottom
                 )
 
-                // Sun — soft glowing disc near the horizon, animated subtly.
+                // Setting sun — low, warm amber disc kissing the horizon.
+                // Same subtle rotation as before; this is a sun easing down
+                // for the night, not a high noon sun.
                 Circle()
                     .fill(RadialGradient(
-                        colors: [Color(red: 1.00, green: 0.85, blue: 0.55),
-                                 Color(red: 0.98, green: 0.60, blue: 0.35).opacity(0)],
+                        colors: [Color(red: 0.98, green: 0.78, blue: 0.46),
+                                 Color(red: 0.86, green: 0.45, blue: 0.22).opacity(0)],
                         center: .center, startRadius: 6, endRadius: 80
                     ))
                     .frame(width: 220, height: 220)
-                    .position(x: geo.size.width * 0.32, y: geo.size.height * 0.66)
+                    .position(x: geo.size.width * 0.32, y: geo.size.height * 0.78)
                     .rotationEffect(.degrees(sunRotation))
 
-                // Distant mountain silhouettes (3 depths). Far → near, each
-                // darker. Static Paths, no shadows, very cheap.
+                // Distant ridgeline silhouettes (3 depths). Far → near, each
+                // darker and more charcoal-green so they read as forested
+                // ridges at dusk rather than alpine stone.
                 MountainBand(
                     seed: 11, peaks: 7, baseY: 0.68,
-                    amplitude: 0.05, color: Color(red: 0.38, green: 0.42, blue: 0.56)
+                    amplitude: 0.05, color: Color(red: 0.34, green: 0.36, blue: 0.42)
                 )
                 MountainBand(
                     seed: 19, peaks: 6, baseY: 0.72,
-                    amplitude: 0.08, color: Color(red: 0.22, green: 0.28, blue: 0.42)
+                    amplitude: 0.08, color: Color(red: 0.20, green: 0.26, blue: 0.28)
                 )
                 MountainBand(
                     seed: 27, peaks: 5, baseY: 0.78,
-                    amplitude: 0.10, color: Color(red: 0.12, green: 0.18, blue: 0.30)
+                    amplitude: 0.10, color: Color(red: 0.11, green: 0.17, blue: 0.16)
                 )
 
-                // Foreground rolling hill — a single dark wave to anchor the
+                // Foreground forest ridge — a single dark wave to anchor the
                 // composition at the bottom and give the title space to sit on.
-                ForegroundHill(color: Color(red: 0.04, green: 0.06, blue: 0.12))
+                // Deep charcoal-green to match the dusk-wilderness theming.
+                ForegroundHill(color: Color(red: 0.06, green: 0.10, blue: 0.09))
                     .ignoresSafeArea()
 
                 // Hero target — centred above the RIDGESHOT title so the
@@ -154,8 +163,9 @@ struct MainMenuView: View {
         // real estate. iPhone keeps the original size.
         let titleSize: CGFloat = isWide ? 104 : 68
         return VStack(spacing: 10) {
-            // Title with a fluorescent-green underglow (peep-ring accent) and
-            // an orange/yellow body gradient (the in-game sight pin colours).
+            // Title with a brass underglow and a bone-cream → brass body
+            // gradient — classy outdoor sport, polished receiver lettering
+            // rather than the old Pinline neon-on-fire-orange treatment.
             ZStack {
                 Text("RIDGESHOT")
                     .font(.system(size: titleSize, weight: .black, design: .rounded))
@@ -169,8 +179,9 @@ struct MainMenuView: View {
                     .kerning(12)
                     .foregroundStyle(LinearGradient(
                         colors: [
-                            Color(red: 1.00, green: 0.78, blue: 0.30),
-                            Color(red: 0.98, green: 0.42, blue: 0.18)
+                            Color(red: 0.94, green: 0.92, blue: 0.84),
+                            Color(red: 0.78, green: 0.58, blue: 0.28),
+                            Color(red: 0.62, green: 0.40, blue: 0.20)
                         ],
                         startPoint: .top, endPoint: .bottom
                     ))
@@ -320,15 +331,17 @@ private struct ForegroundHill: View {
 }
 
 /// A miniature bullseye floating in the distance — pure decoration, ties the
-/// menu visually to the game's targets.
+/// menu visually to the game's targets. Cream / charcoal / brass rings instead
+/// of the archery red-yellow-blue, so it reads as a long-range steel plate
+/// rather than an Olympic paper face.
 private struct DistantTarget: View {
     var body: some View {
         ZStack {
-            Circle().fill(Color.white).frame(width: 38)
-            Circle().fill(Color.black).frame(width: 30)
-            Circle().fill(Color(red: 0.30, green: 0.55, blue: 1.0)).frame(width: 22)
-            Circle().fill(Color(red: 1.0, green: 0.30, blue: 0.20)).frame(width: 14)
-            Circle().fill(Color(red: 1.0, green: 0.95, blue: 0.20)).frame(width: 6)
+            Circle().fill(Color(red: 0.94, green: 0.92, blue: 0.84)).frame(width: 38)
+            Circle().fill(Color(red: 0.14, green: 0.18, blue: 0.16)).frame(width: 30)
+            Circle().fill(Color(red: 0.94, green: 0.92, blue: 0.84)).frame(width: 22)
+            Circle().fill(Color(red: 0.72, green: 0.42, blue: 0.22)).frame(width: 14)
+            Circle().fill(Color(red: 0.94, green: 0.92, blue: 0.84)).frame(width: 6)
         }
         .shadow(color: .black.opacity(0.4), radius: 6, y: 3)
     }

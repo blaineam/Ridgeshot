@@ -95,10 +95,15 @@ struct Palette: Sendable {
                 mountainMid:  UIColor(r: 138, g: 156, b: 178),
                 mountainFar:  UIColor(r: 178, g: 196, b: 212),
                 rock:         UIColor(r: 132, g: 124, b: 112),
-                accent:       UIColor(r: 232, g: 168, b: 96),
-                rifleStock:     UIColor(r: 38,  g: 44,  b: 56),
+                // Brass accent — warm, slightly oxidized. Reads as polished
+                // copper against the alpine sky.
+                accent:       UIColor(r: 199, g: 148, b: 71),
+                // Charcoal forest-green rifle stock (was steel blue) so the
+                // rifle blends into the wilderness theming.
+                rifleStock:     UIColor(r: 33,  g: 46,  b: 41),
                 rifleGrip:      UIColor(r: 60,  g: 40,  b: 32),
-                rifleAccent:       UIColor(r: 96,  g: 104, b: 116)
+                // Brass receiver / scope-body accent.
+                rifleAccent:    UIColor(r: 184, g: 132, b: 64)
             )
         case .desertCanyon:
             return Palette(
@@ -112,10 +117,15 @@ struct Palette: Sendable {
                 mountainMid:  UIColor(r: 192, g: 122, b: 90),
                 mountainFar:  UIColor(r: 224, g: 168, b: 138),
                 rock:         UIColor(r: 138, g: 80,  b: 60),
-                accent:       UIColor(r: 248, g: 200, b: 96),
-                rifleStock:     UIColor(r: 50,  g: 30,  b: 28),
+                // Brass accent — slightly darker brass to hold against the
+                // already-warm desert sky.
+                accent:       UIColor(r: 196, g: 140, b: 62),
+                // Charcoal forest-green stock — pulls the rifle away from the
+                // canyon orange into a cooler, more grounded base.
+                rifleStock:     UIColor(r: 39,  g: 52,  b: 44),
                 rifleGrip:      UIColor(r: 78,  g: 52,  b: 36),
-                rifleAccent:       UIColor(r: 132, g: 88,  b: 64)
+                // Oxidized copper accent.
+                rifleAccent:    UIColor(r: 178, g: 108, b: 56)
             )
         case .forestClearing:
             return Palette(
@@ -129,10 +139,14 @@ struct Palette: Sendable {
                 mountainMid:  UIColor(r: 96,  g: 118, b: 100),
                 mountainFar:  UIColor(r: 142, g: 156, b: 138),
                 rock:         UIColor(r: 88,  g: 82,  b: 72),
-                accent:       UIColor(r: 218, g: 132, b: 64),
-                rifleStock:     UIColor(r: 26,  g: 36,  b: 30),
+                // Brass — warm against the heavy forest greens.
+                accent:       UIColor(r: 199, g: 148, b: 71),
+                // Deep charcoal-green stock — the rifle disappears into the
+                // forest until the brass receiver catches the light.
+                rifleStock:     UIColor(r: 28,  g: 40,  b: 33),
                 rifleGrip:      UIColor(r: 52,  g: 38,  b: 28),
-                rifleAccent:       UIColor(r: 70,  g: 80,  b: 68)
+                // Brass accent.
+                rifleAccent:    UIColor(r: 184, g: 132, b: 64)
             )
         case .coastalBluff:
             // Coastal bluff: pale sandy ground, sun-bleached dune grass, chalky
@@ -150,10 +164,13 @@ struct Palette: Sendable {
                 mountainMid:  UIColor(r: 222, g: 222, b: 218),
                 mountainFar:  UIColor(r: 232, g: 236, b: 240),
                 rock:         UIColor(r: 178, g: 168, b: 152),
-                accent:       UIColor(r: 248, g: 156, b: 80),
-                rifleStock:     UIColor(r: 30,  g: 48,  b: 64),
+                // Brass accent — warm pop against the cool sea-sky blues.
+                accent:       UIColor(r: 199, g: 148, b: 71),
+                // Charcoal forest-green stock holds even on the bright coast.
+                rifleStock:     UIColor(r: 33,  g: 46,  b: 41),
                 rifleGrip:      UIColor(r: 60,  g: 48,  b: 38),
-                rifleAccent:       UIColor(r: 110, g: 124, b: 134)
+                // Brass receiver.
+                rifleAccent:    UIColor(r: 184, g: 132, b: 64)
             )
         }
     }

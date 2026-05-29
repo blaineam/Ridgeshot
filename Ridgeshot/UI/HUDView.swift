@@ -1,6 +1,12 @@
 import SwiftUI
 import RidgeshotCore
 
+/// Brass — Ridgeshot's primary accent, used for the active-shooter highlight,
+/// the target icon, and other HUD callouts. Centralized here so the whole
+/// HUD reads as a single material (polished receiver brass against charcoal).
+/// Replaces the SwiftUI system `.orange` that the HUD inherited from Pinline.
+private let brass = Color(red: 0.78, green: 0.58, blue: 0.28)
+
 struct HUDView: View {
     let match: Match
     @ObservedObject var engine: ShotEngine
@@ -57,14 +63,14 @@ private struct PlayerScoreChip: View {
         VStack(spacing: isWide ? 6 : 4) {
             Image(systemName: player.avatarSymbol)
                 .font(isWide ? .title : .title3)
-                .foregroundStyle(isShooter ? .orange : .secondary)
+                .foregroundStyle(isShooter ? brass : .secondary)
             Text(player.displayName)
                 .font((isWide ? Font.subheadline : Font.footnote).bold())
                 .lineLimit(1)
             Text("\(score)")
                 .font(.system(size: isWide ? 38 : 28, weight: .black, design: .rounded))
                 .monospacedDigit()
-                .foregroundStyle(isShooter ? .orange : .white)
+                .foregroundStyle(isShooter ? brass : .white)
         }
         .padding(.vertical, isWide ? 14 : 10)
         .padding(.horizontal, isWide ? 12 : 8)
@@ -78,7 +84,7 @@ private struct PlayerScoreChip: View {
         .clipShape(RoundedRectangle(cornerRadius: 16))
         .overlay(
             RoundedRectangle(cornerRadius: 16)
-                .stroke(isShooter ? Color.orange : Color.clear, lineWidth: 2.5)
+                .stroke(isShooter ? brass : Color.clear, lineWidth: 2.5)
         )
         .shadow(color: .black.opacity(0.3), radius: 6, y: 2)
     }
@@ -124,7 +130,7 @@ private struct StationInfoCard: View {
             Label {
                 Text(station.target.displayName).font((isWide ? Font.subheadline : Font.footnote).bold())
             } icon: {
-                Image(systemName: "target").foregroundStyle(.orange)
+                Image(systemName: "target").foregroundStyle(brass)
             }
             Text(units.formatDistance(meters: station.distanceMeters))
                 .font(.system(size: isWide ? 30 : 22, weight: .heavy, design: .rounded))

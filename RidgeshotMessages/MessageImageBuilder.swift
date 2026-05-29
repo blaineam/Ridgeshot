@@ -21,29 +21,31 @@ enum MessageImageBuilder {
         return renderer.image { ctx in
             let cg = ctx.cgContext
 
-            // 1) Sky gradient — same stops as the main menu so a Ridgeshot
-            // bubble in a conversation reads as a window into the game.
+            // 1) Dusk sky gradient — same stops as the main menu so a
+            // Ridgeshot bubble in a conversation reads as a window onto the
+            // ridgeline at last light: deep teal → purple band → warm amber.
             let skyColors = [
-                UIColor(red: 0.06, green: 0.10, blue: 0.22, alpha: 1).cgColor,
-                UIColor(red: 0.15, green: 0.22, blue: 0.42, alpha: 1).cgColor,
-                UIColor(red: 0.78, green: 0.46, blue: 0.36, alpha: 1).cgColor,
-                UIColor(red: 0.96, green: 0.74, blue: 0.50, alpha: 1).cgColor
+                UIColor(red: 0.10, green: 0.18, blue: 0.26, alpha: 1).cgColor,
+                UIColor(red: 0.18, green: 0.20, blue: 0.32, alpha: 1).cgColor,
+                UIColor(red: 0.32, green: 0.22, blue: 0.42, alpha: 1).cgColor,
+                UIColor(red: 0.62, green: 0.36, blue: 0.34, alpha: 1).cgColor,
+                UIColor(red: 0.86, green: 0.55, blue: 0.30, alpha: 1).cgColor
             ] as CFArray
             let skyGradient = CGGradient(
                 colorsSpace: CGColorSpaceCreateDeviceRGB(),
                 colors: skyColors,
-                locations: [0.0, 0.45, 0.80, 1.0]
+                locations: [0.0, 0.42, 0.66, 0.86, 1.0]
             )!
             cg.drawLinearGradient(skyGradient, start: .zero,
                                   end: CGPoint(x: 0, y: size.height), options: [])
 
-            // 2) Sun — soft warm radial.
-            let sunCenter = CGPoint(x: size.width * 0.32, y: size.height * 0.68)
+            // 2) Setting sun — soft warm radial low against the horizon.
+            let sunCenter = CGPoint(x: size.width * 0.32, y: size.height * 0.80)
             let sunGradient = CGGradient(
                 colorsSpace: CGColorSpaceCreateDeviceRGB(),
                 colors: [
-                    UIColor(red: 1.00, green: 0.85, blue: 0.55, alpha: 1).cgColor,
-                    UIColor(red: 0.98, green: 0.60, blue: 0.35, alpha: 0).cgColor
+                    UIColor(red: 0.98, green: 0.78, blue: 0.46, alpha: 1).cgColor,
+                    UIColor(red: 0.86, green: 0.45, blue: 0.22, alpha: 0).cgColor
                 ] as CFArray,
                 locations: [0, 1]
             )!
@@ -51,17 +53,18 @@ enum MessageImageBuilder {
                                   startCenter: sunCenter, startRadius: 4,
                                   endCenter: sunCenter, endRadius: 130, options: [])
 
-            // 3) Mountain silhouettes — far, then near.
+            // 3) Charcoal-green ridgeline silhouettes — far, then near.
             drawMountainBand(in: cg, size: size, baseY: 0.78, amplitude: 0.07,
-                             color: UIColor(red: 0.22, green: 0.28, blue: 0.42, alpha: 1),
+                             color: UIColor(red: 0.20, green: 0.26, blue: 0.28, alpha: 1),
                              peaks: 7, seed: 11)
             drawMountainBand(in: cg, size: size, baseY: 0.84, amplitude: 0.10,
-                             color: UIColor(red: 0.12, green: 0.18, blue: 0.30, alpha: 1),
+                             color: UIColor(red: 0.11, green: 0.17, blue: 0.16, alpha: 1),
                              peaks: 6, seed: 27)
 
-            // 4) Foreground hill — anchors the bottom of the composition.
+            // 4) Foreground forest ridge — anchors the bottom of the
+            // composition with deep charcoal-green.
             drawForegroundHill(in: cg, size: size,
-                               color: UIColor(red: 0.04, green: 0.06, blue: 0.12, alpha: 1))
+                               color: UIColor(red: 0.06, green: 0.10, blue: 0.09, alpha: 1))
 
             // 5) Bullseye on the right — small thematic bullseye floating
             // in the middle-right "distance".
@@ -98,38 +101,38 @@ enum MessageImageBuilder {
         let cg = ctx.cgContext
         let title = "RIDGESHOT"
 
-        // Soft yellow-green underglow (a blurred copy drawn first).
+        // Soft brass underglow (a blurred copy drawn first).
         cg.saveGState()
         cg.setShadow(
             offset: .zero, blur: 18,
-            color: UIColor(red: 0.78, green: 0.95, blue: 0.20, alpha: 0.85).cgColor
+            color: UIColor(red: 0.78, green: 0.58, blue: 0.28, alpha: 0.85).cgColor
         )
         let glowAttrs: [NSAttributedString.Key: Any] = [
             .font: UIFont.systemFont(ofSize: 38, weight: .black),
-            .foregroundColor: UIColor(red: 0.78, green: 0.95, blue: 0.20, alpha: 0.6),
+            .foregroundColor: UIColor(red: 0.78, green: 0.58, blue: 0.28, alpha: 0.6),
             .kern: 6
         ]
         title.draw(at: CGPoint(x: originX, y: originY), withAttributes: glowAttrs)
         cg.restoreGState()
 
-        // Body — orange→red gradient via a clipping mask. Draw the text in
-        // black first, then over-clip and fill a gradient inside the bounding
-        // box. UIKit doesn't have native gradient text, so this approximates
-        // it cheaply.
+        // Body — bone-cream top layer (the "highlight" pass on the brass).
+        // UIKit doesn't have native gradient text, so we approximate the
+        // bone→brass→copper gradient by stacking three coloured passes.
         let bodyAttrs: [NSAttributedString.Key: Any] = [
             .font: UIFont.systemFont(ofSize: 38, weight: .black),
-            .foregroundColor: UIColor(red: 1.00, green: 0.78, blue: 0.30, alpha: 1),
+            .foregroundColor: UIColor(red: 0.94, green: 0.92, blue: 0.84, alpha: 1),
             .kern: 6
         ]
         title.draw(at: CGPoint(x: originX, y: originY), withAttributes: bodyAttrs)
 
-        // Drop shadow under the body text for legibility against the sky.
+        // Drop shadow under the body text — copper lower layer for the
+        // gradient illusion + legibility against the sky.
         cg.saveGState()
         cg.setShadow(offset: CGSize(width: 0, height: 2), blur: 1,
                      color: UIColor.black.withAlphaComponent(0.55).cgColor)
         let topAttrs: [NSAttributedString.Key: Any] = [
             .font: UIFont.systemFont(ofSize: 38, weight: .black),
-            .foregroundColor: UIColor(red: 1.00, green: 0.55, blue: 0.22, alpha: 1),
+            .foregroundColor: UIColor(red: 0.62, green: 0.40, blue: 0.20, alpha: 1),
             .kern: 6
         ]
         title.draw(at: CGPoint(x: originX, y: originY + 4), withAttributes: topAttrs)
@@ -156,12 +159,11 @@ enum MessageImageBuilder {
         let p1Score = match.score(for: .one)
         let p2Score = match.score(for: .two)
         let leading = p1Score >= p2Score
-        let p1Color = leading
-            ? UIColor(red: 0.78, green: 0.95, blue: 0.20, alpha: 1)
-            : UIColor.white
-        let p2Color = !leading || p2Score > p1Score
-            ? UIColor(red: 0.78, green: 0.95, blue: 0.20, alpha: 1)
-            : UIColor.white
+        // Brass highlight for the leading side, bone-cream for trailing.
+        let brass = UIColor(red: 0.78, green: 0.58, blue: 0.28, alpha: 1)
+        let bone = UIColor(red: 0.94, green: 0.92, blue: 0.84, alpha: 1)
+        let p1Color = leading ? brass : bone
+        let p2Color = (!leading || p2Score > p1Score) ? brass : bone
 
         let scoreFont = UIFont.systemFont(ofSize: 44, weight: .black)
         let scoreAttrs1: [NSAttributedString.Key: Any] = [
@@ -194,7 +196,7 @@ enum MessageImageBuilder {
         ]
         let promptAttrs: [NSAttributedString.Key: Any] = [
             .font: UIFont.systemFont(ofSize: 13, weight: .heavy),
-            .foregroundColor: UIColor(red: 0.78, green: 0.95, blue: 0.20, alpha: 1)
+            .foregroundColor: UIColor(red: 0.78, green: 0.58, blue: 0.28, alpha: 1)
         ]
         let endLine = "End \(match.endIndex + 1)/\(match.format.endsCount) · \(match.format.displayName)"
         let endSize = (endLine as NSString).size(withAttributes: captionAttrs)
@@ -210,12 +212,15 @@ enum MessageImageBuilder {
 
     private static func drawBullseye(in cg: CGContext, center: CGPoint,
                                      outerRadius: CGFloat) {
+        // Cream / charcoal-green / brass rings — reads as a long-range steel
+        // plate rather than an Olympic paper face. Matches the DistantTarget
+        // in MainMenuView so the bubble and the main menu share the look.
         let palette: [UIColor] = [
-            .white,
-            .black,
-            UIColor(red: 0.10, green: 0.39, blue: 0.81, alpha: 1),
-            UIColor(red: 0.85, green: 0.12, blue: 0.12, alpha: 1),
-            UIColor(red: 1.00, green: 0.82, blue: 0.16, alpha: 1)
+            UIColor(red: 0.94, green: 0.92, blue: 0.84, alpha: 1),
+            UIColor(red: 0.14, green: 0.18, blue: 0.16, alpha: 1),
+            UIColor(red: 0.94, green: 0.92, blue: 0.84, alpha: 1),
+            UIColor(red: 0.72, green: 0.42, blue: 0.22, alpha: 1),
+            UIColor(red: 0.94, green: 0.92, blue: 0.84, alpha: 1)
         ]
         // Drop shadow on the outermost circle for depth.
         cg.saveGState()
