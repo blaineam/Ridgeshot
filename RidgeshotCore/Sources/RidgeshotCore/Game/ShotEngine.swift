@@ -10,10 +10,10 @@ public final class ShotEngine: ObservableObject {
     public let station: ShotStation
     public let endIndex: Int
     public let shotIndex: Int
-    private let config: DrawConfig
+    private let config: ShotConfig
     private let sway = SwayCalculator()
 
-    @Published public private(set) var stage: DrawStage = .idle
+    @Published public private(set) var stage: ShotStage = .idle
     @Published public private(set) var holdSeconds: Double = 0
     @Published public private(set) var sightOffset: SIMD2<Double> = .zero
     @Published public private(set) var completedShot: Shot?
@@ -31,14 +31,14 @@ public final class ShotEngine: ObservableObject {
     /// trajectory (which will almost certainly miss).
     @Published public var chosenHoldoverYards: Int?
 
-    private var drawProgress: Double = 0
+    private var aimProgress: Double = 0
     private var lastTick: Date?
 
     public init(
         station: ShotStation,
         endIndex: Int,
         shotIndex: Int,
-        config: DrawConfig = .default
+        config: ShotConfig = .default
     ) {
         self.station = station
         self.endIndex = endIndex
@@ -53,36 +53,36 @@ public final class ShotEngine: ObservableObject {
 
     // MARK: - Input
 
-    public func beginDraw() {
+    public func beginAim() {
         guard case .idle = stage else { return }
-        drawProgress = 0
+        aimProgress = 0
         holdSeconds = 0
         sway.reset()
         // Seed sightOffset to the sway's anchor offset RIGHT NOW so that an
         // instant tap-release shot has the random anchor offset applied —
-        // sway.step() only runs during .fullDraw ticks, and the player can
-        // release on the .drawing → .fullDraw transition tick BEFORE any
-        // .fullDraw tick happens. Previously sightOffset stayed at .zero
+        // sway.step() only runs during .holding ticks, and the player can
+        // release on the .drawing → .holding transition tick BEFORE any
+        // .holding tick happens. Previously sightOffset stayed at .zero
         // in that case → arrow lands at exact bullseye every time, which
         // is what reproduced "tap and immediate release = bullseye" in
         // the user's testing.
         sightOffset = sway.currentOffset
-        stage = .drawing(power: 0)
+        stage = .raising(power: 0)
         lastTick = Date()
     }
 
     @discardableResult
-    public func release() -> Shot? {
+    public func fire() -> Shot? {
         defer { lastTick = nil }
         switch stage {
-        case .fullDraw, .overdraw:
+        case .holding, .overheld:
             let shot = finalizeShot()
             completedShot = shot
             return shot
-        case .drawing:
+        case .raising:
             stage = .idle
             return nil
-        case .idle, .released:
+        case .idle, .fired:
             return nil
         }
     }
@@ -94,28 +94,28 @@ public final class ShotEngine: ObservableObject {
         let dt = now.timeIntervalSince(last)
         lastTick = now
         switch stage {
-        case .idle, .released:
+        case .idle, .fired:
             break
-        case .drawing:
-            drawProgress = min(1.0, drawProgress + dt / config.drawDuration)
-            stage = drawProgress >= 1.0
-                ? .fullDraw(holdSeconds: 0)
-                : .drawing(power: drawProgress)
-        case .fullDraw:
+        case .raising:
+            aimProgress = min(1.0, aimProgress + dt / config.aimRampDuration)
+            stage = aimProgress >= 1.0
+                ? .holding(holdSeconds: 0)
+                : .raising(power: aimProgress)
+        case .holding:
             holdSeconds += dt
             sightOffset = sway.step(dt: dt, holdSeconds: holdSeconds)
             applyAimLag(dt: dt)
-            if holdSeconds >= config.holdToOverdraw {
-                stage = .overdraw
+            if holdSeconds >= config.holdToOverheld {
+                stage = .overheld
             } else {
-                stage = .fullDraw(holdSeconds: holdSeconds)
+                stage = .holding(holdSeconds: holdSeconds)
             }
-        case .overdraw:
+        case .overheld:
             holdSeconds += dt
             sightOffset = sway.step(dt: dt, holdSeconds: holdSeconds)
             applyAimLag(dt: dt)
             // Auto-release after 1.0s of overdraw.
-            if holdSeconds >= config.holdToOverdraw + 1.0 {
+            if holdSeconds >= config.holdToOverheld + 1.0 {
                 completedShot = finalizeShot()
             }
         }
@@ -125,7 +125,7 @@ public final class ShotEngine: ObservableObject {
     /// decreases with hold time, so adjustments take noticeably longer the more fatigued
     /// the shooter gets.
     private func applyAimLag(dt: Double) {
-        let normalized = holdSeconds / config.holdToOverdraw
+        let normalized = holdSeconds / config.holdToOverheld
         let fatigue = normalized < 1 ? normalized : (1 + (normalized - 1) * 2.0)
         // Stiffness 4.0 fresh → 1.2 at overdraw. Lower = more sluggish.
         let stiffness = max(1.0, 4.0 - fatigue * 2.8)
@@ -167,7 +167,7 @@ public final class ShotEngine: ObservableObject {
             score: score,
             holdSeconds: holdSeconds
         )
-        stage = .released
+        stage = .fired
         return shot
     }
 }

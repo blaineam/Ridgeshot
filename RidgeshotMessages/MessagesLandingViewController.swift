@@ -121,7 +121,7 @@ private struct MessagesLandingView: View {
     /// Brand brass — reused on title underglow + action buttons so the
     /// iMessage UI matches the main menu's accent. Warm, slightly oxidized
     /// copper / brass tone; the Pinline-era fluorescent peep-green is gone.
-    private let peepGreen = Color(red: 0.78, green: 0.58, blue: 0.28)
+    private let brass = Color(red: 0.78, green: 0.58, blue: 0.28)
 
     var body: some View {
         ZStack {
@@ -211,7 +211,7 @@ private struct MessagesLandingView: View {
                 Text("RIDGESHOT")
                     .font(.system(size: 30, weight: .black, design: .rounded))
                     .kerning(8)
-                    .foregroundStyle(peepGreen)
+                    .foregroundStyle(brass)
                     .blur(radius: 10)
                     .opacity(0.7)
 
@@ -231,14 +231,14 @@ private struct MessagesLandingView: View {
             HStack(spacing: 8) {
                 Image(systemName: "scope")
                     .font(.caption2)
-                    .foregroundStyle(peepGreen.opacity(0.85))
+                    .foregroundStyle(brass.opacity(0.85))
                 Text("1v1 ARCHERY")
                     .font(.system(size: 10, weight: .heavy, design: .rounded))
                     .tracking(4)
                     .foregroundStyle(.white.opacity(0.75))
                 Image(systemName: "scope")
                     .font(.caption2)
-                    .foregroundStyle(peepGreen.opacity(0.85))
+                    .foregroundStyle(brass.opacity(0.85))
             }
         }
     }
@@ -516,7 +516,7 @@ private struct ScoreCell: View {
     let name: String
     let score: Int
     let isLeading: Bool
-    private let peepGreen = Color(red: 0.78, green: 0.58, blue: 0.28)
+    private let brass = Color(red: 0.78, green: 0.58, blue: 0.28)
     var body: some View {
         VStack(spacing: 2) {
             Text(name)
@@ -526,7 +526,7 @@ private struct ScoreCell: View {
             Text("\(score)")
                 .font(.system(size: 30, weight: .black, design: .rounded))
                 .monospacedDigit()
-                .foregroundStyle(isLeading ? peepGreen : .white)
+                .foregroundStyle(isLeading ? brass : .white)
         }
         .frame(minWidth: 64)
     }
@@ -536,7 +536,7 @@ private struct FormatPill: View {
     let format: MatchFormat
     let isSelected: Bool
     let action: () -> Void
-    private let peepGreen = Color(red: 0.78, green: 0.58, blue: 0.28)
+    private let brass = Color(red: 0.78, green: 0.58, blue: 0.28)
     var body: some View {
         Button(action: action) {
             VStack(spacing: 0) {
@@ -548,14 +548,14 @@ private struct FormatPill: View {
             .frame(maxWidth: .infinity, minHeight: 38)
             .background(
                 isSelected
-                    ? AnyShapeStyle(LinearGradient(colors: [peepGreen, peepGreen.opacity(0.75)],
+                    ? AnyShapeStyle(LinearGradient(colors: [brass, brass.opacity(0.75)],
                                                    startPoint: .leading, endPoint: .trailing))
                     : AnyShapeStyle(.ultraThinMaterial)
             )
             .foregroundColor(isSelected ? .black : .white)
             .overlay(
                 RoundedRectangle(cornerRadius: 10)
-                    .stroke(isSelected ? peepGreen : .white.opacity(0.15), lineWidth: 1)
+                    .stroke(isSelected ? brass : .white.opacity(0.15), lineWidth: 1)
             )
             .clipShape(RoundedRectangle(cornerRadius: 10))
         }
@@ -577,7 +577,7 @@ private struct TargetModePill: View {
     let mode: TargetMode
     let isSelected: Bool
     let action: () -> Void
-    private let peepGreen = Color(red: 0.78, green: 0.58, blue: 0.28)
+    private let brass = Color(red: 0.78, green: 0.58, blue: 0.28)
 
     var body: some View {
         Button(action: action) {
@@ -590,14 +590,14 @@ private struct TargetModePill: View {
             .frame(maxWidth: .infinity, minHeight: 32)
             .background(
                 isSelected
-                    ? AnyShapeStyle(LinearGradient(colors: [peepGreen, peepGreen.opacity(0.75)],
+                    ? AnyShapeStyle(LinearGradient(colors: [brass, brass.opacity(0.75)],
                                                    startPoint: .leading, endPoint: .trailing))
                     : AnyShapeStyle(Color.white.opacity(0.08))
             )
             .foregroundColor(isSelected ? .black : .white)
             .overlay(
                 RoundedRectangle(cornerRadius: 10)
-                    .stroke(isSelected ? peepGreen : .white.opacity(0.15), lineWidth: 1)
+                    .stroke(isSelected ? brass : .white.opacity(0.15), lineWidth: 1)
             )
             .clipShape(RoundedRectangle(cornerRadius: 10))
         }
@@ -608,7 +608,7 @@ private struct AccentButton: View {
     let title: String
     let icon: String
     let action: () -> Void
-    private let peepGreen = Color(red: 0.78, green: 0.58, blue: 0.28)
+    private let brass = Color(red: 0.78, green: 0.58, blue: 0.28)
     /// Copper — slightly darker, redder than brass. Used as the bottom stop
     /// of the button's gradient so the fill reads as a polished receiver.
     private let copper = Color(red: 0.62, green: 0.40, blue: 0.20)
@@ -624,12 +624,12 @@ private struct AccentButton: View {
             .padding(.vertical, 10)
             .background(
                 LinearGradient(
-                    colors: [peepGreen, copper],
+                    colors: [brass, copper],
                     startPoint: .top, endPoint: .bottom
                 )
             )
             .clipShape(Capsule())
-            .shadow(color: peepGreen.opacity(0.5), radius: 10)
+            .shadow(color: brass.opacity(0.5), radius: 10)
         }
     }
 }

@@ -1,29 +1,29 @@
 import Foundation
 
 /// Stage in the shot cycle.
-public enum DrawStage: Equatable, Sendable {
+public enum ShotStage: Equatable, Sendable {
     case idle
-    case drawing(power: Double)        // 0…1 as bow is being drawn
-    case fullDraw(holdSeconds: Double) // at full draw, hold timer accumulating
-    case released
-    case overdraw                      // held too long, shot fouled — auto-release with heavy sway
+    case raising(power: Double)        // 0…1 as bow is being drawn
+    case holding(holdSeconds: Double) // at full draw, hold timer accumulating
+    case fired
+    case overheld                      // held too long, shot fouled — auto-release with heavy sway
 }
 
-public struct DrawConfig: Sendable {
+public struct ShotConfig: Sendable {
     /// Seconds from press until full draw is reached.
-    public let drawDuration: Double
+    public let aimRampDuration: Double
     /// Seconds at full draw before fatigue & sway grow uncontrollable.
-    public let holdToOverdraw: Double
+    public let holdToOverheld: Double
     /// Sway radius (meters on target plane) at full draw, before fatigue scaling.
     public let baseSwayRadiusMeters: Double
     /// How quickly sway radius grows with hold time, per second.
     public let swayGrowthPerSecond: Double
 
     public init(
-        drawDuration: Double = 0.3,              // immediate snap into aim mode
+        aimRampDuration: Double = 0.3,              // immediate snap into aim mode
         // 6.0s before overdraw kicks in. Gives the player a steady window
         // before fatigue amplifies sway.
-        holdToOverdraw: Double = 6.0,
+        holdToOverheld: Double = 6.0,
         // Halved from 2.5cm. The pin still trembles visibly at hold=0 but
         // the absolute movement during the player's reaction window is
         // small enough that a well-timed release reliably hits where the
@@ -35,11 +35,11 @@ public struct DrawConfig: Sendable {
         // and now the game is fair without making sway invisible.
         swayGrowthPerSecond: Double = 0.040
     ) {
-        self.drawDuration = drawDuration
-        self.holdToOverdraw = holdToOverdraw
+        self.aimRampDuration = aimRampDuration
+        self.holdToOverheld = holdToOverheld
         self.baseSwayRadiusMeters = baseSwayRadiusMeters
         self.swayGrowthPerSecond = swayGrowthPerSecond
     }
 
-    public static let `default` = DrawConfig()
+    public static let `default` = ShotConfig()
 }

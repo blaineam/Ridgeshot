@@ -4,44 +4,67 @@ import CoreGraphics
 
 /// Procedurally drawn textures — kept minimal for the low-poly style.
 
+/// ISSF-style rifle paper target: white card with a solid black aiming
+/// bull surrounded by thin concentric scoring rings. NOT the colored
+/// marksman face — Ridgeshot is a rifle game, this is the standardized
+/// schematic used in Olympic rifle and air-rifle events.
+///
+/// Layout:
+///   * Rings 1–6: thin black lines on white outside the bull
+///   * Rings 7–10: live INSIDE the solid black aiming bull, rendered
+///     as faint light-gray rings so the inner scoring boundaries are
+///     still readable up-close
+///   * 10-ring: a small white circle so the 10 visually pops on the
+///     black bull
+///   * Tiny white X dot at dead center for the tiebreaker
 enum OlympicFaceMaker {
     static func image(size: CGFloat) -> UIImage {
         let renderer = UIGraphicsImageRenderer(size: CGSize(width: size, height: size))
         return renderer.image { ctx in
             let cg = ctx.cgContext
+
+            // White paper card
             cg.setFillColor(UIColor.white.cgColor)
             cg.fill(CGRect(x: 0, y: 0, width: size, height: size))
 
-            // From outside in: white, white, black, black, blue, blue, red, red, gold, gold
-            let palette: [UIColor] = [
-                .white, .white,
-                .black, .black,
-                UIColor(r: 28,  g: 96,  b: 200),
-                UIColor(r: 28,  g: 96,  b: 200),
-                UIColor(r: 220, g: 40,  b: 40),
-                UIColor(r: 220, g: 40,  b: 40),
-                UIColor(r: 252, g: 208, b: 48),
-                UIColor(r: 252, g: 208, b: 48)
-            ]
             let center = CGPoint(x: size / 2, y: size / 2)
-            let maxR = size / 2
-            for ring in 0..<10 {
-                let r = maxR * CGFloat(10 - ring) / 10
-                cg.setFillColor(palette[ring].cgColor)
-                cg.fillEllipse(in: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2))
-                cg.setStrokeColor(UIColor.black.withAlphaComponent(0.35).cgColor)
-                cg.setLineWidth(1.5)
+            let maxR = size * 0.46          // outermost scoring ring (ring 1)
+            let blackBullR = maxR * 0.40    // black aiming disc covers rings 7–10
+
+            // Outer scoring rings 1–6 — thin black on white.
+            cg.setStrokeColor(UIColor.black.cgColor)
+            cg.setLineWidth(max(1, maxR * 0.005))
+            for ring in 1...6 {
+                let r = maxR * CGFloat(ring) / 10.0
                 cg.strokeEllipse(in: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2))
             }
-            // Center X spot
-            let xR = maxR * 0.06
-            cg.setStrokeColor(UIColor.black.withAlphaComponent(0.6).cgColor)
-            cg.setLineWidth(2)
-            cg.move(to: CGPoint(x: center.x - xR, y: center.y))
-            cg.addLine(to: CGPoint(x: center.x + xR, y: center.y))
-            cg.move(to: CGPoint(x: center.x, y: center.y - xR))
-            cg.addLine(to: CGPoint(x: center.x, y: center.y + xR))
-            cg.strokePath()
+            // Card boundary ring — slightly heavier line.
+            cg.setLineWidth(max(1.5, maxR * 0.008))
+            cg.strokeEllipse(in: CGRect(x: center.x - maxR, y: center.y - maxR, width: maxR * 2, height: maxR * 2))
+
+            // Solid black aiming bull (rings 7–10 land inside this).
+            cg.setFillColor(UIColor.black.cgColor)
+            cg.fillEllipse(in: CGRect(x: center.x - blackBullR, y: center.y - blackBullR, width: blackBullR * 2, height: blackBullR * 2))
+
+            // Faint inner rings 7–9 within the black bull — light gray so the
+            // boundaries are still discernible from a few yards away.
+            cg.setStrokeColor(UIColor(white: 0.78, alpha: 0.7).cgColor)
+            cg.setLineWidth(max(1, maxR * 0.004))
+            for ring in 7...9 {
+                let r = maxR * CGFloat(ring) / 10.0
+                cg.strokeEllipse(in: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2))
+            }
+
+            // 10-ring — small WHITE outline so the 10 pops against the bull.
+            let r10 = maxR * 0.10
+            cg.setStrokeColor(UIColor.white.withAlphaComponent(0.95).cgColor)
+            cg.setLineWidth(max(1, maxR * 0.006))
+            cg.strokeEllipse(in: CGRect(x: center.x - r10, y: center.y - r10, width: r10 * 2, height: r10 * 2))
+
+            // Tiny white X dot at dead-center.
+            let xR = maxR * 0.018
+            cg.setFillColor(UIColor.white.cgColor)
+            cg.fillEllipse(in: CGRect(x: center.x - xR, y: center.y - xR, width: xR * 2, height: xR * 2))
         }
     }
 }

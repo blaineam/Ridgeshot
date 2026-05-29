@@ -5,7 +5,7 @@ import RidgeshotCore
 /// Auto-advances based on observed draw stage. Player can Skip at any time.
 struct TutorialOverlay: View {
 
-    let stage: DrawStage
+    let stage: ShotStage
     let onDismiss: () -> Void
 
     @State private var step: TutorialStep = .welcome
@@ -34,11 +34,11 @@ struct TutorialOverlay: View {
         .onChange(of: stage) { _, newStage in
             // Auto-advance when player accomplishes the current step.
             switch (step, newStage) {
-            case (.draw, .drawing):
+            case (.aim, .raising):
                 withAnimation(.easeInOut) { step = .holdAndZoom }
-            case (.holdAndZoom, .fullDraw):
+            case (.holdAndZoom, .holding):
                 withAnimation(.easeInOut) { step = .pickPin }
-            case (.release, .released):
+            case (.fire, .fired):
                 // Player finished their tutorial shot.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                     onDismiss()
@@ -52,30 +52,30 @@ struct TutorialOverlay: View {
     private func advance() {
         withAnimation(.easeInOut) {
             switch step {
-            case .welcome: step = .draw
-            case .draw: step = .holdAndZoom
+            case .welcome: step = .aim
+            case .aim: step = .holdAndZoom
             case .holdAndZoom: step = .pickPin
             case .pickPin: step = .readWind
-            case .readWind: step = .release
-            case .release: onDismiss()
+            case .readWind: step = .fire
+            case .fire: onDismiss()
             }
         }
     }
 }
 
 enum TutorialStep {
-    case welcome, draw, holdAndZoom, pickPin, readWind, release
+    case welcome, aim, holdAndZoom, pickPin, readWind, fire
 
     enum Position { case top, bottom }
 
     var title: String {
         switch self {
         case .welcome: return "Welcome to Ridgeshot"
-        case .draw: return "Press and hold to settle"
+        case .aim: return "Press and hold to settle"
         case .holdAndZoom: return "Steady on glass"
         case .pickPin: return "Pick your holdover"
         case .readWind: return "Read the wind"
-        case .release: return "Lift to fire"
+        case .fire: return "Lift to fire"
         }
     }
 
@@ -83,7 +83,7 @@ enum TutorialStep {
         switch self {
         case .welcome:
             return "First to 30 points wins. You'll alternate shots with your opponent. Let's walk through your first round — advance with Continue or by following the on-screen prompts."
-        case .draw:
+        case .aim:
             return "Press anywhere on the screen and keep your finger down. The rifle shoulders and you settle into your shooting position."
         case .holdAndZoom:
             return "Keep holding. As you settle, the scope picture takes over — your zoomed reticle is your sight picture."
@@ -91,7 +91,7 @@ enum TutorialStep {
             return "Tap a hash on the Christmas-tree reticle that matches the distance shown on the right-hand HUD. Zero is the center crosshair; the tree marks holdovers out to 800 yards."
         case .readWind:
             return "The wind indicator shows direction and speed. Crosswinds drift the bullet sideways — drag on the screen to apply windage."
-        case .release:
+        case .fire:
             return "When the reticle is on target, lift your finger to break the shot. Hold too long and your breathing wanders — don't wait."
         }
     }
@@ -99,14 +99,14 @@ enum TutorialStep {
     var primaryAction: String {
         switch self {
         case .welcome: return "Let's go"
-        case .release: return "Got it"
+        case .fire: return "Got it"
         default: return "Continue"
         }
     }
 
     var cardPosition: Position {
         switch self {
-        case .welcome, .release: return .bottom
+        case .welcome, .fire: return .bottom
         case .pickPin, .readWind: return .top
         default: return .bottom
         }

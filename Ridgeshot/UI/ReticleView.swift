@@ -27,9 +27,9 @@ struct ReticleView: View {
     /// in as the camera zooms.
     private var progress: Double {
         switch engine.stage {
-        case .idle, .released: return 0
-        case .drawing(let p): return Double(p)
-        case .fullDraw, .overdraw: return 1
+        case .idle, .fired: return 0
+        case .raising(let p): return Double(p)
+        case .holding, .overheld: return 1
         }
     }
 
@@ -85,7 +85,7 @@ struct ReticleView: View {
     /// Screen-points per MIL (milliradian), based on the full-draw FOV.
     /// 1 MIL = 0.001 rad → focalLength × 0.001 pts.
     private func milSpacingPts(for size: CGSize) -> CGFloat {
-        let halfFOV = AimCalibration.fullDrawFOVDegrees * .pi / 180 / 2
+        let halfFOV = AimCalibration.holdingFOVDegrees * .pi / 180 / 2
         let focalLength = Double(size.width) / (2 * tan(halfFOV))
         return CGFloat(focalLength * 0.001)
     }
@@ -103,17 +103,17 @@ struct ReticleView: View {
 }
 
 /// Single source of truth for the screen-points ↔ target-plane-meters
-/// conversion. The camera doesn't tilt with aim adjust (see ArcheryScene),
+/// conversion. The camera doesn't tilt with aim adjust (see MarksmanScene),
 /// so the constant collapses to `2·tan(FOV/2)`. With a 10° full-draw FOV
-/// that's ~0.175. Any change to the full-draw FOV in ArcherySceneView must
+/// that's ~0.175. Any change to the full-draw FOV in MarksmanSceneView must
 /// be mirrored here, otherwise the reticle and the bullet impact desync.
 enum AimCalibration {
     /// 10° full-draw FOV — high magnification typical of a long-range
-    /// rifle scope at terminal aim. Must match ArcherySceneView's
-    /// `targetFOV` for `.fullDraw`.
-    static let fullDrawFOVDegrees: Double = 10
+    /// rifle scope at terminal aim. Must match MarksmanSceneView's
+    /// `targetFOV` for `.holding`.
+    static let holdingFOVDegrees: Double = 10
     static var metersPerPointConstant: Double {
-        let halfFOV = fullDrawFOVDegrees * .pi / 180 / 2
+        let halfFOV = holdingFOVDegrees * .pi / 180 / 2
         return 2 * tan(halfFOV)
     }
 }

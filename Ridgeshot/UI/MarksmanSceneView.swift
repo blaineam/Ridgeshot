@@ -3,10 +3,10 @@ import SceneKit
 import simd
 import RidgeshotCore
 
-/// Wraps the SceneKit ArcheryScene as a SwiftUI view and observes the engine
-/// directly so every @Published change (drawProgress, sway, aim, stage) propagates
+/// Wraps the SceneKit MarksmanScene as a SwiftUI view and observes the engine
+/// directly so every @Published change (aimProgress, sway, aim, stage) propagates
 /// into updateUIView and the SceneKit-side per-frame state stays in sync.
-struct ArcherySceneView: UIViewRepresentable {
+struct MarksmanSceneView: UIViewRepresentable {
 
     @ObservedObject var engine: ShotEngine
     let fireTrigger: Bool
@@ -65,7 +65,7 @@ struct ArcherySceneView: UIViewRepresentable {
     func updateUIView(_ uiView: SCNView, context: Context) {
         // CHEAP in-place reposition of just the things that change per station
         // (target, camera, wind flag, range markers, fog). Rebuilding the whole
-        // ArcheryScene was freezing the device because of trees/grass/mountain
+        // MarksmanScene was freezing the device because of trees/grass/mountain
         // allocation cost. Theme/timeOfDay/weather are locked at build time —
         // DeterministicRange picks one per match so the data matches.
         if context.coordinator.needsStationUpdate(for: engine.station) {
@@ -96,17 +96,17 @@ struct ArcherySceneView: UIViewRepresentable {
         /// main thread (which was the original "10-second freeze" cost —
         /// the SCN scene's recursive node/geometry/material deinit was
         /// blocking SwiftUI's view-swap commit).
-        var scene: ArcheryScene!
+        var scene: MarksmanScene!
         var didFire = false
         var inFollowCam = false
         private var station: ShotStation
         private let onArrowLanded: () -> Void
-        private var lastStage: DrawStage = .idle
+        private var lastStage: ShotStage = .idle
         private var lastResetNonce: Int = 0
         // Cache the last-applied SCN values so update() can early-out when
         // SwiftUI fires updateUIView for an unrelated @Published change.
         // Without this, every sightOffset tick (60Hz from DisplayLink) was
-        // calling setCameraFOV + setDrawProgress + an SCNTransaction even
+        // calling setCameraFOV + setAimProgress + an SCNTransaction even
         // when FOV/draw were constant (e.g. while at full draw, both are
         // pinned at their max values but we were still committing
         // transactions every frame).
@@ -116,13 +116,13 @@ struct ArcherySceneView: UIViewRepresentable {
 
         init(station: ShotStation, onArrowLanded: @escaping () -> Void) {
             self.station = station
-            self.scene = ArcheryScene(station: station)
+            self.scene = MarksmanScene(station: station)
             self.onArrowLanded = onArrowLanded
             // Capture the non-optional scene reference now (self.scene is
-            // typed `ArcheryScene!` so we have to forcibly unwrap for the
+            // typed `MarksmanScene!` so we have to forcibly unwrap for the
             // bg closure capture — it can't be nil at this point because
             // we just assigned it the line above).
-            let scene: ArcheryScene = self.scene
+            let scene: MarksmanScene = self.scene
             DispatchQueue.main.async {
                 scene.decorate()
             }
@@ -172,7 +172,7 @@ struct ArcherySceneView: UIViewRepresentable {
             inFollowCam = false
         }
 
-        func update(stage: DrawStage, sightOffset: SIMD2<Double>, aimAdjust: SIMD2<Double>, resetNonce: Int, rifleColorHex: String) {
+        func update(stage: ShotStage, sightOffset: SIMD2<Double>, aimAdjust: SIMD2<Double>, resetNonce: Int, rifleColorHex: String) {
             handleStageTransition(from: lastStage, to: stage)
             lastStage = stage
 
@@ -194,7 +194,7 @@ struct ArcherySceneView: UIViewRepresentable {
             if inFollowCam { return }
 
             // Camera does NOT tilt with sway. The bullseye stays glued to
-            // wherever the look(at:) call in ArcheryScene's buildCamera /
+            // wherever the look(at:) call in MarksmanScene's buildCamera /
             // updateForStation put it (screen centre, by design). DO NOT
             // overwrite eulerAngles here — that would clobber the look(at:)
             // rotation and the camera would point dead horizontal, rendering
@@ -207,30 +207,30 @@ struct ArcherySceneView: UIViewRepresentable {
             let dist = max(1.0, station.distanceMeters); _ = dist
 
             // Zoom: FOV crunches from 60° down to 10° at full draw (6× magnification).
-            // Matches AimCalibration.fullDrawFOVDegrees so the pin overlay and
+            // Matches AimCalibration.holdingFOVDegrees so the pin overlay and
             // arrow-landing pixel line up. Tighter zoom is needed at 290 fps
             // because the angular drop between pins is genuinely small (~0.33°
             // per 10yd), so the only way to keep pins visually distinguishable
             // on a phone is to magnify the whole sight picture.
-            let drawProgress: CGFloat
+            let aimProgress: CGFloat
             let targetFOV: CGFloat
             switch stage {
-            case .idle, .released:
-                drawProgress = 0; targetFOV = 60
-            case .drawing(let p):
-                drawProgress = CGFloat(p); targetFOV = 60 - CGFloat(p) * 50
-            case .fullDraw, .overdraw:
-                drawProgress = 1; targetFOV = 10
+            case .idle, .fired:
+                aimProgress = 0; targetFOV = 60
+            case .raising(let p):
+                aimProgress = CGFloat(p); targetFOV = 60 - CGFloat(p) * 50
+            case .holding, .overheld:
+                aimProgress = 1; targetFOV = 10
             }
             // Only push into SCN when the value actually moved. The drawing
             // case still updates every tick (progress is continuously
-            // changing), but .fullDraw / .overdraw / .idle now early-out
+            // changing), but .holding / .overheld / .idle now early-out
             // entirely — saving an SCNTransaction commit per frame in the
             // dominant gameplay state (holding at full draw waiting to
             // release).
-            if drawProgress != lastAppliedDrawProgress {
-                scene.setDrawProgress(drawProgress)
-                lastAppliedDrawProgress = drawProgress
+            if aimProgress != lastAppliedDrawProgress {
+                scene.setAimProgress(aimProgress)
+                lastAppliedDrawProgress = aimProgress
             }
             if targetFOV != lastAppliedFOV {
                 scene.setCameraFOV(targetFOV)
@@ -238,9 +238,9 @@ struct ArcherySceneView: UIViewRepresentable {
             }
         }
 
-        private func handleStageTransition(from old: DrawStage, to new: DrawStage) {
+        private func handleStageTransition(from old: ShotStage, to new: ShotStage) {
             // If a new shot starts, clear any leaked follow-cam state.
-            if case .drawing = new {
+            if case .raising = new {
                 inFollowCam = false
             }
             _ = old

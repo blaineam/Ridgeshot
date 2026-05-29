@@ -14,13 +14,13 @@ struct GameView: View {
     @State private var shotEngine: ShotEngine?
     @State private var displayLink: DisplayLinkBridge?
     @State private var sightZoomed = false
-    @State private var arrowFlying = false
+    @State private var bulletFlying = false
     @State private var lastShot: Shot?
     @State private var showEndSummary = false
     @State private var resetNonce = 0
     @State private var scorePopup: ScorePopup?
     @State private var slowMo = false
-    @State private var hapticStageMarker: DrawStage = .idle
+    @State private var hapticStageMarker: ShotStage = .idle
     @State private var showTutorial = false
     /// Non-nil while the user is on the "Pass to <next shooter>" screen in a
     /// local match. Blocks setupNextShot until they tap Ready.
@@ -43,15 +43,15 @@ struct GameView: View {
             // SceneKit scene init runs. The engine is created on the next
             // runloop tick via setupNextShot()'s onAppear, so SwiftUI gets at
             // least one frame to paint this splash before the main thread
-            // is taxed by ArcheryScene/SCNView allocation.
+            // is taxed by MarksmanScene/SCNView allocation.
             if shotEngine == nil {
                 LoadingSplash()
             }
 
             if let engine = shotEngine {
-                ArcherySceneView(
+                MarksmanSceneView(
                     engine: engine,
-                    fireTrigger: arrowFlying,
+                    fireTrigger: bulletFlying,
                     shot: lastShot,
                     resetNonce: resetNonce,
                     shooterRifleColorHex: match.player(at: match.currentShooter).rifleColorHex,
@@ -76,7 +76,7 @@ struct GameView: View {
                 RifleControlOverlay(
                     engine: engine,
                     sightZoomed: $sightZoomed,
-                    onRelease: handleRelease
+                    onFire: handleFire
                 )
                 // Disable taps ONLY for online / iMessage matches when
                 // it's the opponent's turn. Pass-and-play always keeps
@@ -231,13 +231,13 @@ struct GameView: View {
         }
     }
 
-    /// drawProgress 0…1 derived from the engine's stage — drives the ReticleView's
+    /// aimProgress 0…1 derived from the engine's stage — drives the ReticleView's
     /// aperture and pin scale.
-    private func drawProgressValue(for stage: DrawStage) -> Double {
+    private func aimProgressValue(for stage: ShotStage) -> Double {
         switch stage {
-        case .idle, .released: return 0
-        case .drawing(let p): return Double(p)
-        case .fullDraw, .overdraw: return 1
+        case .idle, .fired: return 0
+        case .raising(let p): return Double(p)
+        case .holding, .overheld: return 1
         }
     }
 
@@ -317,7 +317,7 @@ struct GameView: View {
         )
         shotEngine = engine
         lastShot = nil
-        arrowFlying = false
+        bulletFlying = false
         sightZoomed = false
         scorePopup = nil
         hapticStageMarker = .idle
@@ -330,47 +330,47 @@ struct GameView: View {
         resetNonce += 1
     }
 
-    private func handleStageChange(_ stage: DrawStage) {
+    private func handleStageChange(_ stage: ShotStage) {
         // Granular haptic cues + auto sight zoom on full draw.
         switch (hapticStageMarker, stage) {
-        case (.idle, .drawing):
-            haptics.drawStarted()
-        case (.drawing, .fullDraw):
-            haptics.fullDrawReached()
+        case (.idle, .raising):
+            haptics.aimStarted()
+        case (.raising, .holding):
+            haptics.holdingReached()
             withAnimation(.easeInOut(duration: 0.25)) { sightZoomed = true }
-        case (.fullDraw, .overdraw):
-            haptics.overdrawWarning()
+        case (.holding, .overheld):
+            haptics.overheldWarning()
         default:
             break
         }
         switch stage {
-        case .idle, .released, .drawing:
+        case .idle, .fired, .raising:
             if sightZoomed { withAnimation(.easeInOut(duration: 0.18)) { sightZoomed = false } }
-        case .fullDraw, .overdraw:
+        case .holding, .overheld:
             if !sightZoomed { withAnimation(.easeInOut(duration: 0.25)) { sightZoomed = true } }
         }
         // Overdraw auto-release safety: if the engine fired the shot on its own
-        // (player held past holdToOverdraw + 1s without lifting), the touch-up
-        // handler may never run. Detect the .released stage here and trigger the
+        // (player held past holdToOverheld + 1s without lifting), the touch-up
+        // handler may never run. Detect the .fired stage here and trigger the
         // arrow-flight flow exactly once.
-        if case .released = stage,
-           !arrowFlying,
+        if case .fired = stage,
+           !bulletFlying,
            let engine = shotEngine,
            let auto = engine.completedShot,
            lastShot?.id != auto.id {
-            startArrowFlight(for: auto)
+            startBulletFlight(for: auto)
         }
         hapticStageMarker = stage
     }
 
-    private func handleRelease() {
+    private func handleFire() {
         guard let engine = shotEngine else { return }
         // If the engine has already auto-fired (overdraw), use its stored shot;
         // otherwise pull a new one via release().
         let shot: Shot
-        if let already = engine.completedShot, lastShot?.id != already.id, !arrowFlying {
+        if let already = engine.completedShot, lastShot?.id != already.id, !bulletFlying {
             shot = already
-        } else if let manual = engine.release() {
+        } else if let manual = engine.fire() {
             shot = manual
         } else {
             return
@@ -381,13 +381,13 @@ struct GameView: View {
         // on the main thread — contributing to the "tap feels frozen"
         // perception on iPhone 17 Pro Max. If we need this again, gate
         // it behind a #if DEBUG flag or a runtime toggle.
-        startArrowFlight(for: shot)
+        startBulletFlight(for: shot)
     }
 
-    private func startArrowFlight(for shot: Shot) {
-        haptics.arrowReleased()
+    private func startBulletFlight(for shot: Shot) {
+        haptics.shotFired()
         audio.playRelease()
-        arrowFlying = true
+        bulletFlying = true
         lastShot = shot
         if shot.score >= 8 {
             slowMo = true
@@ -395,8 +395,8 @@ struct GameView: View {
         // Safety fallback: force-advance if SCNAction completion is somehow missed.
         let snapshotShot = shot
         DispatchQueue.main.asyncAfter(deadline: .now() + 7.5) {
-            if self.arrowFlying && self.lastShot?.id == snapshotShot.id {
-                pinlog("startArrowFlight 7.5s watchdog FIRED — forcing landed")
+            if self.bulletFlying && self.lastShot?.id == snapshotShot.id {
+                pinlog("startBulletFlight 7.5s watchdog FIRED — forcing landed")
                 self.handleArrowLanded()
             }
         }
@@ -411,7 +411,7 @@ struct GameView: View {
         processedLandingForShot = shot.id
 
         audio.playImpact(score: shot.score, target: shot.station.target)
-        haptics.arrowLanded(score: shot.score)
+        haptics.shotLanded(score: shot.score)
 
         // Per-shot leaderboards — fires the longest-shot and (when
         // applicable) the Olympic ten-ring boards. Always a local shot:
@@ -527,7 +527,7 @@ struct GameView: View {
             // Recovery: if we're still stuck on this shot's landing (shotEngine still
             // points at the released engine, no new engine created), force-progress.
             let stillStuck: Bool
-            if let stage = self.shotEngine?.stage, case .released = stage {
+            if let stage = self.shotEngine?.stage, case .fired = stage {
                 stillStuck = self.shotEngine?.completedShot?.id == landedShotID
             } else {
                 stillStuck = false
@@ -594,14 +594,14 @@ struct ScorePopupView: View {
 // MARK: - Loading splash
 
 /// Lightweight splash rendered during the moment between GameView mounting
-/// and ShotEngine + ArcheryScene becoming ready. Pure SwiftUI — no SceneKit,
+/// and ShotEngine + MarksmanScene becoming ready. Pure SwiftUI — no SceneKit,
 /// no heavy work — so it can paint instantly on the same frame as the
 /// rematch / start-match button tap. Without this, the user perceives the
 /// route change as a 1-2 second freeze while SwiftUI is busy allocating the
 /// SCN scene tree before any pixel of the new screen is painted.
 struct LoadingSplash: View {
     @State private var spin = false
-    private let peepGreen = Color(red: 0.78, green: 0.95, blue: 0.20)
+    private let brass = Color(red: 0.78, green: 0.95, blue: 0.20)
 
     var body: some View {
         ZStack {
@@ -618,9 +618,9 @@ struct LoadingSplash: View {
                 // Peep-ring + spinning arrow tip — references the in-game sight.
                 ZStack {
                     Circle()
-                        .stroke(peepGreen, lineWidth: 4)
+                        .stroke(brass, lineWidth: 4)
                         .frame(width: 84, height: 84)
-                        .shadow(color: peepGreen.opacity(0.6), radius: 18)
+                        .shadow(color: brass.opacity(0.6), radius: 18)
                     Image(systemName: "arrow.up")
                         .font(.system(size: 32, weight: .heavy))
                         .foregroundStyle(.white)
@@ -676,7 +676,7 @@ struct WaitingForOpponentOverlay: View {
     let opponentName: String
     let onBackToMenu: () -> Void
 
-    private let peepGreen = Color(red: 0.78, green: 0.95, blue: 0.20)
+    private let brass = Color(red: 0.78, green: 0.95, blue: 0.20)
 
     var body: some View {
         ZStack {
@@ -690,8 +690,8 @@ struct WaitingForOpponentOverlay: View {
 
                 Image(systemName: "hourglass")
                     .font(.system(size: 64, weight: .bold))
-                    .foregroundStyle(peepGreen)
-                    .shadow(color: peepGreen.opacity(0.5), radius: 18)
+                    .foregroundStyle(brass)
+                    .shadow(color: brass.opacity(0.5), radius: 18)
 
                 VStack(spacing: 6) {
                     Text(opponentName)
@@ -735,7 +735,7 @@ struct WaitingForOpponentOverlay: View {
 struct IMessageReturnOverlay: View {
     let onSendBack: () -> Void
 
-    private let peepGreen = Color(red: 0.78, green: 0.95, blue: 0.20)
+    private let brass = Color(red: 0.78, green: 0.95, blue: 0.20)
 
     var body: some View {
         ZStack {
@@ -749,8 +749,8 @@ struct IMessageReturnOverlay: View {
 
                 Image(systemName: "paperplane.fill")
                     .font(.system(size: 56, weight: .bold))
-                    .foregroundStyle(peepGreen)
-                    .shadow(color: peepGreen.opacity(0.55), radius: 18)
+                    .foregroundStyle(brass)
+                    .shadow(color: brass.opacity(0.55), radius: 18)
 
                 VStack(spacing: 6) {
                     Text("Send your turn back")
@@ -773,11 +773,11 @@ struct IMessageReturnOverlay: View {
                     .padding(.horizontal, 32)
                     .padding(.vertical, 14)
                     .background(
-                        LinearGradient(colors: [peepGreen, peepGreen.opacity(0.75)],
+                        LinearGradient(colors: [brass, brass.opacity(0.75)],
                                        startPoint: .top, endPoint: .bottom)
                     )
                     .clipShape(Capsule())
-                    .shadow(color: peepGreen.opacity(0.55), radius: 14)
+                    .shadow(color: brass.opacity(0.55), radius: 14)
                 }
                 .padding(.top, 6)
             }

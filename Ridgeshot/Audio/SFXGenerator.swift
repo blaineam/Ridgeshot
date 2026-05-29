@@ -28,7 +28,7 @@ enum SFXGenerator {
     ///      windowed to the first 50 ms only, weighted toward 2-4 kHz by
     ///      tiny biquad-style smoothing. This is what people perceive as
     ///      the "snap" of the round breaking the sound barrier.
-    static func bowstringRelease(sampleRate: Double) -> AVAudioPCMBuffer {
+    static func triggerBreak(sampleRate: Double) -> AVAudioPCMBuffer {
         let duration: Double = 0.30
         // Pre-compute one running noise state so the lowpass on the body
         // has memory between samples.

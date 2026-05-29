@@ -5,7 +5,7 @@ import Foundation
 /// strings, occasional low percussive wood (tom-like), a distant prairie
 /// wind layer, and the rare bird call. Patient, deliberate, sparse.
 ///
-/// Originally an E-minor pentatonic pluck loop tuned for an archery game.
+/// Originally an E-minor pentatonic pluck loop tuned for an marksman game.
 /// Retuned for Ridgeshot: lower key (D minor), slower note rate, brass
 /// formants on the pad, low tom hits on irregular boundaries, a pink-ish
 /// noise wind layer with slow LFO envelopes, and a sparse glissando bird

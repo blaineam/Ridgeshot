@@ -16,10 +16,10 @@ public final class SwayCalculator {
     /// `reset()`, intentionally OFFSET from (0,0) so the sway never has a
     /// predictable "passes through bullseye" oscillation a player could time.
     private var anchor: SIMD2<Double> = .zero
-    private let config: DrawConfig
+    private let config: ShotConfig
     private var timeSinceLastJerk: Double = 0
 
-    public init(config: DrawConfig = .default) {
+    public init(config: ShotConfig = .default) {
         self.config = config
         self.rng = SystemRandomNumberGenerator()
     }
@@ -62,7 +62,7 @@ public final class SwayCalculator {
     /// Returns current 2D offset in meters on the target plane.
     public func step(dt: Double, holdSeconds: Double) -> SIMD2<Double> {
         // Fatigue ramp: 0 → 1 as hold approaches overdraw, then >1 past it.
-        let normalized = holdSeconds / config.holdToOverdraw
+        let normalized = holdSeconds / config.holdToOverheld
         let fatigue = normalized < 1 ? normalized : (1 + (normalized - 1) * 3.0)
 
         // Amplitude of the random walk.

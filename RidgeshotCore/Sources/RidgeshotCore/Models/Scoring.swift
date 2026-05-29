@@ -3,7 +3,7 @@ import Foundation
 public enum Scoring {
 
     /// Olympic 122cm boss: 10 ring at 6.1cm radius, then 12.2cm wide rings out to 61cm.
-    /// https://www.worldarchery.sport/sport/equipment/targets
+    /// https://www.worldmarksman.sport/sport/equipment/targets
     public static func olympicScore(hitRadiusMeters r: Double) -> Int {
         let ringWidth = 0.061  // 12.2cm diameter rings → 6.1cm increments
         if r <= ringWidth { return 10 }

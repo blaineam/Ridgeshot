@@ -24,11 +24,11 @@ final class HapticsManager: ObservableObject {
         notification.prepare()
     }
 
-    func drawStarted() { fire(soft) }
-    func fullDrawReached() { fire(mediumImpact) }
-    func overdrawWarning() { fire(heavyImpact) }
-    func arrowReleased() { fire(rigid) }
-    func arrowLanded(score: Int) {
+    func aimStarted() { fire(soft) }
+    func holdingReached() { fire(mediumImpact) }
+    func overheldWarning() { fire(heavyImpact) }
+    func shotFired() { fire(rigid) }
+    func shotLanded(score: Int) {
         if score >= 10 { notification.notificationOccurred(.success) }
         else if score == 0 { notification.notificationOccurred(.error) }
         else { fire(mediumImpact) }

@@ -3,7 +3,7 @@ import SwiftUI
 import Messages
 import RidgeshotCore
 
-/// iMessage extension: turn-by-turn 1v1 archery played entirely inside
+/// iMessage extension: turn-by-turn 1v1 marksman played entirely inside
 /// the bubble.
 ///
 /// Flow:

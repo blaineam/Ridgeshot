@@ -26,7 +26,7 @@ struct ResultsView: View {
                     .font(.caption2.bold())
                     .foregroundStyle(.white.opacity(0.6))
                     .padding(.horizontal)
-                Text("Each end is a group of \(match.format.shotsPerEnd) arrows. \(match.format.endsCount) ends per match.")
+                Text("Each end is a group of \(match.format.shotsPerEnd) shots. \(match.format.endsCount) ends per match.")
                     .font(.caption2)
                     .foregroundStyle(.white.opacity(0.55))
                     .padding(.horizontal)
@@ -51,7 +51,7 @@ struct ResultsView: View {
                 Button {
                     // Defer the route change one runloop tick so SwiftUI
                     // can render the button's tap-highlight feedback BEFORE
-                    // the heavy GameView mount work (ArcheryScene init,
+                    // the heavy GameView mount work (MarksmanScene init,
                     // ShotEngine setup, SCNView creation) blocks the main
                     // thread. Without this defer, the tap "feels frozen"
                     // because UIKit hasn't drawn the tap state yet by the
@@ -124,24 +124,24 @@ private struct EndRow: View {
     let match: Match
     let end: Int
     var body: some View {
-        let p1Arrows = arrows(for: .one)
-        let p2Arrows = arrows(for: .two)
+        let p1Shots = arrows(for: .one)
+        let p2Shots = arrows(for: .two)
         HStack {
             Text("End \(end + 1)").font(.caption.monospaced()).frame(width: 54, alignment: .leading)
             HStack(spacing: 4) {
-                ForEach(p1Arrows.indices, id: \.self) { i in
-                    Text("\(p1Arrows[i])").font(.caption2.monospaced())
+                ForEach(p1Shots.indices, id: \.self) { i in
+                    Text("\(p1Shots[i])").font(.caption2.monospaced())
                         .frame(width: 18, height: 18)
-                        .background(ringColor(for: p1Arrows[i]))
+                        .background(ringColor(for: p1Shots[i]))
                         .clipShape(Circle())
                 }
             }
             Spacer()
             HStack(spacing: 4) {
-                ForEach(p2Arrows.indices, id: \.self) { i in
-                    Text("\(p2Arrows[i])").font(.caption2.monospaced())
+                ForEach(p2Shots.indices, id: \.self) { i in
+                    Text("\(p2Shots[i])").font(.caption2.monospaced())
                         .frame(width: 18, height: 18)
-                        .background(ringColor(for: p2Arrows[i]))
+                        .background(ringColor(for: p2Shots[i]))
                         .clipShape(Circle())
                 }
             }
@@ -170,7 +170,7 @@ private struct EndRow: View {
 
 /// Tiny key explaining the colour-coded score chips above. Without this, the
 /// per-end coloured pills in EndRow are just numbers on coloured dots — the
-/// user has no way to map "yellow = 10 or 11" without prior archery knowledge.
+/// user has no way to map "yellow = 10 or 11" without prior marksman knowledge.
 private struct ScoringLegend: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {

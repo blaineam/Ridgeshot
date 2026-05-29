@@ -11,7 +11,7 @@ import RidgeshotCore
 /// camera with no root rotation.
 ///
 /// Because the root origin == the bullseye, parenting this under
-/// `ArcheryScene.targetNode` (placed at world (0, bullseyeY, -distance))
+/// `MarksmanScene.targetNode` (placed at world (0, bullseyeY, -distance))
 /// puts the bullseye exactly at the camera's lookAt target. That means the
 /// SwiftUI peep overlay's centre (screen centre) aligns pixel-perfect with
 /// the scoring centre, and aim=0 → arrow lands at the bullseye visually.

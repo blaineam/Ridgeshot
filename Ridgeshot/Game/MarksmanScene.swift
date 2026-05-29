@@ -4,13 +4,13 @@ import simd
 import UIKit
 import RidgeshotCore
 
-/// Low-poly archery range. Flat-shaded geometry, palette-driven colors, no PBR.
+/// Low-poly marksman range. Flat-shaded geometry, palette-driven colors, no PBR.
 /// Distant objects fade toward the horizon haze for atmospheric depth.
 ///
 /// Built once per match. Per-shot updates go through `updateForStation(_:)` —
 /// rebuilding the entire scene every shot was freezing devices because of the
 /// ~200-node allocation cost (trees, grass, mountains, snow drifts, etc.).
-final class ArcheryScene: SCNScene {
+final class MarksmanScene: SCNScene {
 
     /// Mutable on purpose: `updateForStation` swaps fields that depend on it.
     /// Theme/timeOfDay/weather stay at the initial values for the whole match
@@ -997,7 +997,7 @@ final class ArcheryScene: SCNScene {
         restoreFirstPerson()
     }
 
-    /// Direct camera FOV — caller passes the exact value tied to drawProgress so
+    /// Direct camera FOV — caller passes the exact value tied to aimProgress so
     /// zoom moves in lock-step with the bow draw. No internal blend.
     func setCameraFOV(_ newFOV: CGFloat) {
         guard let cam = cameraNode.camera else { return }
@@ -1008,8 +1008,8 @@ final class ArcheryScene: SCNScene {
         SCNTransaction.commit()
     }
 
-    func setDrawProgress(_ progress: CGFloat) {
-        rig.setDrawProgress(progress)
+    func setAimProgress(_ progress: CGFloat) {
+        rig.setAimProgress(progress)
     }
 
     /// Set the bow's riser/limb colour — used to render each player's preferred colour

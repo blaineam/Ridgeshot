@@ -78,16 +78,16 @@ targets:
       # the pending-outgoing-turn payload from shared UserDefaults.
       - path: Shared
       # Embed the FULL SceneKit game in the iMessage extension so the
-      # recipient can take their turn in the actual 3D archery range
+      # recipient can take their turn in the actual 3D marksman range
       # without an app redirect. The Ridgeshot/Game folder is pure
       # SceneKit + Palette / texture helpers — no env-object deps, so it
       # links cleanly into the extension. We also pull in the three
-      # SwiftUI gameplay views (ArcherySceneView, ReticleView,
+      # SwiftUI gameplay views (MarksmanSceneView, ReticleView,
       # RifleControlOverlay) that the extension's InMessageGameView
       # composes. HUDView is NOT shared (depends on UnitsPreference);
       # the extension uses its own minimal HUD chips instead.
       - path: Ridgeshot/Game
-      - path: Ridgeshot/UI/ArcherySceneView.swift
+      - path: Ridgeshot/UI/MarksmanSceneView.swift
       - path: Ridgeshot/UI/ReticleView.swift
       - path: Ridgeshot/UI/RifleControlOverlay.swift
     settings:

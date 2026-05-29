@@ -152,7 +152,7 @@ struct Palette: Sendable {
             // Coastal bluff: pale sandy ground, sun-bleached dune grass, chalky
             // cliffs (very desaturated mountains), saturated sea-sky blue. The
             // ocean itself is added as a blue plane behind the target in
-            // ArcheryScene — that's the strongest "this is the coast" cue.
+            // MarksmanScene — that's the strongest "this is the coast" cue.
             return Palette(
                 skyTop:       UIColor(r: 60,  g: 142, b: 220),
                 skyHorizon:   UIColor(r: 196, g: 224, b: 232),

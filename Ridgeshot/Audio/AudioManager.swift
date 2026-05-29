@@ -146,7 +146,7 @@ final class AudioManager: ObservableObject {
         // keeps the timing tight without the main-thread overhead of three
         // separate dispatch hops per shot.
         let rate = sfxSampleRate
-        playOneShot(generator: SFXGenerator.bowstringRelease(sampleRate: rate))
+        playOneShot(generator: SFXGenerator.triggerBreak(sampleRate: rate))
         let brass = SFXGenerator.brassEject(sampleRate: rate)
         let bolt  = SFXGenerator.boltCycle(sampleRate: rate)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) { [weak self] in

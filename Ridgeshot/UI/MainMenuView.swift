@@ -28,7 +28,7 @@ struct MainMenuView: View {
     /// the active format pill, and button highlights so the brand reads.
     /// Replaces the old Pinline fluorescent peep-green; "forest + brass" is
     /// the Ridgeshot aesthetic (classy outdoor sport, not tactical).
-    private let peepGreen = Color(red: 0.78, green: 0.58, blue: 0.28)
+    private let brass = Color(red: 0.78, green: 0.58, blue: 0.28)
 
     var body: some View {
         ZStack {
@@ -116,14 +116,12 @@ struct MainMenuView: View {
                 ForegroundHill(color: Color(red: 0.06, green: 0.10, blue: 0.09))
                     .ignoresSafeArea()
 
-                // Hero target — centred above the RIDGESHOT title so the
-                // bullseye reads as the menu's focal point. Bumped up in
-                // scale and opacity from the original "middle-right tiny
-                // bullseye for flavour" placement.
-                DistantTarget()
+                // Hero reticle — centred above the RIDGESHOT title so the
+                // Christmas-tree subtension reads as the menu's focal point.
+                MenuReticle()
                     .scaleEffect(2.4)
                     .position(x: geo.size.width * 0.5, y: geo.size.height * 0.18)
-                    .opacity(0.9)
+                    .opacity(0.95)
                     .shadow(color: .black.opacity(0.5), radius: 12, y: 4)
             }
         }
@@ -159,24 +157,29 @@ struct MainMenuView: View {
     }
 
     private var titleBlock: some View {
-        // Bigger title on iPad so it doesn't look lost in the extra vertical
-        // real estate. iPhone keeps the original size.
-        let titleSize: CGFloat = isWide ? 104 : 68
+        // Title: bigger on iPad, comfortably sized on iPhone so 9 letters
+        // + kerning + horizontal padding never trip a line wrap. Belt-
+        // and-suspenders: lineLimit(1) + minimumScaleFactor so any
+        // smaller-than-default device (mini, Dynamic Type bumps) still
+        // renders the title on a single line.
+        let titleSize: CGFloat = isWide ? 104 : 56
+        let titleKerning: CGFloat = isWide ? 12 : 6
         return VStack(spacing: 10) {
-            // Title with a brass underglow and a bone-cream → brass body
-            // gradient — classy outdoor sport, polished receiver lettering
-            // rather than the old Pinline neon-on-fire-orange treatment.
             ZStack {
                 Text("RIDGESHOT")
                     .font(.system(size: titleSize, weight: .black, design: .rounded))
-                    .kerning(12)
-                    .foregroundStyle(peepGreen)
+                    .kerning(titleKerning)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .foregroundStyle(brass)
                     .blur(radius: 18)
                     .opacity(0.7)
 
                 Text("RIDGESHOT")
                     .font(.system(size: titleSize, weight: .black, design: .rounded))
-                    .kerning(12)
+                    .kerning(titleKerning)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                     .foregroundStyle(LinearGradient(
                         colors: [
                             Color(red: 0.94, green: 0.92, blue: 0.84),
@@ -187,18 +190,19 @@ struct MainMenuView: View {
                     ))
                     .shadow(color: .black.opacity(0.5), radius: 0, y: 2)
             }
+            .padding(.horizontal, 16)
             .scaleEffect(titleAppeared ? 1.0 : 0.85)
             .opacity(titleAppeared ? 1 : 0)
 
             HStack(spacing: 14) {
                 Image(systemName: "scope")
-                    .foregroundStyle(peepGreen.opacity(0.85))
-                Text("TAP · HOLD · RELEASE")
+                    .foregroundStyle(brass.opacity(0.85))
+                Text("TAP · HOLD · FIRE")
                     .font(.system(size: 13, weight: .heavy, design: .rounded))
                     .tracking(5)
                     .foregroundStyle(.white.opacity(0.85))
                 Image(systemName: "scope")
-                    .foregroundStyle(peepGreen.opacity(0.85))
+                    .foregroundStyle(brass.opacity(0.85))
             }
             .opacity(titleAppeared ? 1 : 0)
         }
@@ -208,13 +212,13 @@ struct MainMenuView: View {
 
     private var controls: some View {
         VStack(spacing: 14) {
-            FormatPicker(selection: $selectedFormat, accent: peepGreen)
+            FormatPicker(selection: $selectedFormat, accent: brass)
                 .padding(.bottom, 4)
 
             MenuButton(
                 title: "Pass-and-play",
                 systemImage: "person.2.fill",
-                accent: peepGreen
+                accent: brass
             ) {
                 haptics.uiSelect()
                 session.startLocalMatch(format: selectedFormat)
@@ -222,7 +226,7 @@ struct MainMenuView: View {
             MenuButton(
                 title: "Online match",
                 systemImage: "antenna.radiowaves.left.and.right",
-                accent: peepGreen
+                accent: brass
             ) {
                 // Go to the Game Center turn-based lobby. The matchmaker UI
                 // there lets the user pick: quick match, invite a friend,
@@ -233,7 +237,7 @@ struct MainMenuView: View {
             MenuButton(
                 title: "Leaderboard",
                 systemImage: "trophy.fill",
-                accent: peepGreen
+                accent: brass
             ) {
                 haptics.uiSelect()
                 session.route = .leaderboard
@@ -332,18 +336,78 @@ private struct ForegroundHill: View {
 
 /// A miniature bullseye floating in the distance — pure decoration, ties the
 /// menu visually to the game's targets. Cream / charcoal / brass rings instead
-/// of the archery red-yellow-blue, so it reads as a long-range steel plate
-/// rather than an Olympic paper face.
-private struct DistantTarget: View {
+/// Small Christmas-tree reticle echoing the in-game scope picture.
+/// Drawn flat in a Canvas — etched bone crosshair + tree-pattern
+/// elevation hashes + a brass illuminated center dot.
+private struct MenuReticle: View {
     var body: some View {
-        ZStack {
-            Circle().fill(Color(red: 0.94, green: 0.92, blue: 0.84)).frame(width: 38)
-            Circle().fill(Color(red: 0.14, green: 0.18, blue: 0.16)).frame(width: 30)
-            Circle().fill(Color(red: 0.94, green: 0.92, blue: 0.84)).frame(width: 22)
-            Circle().fill(Color(red: 0.72, green: 0.42, blue: 0.22)).frame(width: 14)
-            Circle().fill(Color(red: 0.94, green: 0.92, blue: 0.84)).frame(width: 6)
+        Canvas { ctx, size in
+            let center = CGPoint(x: size.width / 2, y: size.height / 2)
+            let etch = Color(red: 0.94, green: 0.92, blue: 0.84).opacity(0.92)
+            let brass = Color(red: 0.92, green: 0.70, blue: 0.32)
+
+            // Horizontal hair with center gap
+            let crossLen: CGFloat = size.width * 0.40
+            let crossGap: CGFloat = size.width * 0.05
+            let crossWidth: CGFloat = max(1.2, size.width * 0.028)
+            var hLeft = Path()
+            hLeft.move(to: CGPoint(x: center.x - crossLen, y: center.y))
+            hLeft.addLine(to: CGPoint(x: center.x - crossGap, y: center.y))
+            ctx.stroke(hLeft, with: .color(etch), lineWidth: crossWidth)
+            var hRight = Path()
+            hRight.move(to: CGPoint(x: center.x + crossGap, y: center.y))
+            hRight.addLine(to: CGPoint(x: center.x + crossLen, y: center.y))
+            ctx.stroke(hRight, with: .color(etch), lineWidth: crossWidth)
+
+            // Vertical hair (short up, longer down to make room for the tree)
+            var vUp = Path()
+            vUp.move(to: CGPoint(x: center.x, y: center.y - crossLen * 0.55))
+            vUp.addLine(to: CGPoint(x: center.x, y: center.y - crossGap))
+            ctx.stroke(vUp, with: .color(etch), lineWidth: crossWidth)
+            var vDown = Path()
+            vDown.move(to: CGPoint(x: center.x, y: center.y + crossGap))
+            vDown.addLine(to: CGPoint(x: center.x, y: center.y + crossLen))
+            ctx.stroke(vDown, with: .color(etch), lineWidth: crossWidth)
+
+            // Christmas-tree elevation hashes below center
+            let hashSpacing = size.width * 0.075
+            let hashWidth = max(1, size.width * 0.022)
+            for i in 1...4 {
+                let y = center.y + CGFloat(i) * hashSpacing
+                let halfHash = size.width * 0.05 + CGFloat(i - 1) * (size.width * 0.022)
+                var h = Path()
+                h.move(to: CGPoint(x: center.x - halfHash, y: y))
+                h.addLine(to: CGPoint(x: center.x + halfHash, y: y))
+                ctx.stroke(h, with: .color(etch), lineWidth: hashWidth)
+
+                // Windage ticks for rows 2+
+                if i >= 2 {
+                    for t in 1...i {
+                        let dx = halfHash + CGFloat(t) * (size.width * 0.035)
+                        var tickR = Path()
+                        tickR.move(to: CGPoint(x: center.x + dx, y: y - size.width * 0.012))
+                        tickR.addLine(to: CGPoint(x: center.x + dx, y: y + size.width * 0.012))
+                        ctx.stroke(tickR, with: .color(etch), lineWidth: hashWidth * 0.7)
+                        var tickL = Path()
+                        tickL.move(to: CGPoint(x: center.x - dx, y: y - size.width * 0.012))
+                        tickL.addLine(to: CGPoint(x: center.x - dx, y: y + size.width * 0.012))
+                        ctx.stroke(tickL, with: .color(etch), lineWidth: hashWidth * 0.7)
+                    }
+                }
+            }
+
+            // Brass illuminated center dot with soft glow
+            let dotR = size.width * 0.055
+            ctx.fill(
+                Path(ellipseIn: CGRect(
+                    x: center.x - dotR, y: center.y - dotR,
+                    width: dotR * 2, height: dotR * 2
+                )),
+                with: .color(brass)
+            )
         }
-        .shadow(color: .black.opacity(0.4), radius: 6, y: 3)
+        .frame(width: 60, height: 60)
+        .shadow(color: Color(red: 0.95, green: 0.62, blue: 0.20).opacity(0.55), radius: 8)
     }
 }
 

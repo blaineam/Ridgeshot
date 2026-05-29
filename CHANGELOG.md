@@ -5,36 +5,6 @@ All notable changes to Ridgeshot will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.1.0] — 2026-05-28
-
-### Added
-
-- **Steel Plate mode.** New target kind + match mode: an AR500-style
-  hanging plate with concentric scoring (10/9/8 rings at 5/10/15 cm).
-  Reuses the existing `thwack` ping for hit feedback. Procedural plate
-  geometry includes hanging chains and a wood post frame.
-- **Bottle Blast mode.** New match mode that cycles small (beer),
-  medium, and large (wine) glass bottles on a fence rail at varying
-  distances. Smaller bottle = more points (15 / 10 / 5). Hits trigger
-  a procedurally-synthesized glass-shatter SFX (sharp transient,
-  three inharmonic high-freq partials, cascading shards, faint rail
-  rumble) and a `SCNParticleSystem` shard burst tinted to the bottle's
-  glass colour.
-
-### Fixed
-
-- **Rifle distance range.** Station generator was still drawing from
-  Pinline's 18–50 m archery range. Now draws from 100–800 yd with a
-  cube-biased distribution toward closer shots — most rounds sit in
-  100–500 yd with occasional bombers stretching the reticle's
-  Christmas tree.
-
-### Changed
-
-- `playImpact` is now target-aware: bottle targets route to
-  `glassBreak`, steel/Olympic/animals continue to use intensity-mapped
-  `thwack`, misses still use the dirt-thud `miss`.
-
 ## [1.0.0] — 2026-05-28
 
 Initial App Store release.
@@ -59,9 +29,21 @@ Initial App Store release.
   doesn't move the round meaningfully at our muzzle velocity). HUD
   shows a rotating arrow and a speed chip in mph or m/s; a flag in
   the scene confirms the call visually.
-- **Olympic concentric-ring targets.** Classic ten-ring boss with
-  X / 10 / 9 / 8 / 7 / 6 / 5 / 4 / 3 / 2 / 1 scoring. X centre counts
-  as 10 + tiebreaker.
+- **Olympic concentric-ring targets.** ISSF rifle-style paper face —
+  white card with a solid black aiming bull surrounded by thin
+  concentric scoring rings. X / 10 / 9 / 8 / 7 / 6 / 5 / 4 / 3 / 2 / 1
+  scoring; X centre counts as 10 + tiebreaker.
+- **Steel Plate mode.** AR500-style hanging steel plate with concentric
+  scoring (10 / 9 / 8 rings at 5 / 10 / 15 cm). Procedural plate
+  geometry includes hanging chains and a wood post frame. Hits use
+  the bright steel-ping confirmation tone.
+- **Bottle Blast mode.** Fence rail of glass bottles cycling small
+  (beer), medium, and large (wine) sizes at varying distances.
+  Smaller bottle = more points (15 / 10 / 5). Hits trigger a
+  procedurally-synthesised glass-shatter SFX (sharp transient + three
+  inharmonic high-freq partials + cascading shards + faint rail
+  rumble) and an `SCNParticleSystem` shard burst tinted to the
+  bottle's glass colour.
 - **Walking 3D animal targets.** Whitetail deer, elk, pronghorn, and
   wild boar — each with a procedural four-beat gait and a waypoint
   pathing system that loops them through the visible scene. Painted

@@ -8,10 +8,10 @@ struct RifleControlOverlay: View {
 
     @ObservedObject var engine: ShotEngine
     @Binding var sightZoomed: Bool
-    let onRelease: () -> Void
+    let onFire: () -> Void
 
     @State private var dragAnchor: CGSize = .zero
-    /// Translation snapshot taken the first frame at .fullDraw. All aim-drag
+    /// Translation snapshot taken the first frame at .holding. All aim-drag
     /// math is relative to THIS, not the initial touch-down — so the natural
     /// downward drift of a finger pulling the bow back doesn't register as
     /// aim before the peep ring is even open.
@@ -28,18 +28,18 @@ struct RifleControlOverlay: View {
                                 handleDragChange(value: value, size: geo.size)
                             }
                             .onEnded { _ in
-                                handleRelease()
+                                handleFire()
                             }
                     )
 
                 VStack {
                     Spacer()
-                    DrawIndicator(stage: engine.stage, hold: engine.holdSeconds)
+                    AimIndicator(stage: engine.stage, hold: engine.holdSeconds)
                         .padding(.bottom, sightZoomed ? 78 : 36)
                 }
             }
         }
-        // Match ReticleView/ArcherySceneView so geo.size.width is the FULL screen
+        // Match ReticleView/MarksmanSceneView so geo.size.width is the FULL screen
         // width — needed for drag-pt → meter conversion to land at the same pin
         // screen position ReticleView computes from its own GeometryReader.
         .ignoresSafeArea()
@@ -48,11 +48,11 @@ struct RifleControlOverlay: View {
     private func handleDragChange(value: DragGesture.Value, size: CGSize) {
         switch engine.stage {
         case .idle:
-            engine.beginDraw()
+            engine.beginAim()
             dragAnchor = value.translation
             fullDrawAnchor = nil
             engine.aimAdjustTarget = .zero
-        case .drawing:
+        case .raising:
             // INTENTIONALLY IGNORE drag during the draw phase. Pulling the
             // bow takes ~300ms of holding the screen, during which the
             // player's finger drifts a few dozen points — almost always
@@ -60,7 +60,7 @@ struct RifleControlOverlay: View {
             // aim and the arrow flies wildly low before the peep ring even
             // finishes opening.
             break
-        case .fullDraw, .overdraw:
+        case .holding, .overheld:
             // First frame at full draw: re-anchor the drag baseline here.
             if fullDrawAnchor == nil {
                 fullDrawAnchor = value.translation
@@ -75,21 +75,21 @@ struct RifleControlOverlay: View {
                 x: Double(dx) * mPerPoint,
                 y: Double(-dy) * mPerPoint
             )
-        case .released:
+        case .fired:
             break
         }
     }
 
-    private func handleRelease() {
+    private func handleFire() {
         sightZoomed = false
         // Clear the per-shot anchor so the next shot starts fresh.
         fullDrawAnchor = nil
-        onRelease()
+        onFire()
     }
 }
 
-private struct DrawIndicator: View {
-    let stage: DrawStage
+private struct AimIndicator: View {
+    let stage: ShotStage
     let hold: Double
 
     var body: some View {
@@ -122,19 +122,19 @@ private struct DrawIndicator: View {
     private var progress: CGFloat {
         switch stage {
         case .idle: return 0
-        case .drawing(let p): return CGFloat(p)
-        case .fullDraw, .overdraw, .released: return 1
+        case .raising(let p): return CGFloat(p)
+        case .holding, .overheld, .fired: return 1
         }
     }
 
     private var label: String {
         switch stage {
-        case .idle: return "Tap and hold to draw"
-        case .drawing: return "Drawing…"
-        case .fullDraw:
-            return String(format: "Full draw • %.1fs", hold)
-        case .overdraw: return "OVERDRAW"
-        case .released: return "Released"
+        case .idle: return "Press and hold to aim"
+        case .raising: return "Aiming…"
+        case .holding:
+            return String(format: "Holding • %.1fs", hold)
+        case .overheld: return "OVERDRAW"
+        case .fired: return "Fired"
         }
     }
 }

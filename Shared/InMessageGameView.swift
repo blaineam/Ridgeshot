@@ -2,9 +2,9 @@ import SwiftUI
 import SceneKit
 import RidgeshotCore
 
-/// Self-contained 3D archery view for taking exactly ONE arrow from
-/// inside the iMessage extension. Uses the actual `ArcheryScene` +
-/// `ArcherySceneView` + `ReticleView` + `RifleControlOverlay` from the main
+/// Self-contained 3D marksman view for taking exactly ONE arrow from
+/// inside the iMessage extension. Uses the actual `MarksmanScene` +
+/// `MarksmanSceneView` + `ReticleView` + `RifleControlOverlay` from the main
 /// app (cross-compiled into RidgeshotMessages via project.yml `sources:`
 /// directives), so what the recipient plays inside the bubble is the
 /// real game — not a 2D approximation.
@@ -20,7 +20,7 @@ import RidgeshotCore
 ///   * Mini HUD chips replace the full `HUDView` (which depends on
 ///     UnitsPreference).
 ///
-/// Memory: ArcheryScene runs ~50-80 MB in steady-state. iMessage
+/// Memory: MarksmanScene runs ~50-80 MB in steady-state. iMessage
 /// expanded mode budget is ~120 MB, so we're within the envelope.
 public struct InMessageGameView: View {
 
@@ -62,7 +62,7 @@ private struct Content: View {
     @State private var shotEngine: ShotEngine?
     @State private var displayLink: InMessageDisplayLink?
     @State private var sightZoomed: Bool = false
-    @State private var arrowFlying: Bool = false
+    @State private var bulletFlying: Bool = false
     @State private var lastShot: Shot?
     @State private var resetNonce: Int = 0
     @State private var scorePopup: IMScorePopup?
@@ -93,9 +93,9 @@ private struct Content: View {
             }
 
             if let engine = shotEngine {
-                ArcherySceneView(
+                MarksmanSceneView(
                     engine: engine,
-                    fireTrigger: arrowFlying,
+                    fireTrigger: bulletFlying,
                     shot: lastShot,
                     resetNonce: resetNonce,
                     shooterRifleColorHex: shooterRifleColorHex,
@@ -110,7 +110,7 @@ private struct Content: View {
                 RifleControlOverlay(
                     engine: engine,
                     sightZoomed: $sightZoomed,
-                    onRelease: handleRelease
+                    onFire: handleFire
                 )
                 .onChange(of: engine.stage) { _, newStage in
                     handleStageChange(newStage)
@@ -161,7 +161,7 @@ private struct Content: View {
         )
         shotEngine = engine
         lastShot = nil
-        arrowFlying = false
+        bulletFlying = false
         sightZoomed = false
         scorePopup = nil
         processedLandingForShot = nil
@@ -171,15 +171,15 @@ private struct Content: View {
         resetNonce += 1
 
         // Screenshot-mode hook: auto-trigger the draw so the App Store
-        // capture script gets a deterministic "peep on bullseye"
+        // capture script gets a deterministic "reticle on bullseye"
         // composition without having to simulate a touch. The engine
-        // ticks to .fullDraw in ~0.3s and holds there until
-        // holdToOverdraw (~6s) — plenty of buffer for the capture
+        // ticks to .holding in ~0.3s and holds there until
+        // holdToOverheld (~6s) — plenty of buffer for the capture
         // window. Aim stays at zero so the pin sits on the bullseye.
         if IMessageScreenshotStub.current == .expandedGameplay {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
                 engine.aimAdjustTarget = .zero
-                engine.beginDraw()
+                engine.beginAim()
             }
         }
     }
@@ -194,45 +194,45 @@ private struct Content: View {
 
     // MARK: - Touch / engine transitions
 
-    private func handleStageChange(_ stage: DrawStage) {
+    private func handleStageChange(_ stage: ShotStage) {
         switch stage {
-        case .idle, .released, .drawing:
+        case .idle, .fired, .raising:
             if sightZoomed { withAnimation(.easeInOut(duration: 0.18)) { sightZoomed = false } }
-        case .fullDraw, .overdraw:
+        case .holding, .overheld:
             if !sightZoomed { withAnimation(.easeInOut(duration: 0.25)) { sightZoomed = true } }
         }
         // Overdraw auto-release safety: if the engine fired on its own,
         // pick up the shot here. Same pattern as GameView.handleStageChange.
-        if case .released = stage,
-           !arrowFlying,
+        if case .fired = stage,
+           !bulletFlying,
            let engine = shotEngine,
            let auto = engine.completedShot,
            lastShot?.id != auto.id {
-            startArrowFlight(for: auto)
+            startBulletFlight(for: auto)
         }
     }
 
-    private func handleRelease() {
+    private func handleFire() {
         guard let engine = shotEngine else { return }
         let shot: Shot
-        if let already = engine.completedShot, lastShot?.id != already.id, !arrowFlying {
+        if let already = engine.completedShot, lastShot?.id != already.id, !bulletFlying {
             shot = already
-        } else if let manual = engine.release() {
+        } else if let manual = engine.fire() {
             shot = manual
         } else {
             return
         }
-        startArrowFlight(for: shot)
+        startBulletFlight(for: shot)
     }
 
-    private func startArrowFlight(for shot: Shot) {
+    private func startBulletFlight(for shot: Shot) {
         InMessageHaptics.fire()
-        arrowFlying = true
+        bulletFlying = true
         lastShot = shot
         // Safety fallback in case SCNAction completion never fires.
         let snapshot = shot
         DispatchQueue.main.asyncAfter(deadline: .now() + 7.5) {
-            if self.arrowFlying && self.lastShot?.id == snapshot.id {
+            if self.bulletFlying && self.lastShot?.id == snapshot.id {
                 self.handleArrowLanded()
             }
         }
@@ -309,7 +309,7 @@ private struct Content: View {
             HStack {
                 Spacer()
                 infoChip(
-                    icon: arrowIcon(for: station.wind),
+                    icon: windIcon(for: station.wind),
                     title: windText,
                     subtitle: windDirectionLabel(for: station.wind)
                 )
@@ -340,7 +340,7 @@ private struct Content: View {
         .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 
-    private func arrowIcon(for wind: Wind) -> String {
+    private func windIcon(for wind: Wind) -> String {
         if abs(wind.lateralComponent) < 0.4 { return "wind" }
         return wind.lateralComponent > 0 ? "arrow.right" : "arrow.left"
     }
@@ -398,7 +398,7 @@ private struct IMScorePopupView: View {
 
 private struct IMLoadingSplash: View {
     @State private var spin = false
-    private let peepGreen = Color(red: 0.78, green: 0.95, blue: 0.20)
+    private let brass = Color(red: 0.78, green: 0.95, blue: 0.20)
     var body: some View {
         ZStack {
             LinearGradient(
@@ -412,9 +412,9 @@ private struct IMLoadingSplash: View {
             VStack(spacing: 18) {
                 ZStack {
                     Circle()
-                        .stroke(peepGreen, lineWidth: 4)
+                        .stroke(brass, lineWidth: 4)
                         .frame(width: 70, height: 70)
-                        .shadow(color: peepGreen.opacity(0.6), radius: 14)
+                        .shadow(color: brass.opacity(0.6), radius: 14)
                     Image(systemName: "arrow.up")
                         .font(.system(size: 28, weight: .heavy))
                         .foregroundStyle(.white)

@@ -5,7 +5,7 @@ import RidgeshotCore
 
 /// First-person low-poly bolt-action rifle rig.
 ///
-/// HIDDEN BETWEEN SHOTS — the rig is completely invisible at drawProgress=0
+/// HIDDEN BETWEEN SHOTS — the rig is completely invisible at aimProgress=0
 /// so the player gets a clean view of the range between shots. The rifle
 /// fades in over the first 15% of the prep, simulating "shouldering the
 /// rifle" from a low-ready hold. This matches the UX of modern marksman
@@ -59,7 +59,7 @@ final class FirstPersonRig {
         self.palette = palette
         buildRifle()
         buildHands()
-        setDrawProgress(0)
+        setAimProgress(0)
         startBreathing()
     }
 
@@ -73,7 +73,7 @@ final class FirstPersonRig {
         }
     }
 
-    func setDrawProgress(_ progress: CGFloat) {
+    func setAimProgress(_ progress: CGFloat) {
         let p = max(0, min(1, progress))
         currentDrawProgress = p
 
@@ -153,7 +153,7 @@ final class FirstPersonRig {
         SCNTransaction.begin()
         SCNTransaction.animationDuration = 0.30
         SCNTransaction.animationTimingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-        setDrawProgress(0)
+        setAimProgress(0)
         SCNTransaction.commit()
     }
 
