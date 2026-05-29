@@ -90,99 +90,114 @@ final class ProceduralMusicPlayer {
         let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frameCount)!
         buffer.frameLength = frameCount
 
-        // Frontier marksman tonality: D minor, low and patient.
-        // D2 = 73.42, A2 = 110.00, F2 = 87.31, C3 = 130.81.
-        // The earlier mix used pure sines and an upper-octave "shimmer"
-        // + a 2400→1600 Hz bird-call glissando — that combination was
-        // what made the loop sound like an old alien cartoon. This pass:
-        //   - kills the bird call entirely
-        //   - drops the high-octave shimmer (D3 sine, 146.83 Hz)
-        //   - replaces the pure-sine string voices with a 3-partial
-        //     harmonic stack (1f + 2f + 3f) and a slower attack/release
-        //   - adds 2nd + 3rd harmonics to the brass pad so the pad has
-        //     orchestral body instead of a synth-pure tone
-        //   - slows the note rate so the loop reads as a film cue, not
-        //     a melody
-        let stringScale: [Double] = [110.00, 130.81, 146.83, 164.81, 196.00]   // A2, C3, D3, E3, G3 — lower register
+        // ── Why this is so spare now ─────────────────────────────────
+        // The two prior passes layered enough modulation on top of pure
+        // sine partials that the loop read as an alien spaceship: a
+        // ~0.04 Hz "breathing" LFO swung the pad amplitude, the pad
+        // stacked 3rd harmonics of root AND fifth (220.26 vs 220.00 Hz
+        // → a 0.26 Hz beat = a wawawawa every 4 seconds), and the
+        // string notes had 5 Hz sine vibrato. All three are classic
+        // "vintage synth lead" tells. None of them belong in a film-
+        // score-style frontier marksman bed.
+        //
+        // Strategy now:
+        //   1. Lock the pad to a single harmonic series of D2 — root +
+        //      octave + perfect twelfth — so every partial is an exact
+        //      integer multiple of one fundamental. Zero beating.
+        //   2. NO amplitude LFOs anywhere. The pad sits at a constant
+        //      level; dynamics come from the overlapping note envelopes
+        //      and the wind layer only.
+        //   3. NO vibrato on notes. Pure long sustained drones with a
+        //      slow attack/release. A real cinematic pedal does not
+        //      wobble — wobble = synth.
+        //   4. Drop the wind flutter LFO. Keep a single very slow gust
+        //      so the wind level still varies but at ~14 s per cycle,
+        //      below the threshold of "wavery".
+        //
+        // Result: a patient harmonic drone with sparse note motion.
+        // Closer to Brian Eno / Ry Cooder pedal-tone work; nothing in
+        // the spectrum to read as a UFO.
+        // ─────────────────────────────────────────────────────────────
 
-        // Note events spaced 5.5…9.0 s apart, each sustained 4.0…7.0 s.
-        // Long, patient, overlapping — the result is a slowly shifting
-        // harmonic bed, not a sequence of distinct notes.
+        // Note scale: keep notes that are JUST-INTONATION harmonics of
+        // the D2 root so they don't beat against the pad. The choices:
+        //   D3 = 2×D2  = 146.83 (octave)
+        //   A3 = 3×D2  = 220.26 (perfect twelfth — fifth + octave)
+        //   D4 = 4×D2  = 293.66 (two octaves)
+        //   F4 ≈ 5×D2  = 367.10 (just-major-third above D4 ≈ F#-flat —
+        //                        the spectral series. Reads as a soft
+        //                        modal colour, neither major nor minor.)
+        // F4 from the 5th harmonic is actually quite close to F♯4
+        // (370 Hz) — between D minor's F (349.23) and D major's F♯.
+        // In drone music this "neutral third" is the classic Western
+        // pedal-tone sound. Locks visually with the brass pad.
+        let stringScale: [Double] = [146.83, 220.26, 293.66, 367.10]
+
+        // Note events spaced 6.0…10.0 s apart, each sustained 5.0…8.5 s.
+        // Notes overlap heavily — at any moment one note is decaying
+        // while the next is rising — which is what fills the gaps
+        // between events without needing an amplitude LFO on the pad.
         var notes: [(start: Double, freq: Double, dur: Double)] = []
         var t: Double = 0
         var rng = SystemRandomNumberGenerator()
         while t < durationSeconds {
-            let freq = stringScale.randomElement(using: &rng) ?? 130.81
-            let dur = Double.random(in: 4.0...7.0, using: &rng)
+            let freq = stringScale.randomElement(using: &rng) ?? 220.26
+            let dur = Double.random(in: 5.0...8.5, using: &rng)
             notes.append((start: t, freq: freq, dur: dur))
-            t += Double.random(in: 5.5...9.0, using: &rng)
+            t += Double.random(in: 6.0...10.0, using: &rng)
         }
 
-        // Wood tom hits on irregular boundaries. Low-frequency, short
-        // decay, very dry. 2-4 hits across the 24s loop.
+        // Wood tom hits on irregular boundaries — kept but more sparse,
+        // 2-3 hits per loop.
         var toms: [Double] = []
-        var tt: Double = Double.random(in: 2.0...5.0, using: &rng)
+        var tt: Double = Double.random(in: 3.0...6.0, using: &rng)
         while tt < durationSeconds - 1 {
             toms.append(tt)
-            tt += Double.random(in: 6.0...9.0, using: &rng)
+            tt += Double.random(in: 7.5...11.0, using: &rng)
         }
 
         guard let channels = buffer.floatChannelData else { return buffer }
 
-        // Filter state for the wind layer — running low-pass over the
-        // pink-ish noise so it doesn't sound like a hiss.
         var windLP1: Double = 0
         var windLP2: Double = 0
+
+        let padRoot: Double = 73.42      // D2
+        let padOctave: Double = 146.83   // D3 — 2× root, exact harmonic
+        let padTwelfth: Double = 220.26  // A3 — 3× root, exact harmonic
 
         for i in 0..<Int(frameCount) {
             let time = Double(i) / sampleRate
             var sample: Double = 0
 
-            // --- Brass pad (deep, sustained, harmonically rich) ---
-            // Layered low sines on D + A (root + fifth) with 2nd and 3rd
-            // harmonics at progressively lower gain — gives the pad a
-            // french-horn timbre instead of a pure sine. Two slow
-            // amplitude LFOs offset in phase keep it breathing.
-            let padFreqRoot: Double = 73.42   // D2
-            let padFreqFifth: Double = 110.0  // A2
-            let breathLFO  = 0.55 + 0.45 * sin(2 * .pi * 0.04 * time)
-            let breathLFO2 = 0.55 + 0.45 * sin(2 * .pi * 0.029 * (time + 7))
-            // Root + harmonics. The harmonics decay in amplitude (1/n)
-            // which is roughly what a damped horn note looks like in
-            // partial structure.
-            sample += sin(2 * .pi * padFreqRoot * time)       * 0.090 * breathLFO
-            sample += sin(2 * .pi * padFreqRoot * 2 * time)   * 0.032 * breathLFO
-            sample += sin(2 * .pi * padFreqRoot * 3 * time)   * 0.014 * breathLFO
-            // Fifth + harmonics — slightly quieter than the root so the
-            // root stays the perceived tonic.
-            sample += sin(2 * .pi * padFreqFifth * time)      * 0.060 * breathLFO2
-            sample += sin(2 * .pi * padFreqFifth * 2 * time)  * 0.022 * breathLFO2
-            sample += sin(2 * .pi * padFreqFifth * 3 * time)  * 0.010 * breathLFO2
+            // --- Pad: pure harmonic-series drone, no modulation ---
+            // Root strongest, octave a touch quieter, twelfth quieter
+            // still. Falloff matches a damped pedal organ / sustained
+            // horn section. All three are integer multiples of the
+            // root, so there is nothing to beat with anything else.
+            sample += sin(2 * .pi * padRoot    * time) * 0.090
+            sample += sin(2 * .pi * padOctave  * time) * 0.045
+            sample += sin(2 * .pi * padTwelfth * time) * 0.025
 
-            // --- Sustained string notes (3-partial harmonic stack) ---
-            // Pure sines read as a synth voice. A fundamental + 2nd + 3rd
-            // harmonic with 1/n amplitude roll-off reads as an orchestral
-            // bowed instrument. Slow attack (~1.2 s) and a soft release
-            // mean adjacent notes overlap, producing the patient pad-like
-            // motion the score is going for.
+            // --- Note voices: pure sustained drones, no vibrato ---
+            // A simple fundamental + 2nd harmonic (1/2 amplitude). The
+            // 2nd harmonic enters slightly after the fundamental so the
+            // note "opens up" rather than appearing fully formed.
             for note in notes {
                 let nt = time - note.start
                 if nt < 0 || nt > note.dur { continue }
-                let attack = 1 - exp(-nt * 0.9)                              // ~1.2 s attack
-                let release = exp(-nt / max(0.3, note.dur * 0.8))
+                let attack = 1 - exp(-nt * 0.75)         // ~1.4 s attack
+                let release = exp(-nt / max(0.4, note.dur * 0.85))
                 let env = attack * release
-                // Tiny vibrato so the partials don't beat as a fixed sine.
-                let vib = 1 + 0.0035 * sin(2 * .pi * 5.0 * nt)
-                let f = note.freq * vib
-                sample += sin(2 * .pi * f * nt)        * env * 0.072
-                sample += sin(2 * .pi * f * 2.0 * nt)  * env * 0.026
-                sample += sin(2 * .pi * f * 3.0 * nt)  * env * 0.011
+                let f = note.freq
+                sample += sin(2 * .pi * f * nt)       * env * 0.065
+                // 2nd harmonic enters with its own slower attack so the
+                // timbre evolves over the note's life rather than
+                // sounding identical from t=0.
+                let secondHarmonicAttack = 1 - exp(-nt * 0.45)
+                sample += sin(2 * .pi * f * 2 * nt)   * env * 0.022 * secondHarmonicAttack
             }
 
-            // --- Low tom hits ---
-            // Each hit is a fast sine sweep from ~120 Hz → ~60 Hz with
-            // a sharp attack and ~250 ms decay. Tiny noise transient on
-            // the attack for the stick-on-skin sound.
+            // --- Low tom hits (unchanged) ---
             for tom in toms {
                 let dt = time - tom
                 if dt < 0 || dt > 0.35 { continue }
@@ -195,16 +210,17 @@ final class ProceduralMusicPlayer {
                 }
             }
 
-            // --- Prairie wind (pink-ish noise, very low level) ---
-            // White noise → two cascaded one-pole low-passes → slow LFO
-            // amplitude. A long, ~14 s sinusoid + a faster ~3 s sinusoid
-            // produce the "gusts" without sounding mechanically periodic.
+            // --- Prairie wind — single slow gust, no flutter ---
+            // Two cascaded one-pole low-passes over white noise →
+            // pink-ish hush. ONE gust LFO at 14 s per cycle. The 3.3 s
+            // flutter LFO is gone — it was the closest LFO to
+            // perceptual "wavery" range, and at depth 0.3 it was
+            // contributing to the wawa feel.
             let rawNoise = Double.random(in: -1...1)
             windLP1 = windLP1 * 0.93 + rawNoise * 0.07
             windLP2 = windLP2 * 0.85 + windLP1 * 0.15
-            let gust = 0.5 + 0.5 * sin(2 * .pi * (1.0 / 14.0) * time)
-            let flutter = 0.7 + 0.3 * sin(2 * .pi * (1.0 / 3.3) * (time + 1.7))
-            sample += windLP2 * 0.075 * gust * flutter
+            let gust = 0.55 + 0.45 * sin(2 * .pi * (1.0 / 14.0) * time)
+            sample += windLP2 * 0.060 * gust
 
             // Smooth fade in/out across the loop boundary to avoid clicks.
             let edgeFade = min(1, time / 1.5) * min(1, (durationSeconds - time) / 1.5)

@@ -5,6 +5,25 @@ All notable changes to Ridgeshot will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.3] — 2026-05-29
+
+### Fixed
+
+- **Music wawawawa "alien spaceship" feel.** The pad was stacking the 3rd
+  harmonic of D2 (220.26 Hz) against the 2nd harmonic of A2 (220.00 Hz),
+  producing a 0.26 Hz amplitude beat — one wow every 4 seconds. Compounded
+  by a 0.04 Hz "breathing" LFO on the pad amplitude and a 5 Hz sine
+  vibrato on every string note (classic synth-lead tells) plus a 3.3 s
+  wind flutter LFO. All four LFOs are gone. The pad is now locked to a
+  single just-intonation harmonic series of D2 (root + octave + perfect
+  twelfth) so every partial is an exact integer multiple of one
+  fundamental — nothing can beat with anything else. Note voices use
+  pure sustained drones with no vibrato and the same harmonic-series
+  pitches (146.83 / 220.26 / 293.66 / 367.10 Hz) so they don't beat
+  against the pad either. Wind keeps only one very slow gust at 14 s
+  per cycle. Result is a patient pedal-tone drone instead of a
+  wobbling synth bed.
+
 ## [1.0.2] — 2026-05-29
 
 ### Changed
