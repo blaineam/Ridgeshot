@@ -26,11 +26,21 @@ struct MarksmanSceneView: UIViewRepresentable {
         view.allowsCameraControl = false
         view.backgroundColor = .black
         view.rendersContinuously = true
-        // Cap the SCN render to 60 fps. iPhone 17 Pro Max defaults to
-        // ProMotion (120 Hz), which doubled the GPU work for a game whose
-        // animation looks identical at 60 fps (low-poly art, slow arc
-        // animations). Cap = half the per-frame GPU cost.
-        view.preferredFramesPerSecond = 60
+        // **No more 60 fps cap.** ProMotion devices (iPhone 13 Pro+, iPad
+        // Pro 2017+) render the in-bubble + main-app scene at 120 Hz when
+        // we leave preferredFramesPerSecond at the system default. The
+        // earlier 60-cap was set when the scene was 14 000 grass blades +
+        // 220 trees, where the GPU couldn't always make a 120 Hz frame
+        // budget; the staggered decorate pass + smaller grass field
+        // (6 000 blades) + lighter tree counts (84 vs 220) brought the
+        // per-frame cost down enough that ProMotion runs comfortably,
+        // and the user feedback was specifically that the cinematic
+        // follow-cam felt choppy at 60 — a 60 Hz frame on a 120 Hz
+        // screen judders every other refresh, which is exactly what
+        // they were seeing. Setting the value to 0 tells SceneKit "no
+        // explicit preference" so it aligns with the screen's native
+        // refresh rate.
+        view.preferredFramesPerSecond = 0
         // MSAA 4X was the dominant GPU cost on a fragment-heavy scene
         // (mountain rings + tree canopies fill most of the screen). The
         // low-poly art doesn't have hard silhouette aliasing problems that

@@ -696,6 +696,21 @@ final class DisplayLinkBridge {
         let t = BridgeTarget(block: tick)
         self.target = t
         let l = CADisplayLink(target: t, selector: #selector(BridgeTarget.fire))
+        // Throttle to 30 fps. ShotEngine.tick publishes 3-4 properties
+        // on every fire (sightOffset, aimAdjust, holdSeconds, stage)
+        // and every SwiftUI view that observes the engine
+        // (ReticleView, RifleControlOverlay, HUDView, MarksmanSceneView)
+        // re-runs its body for each batch. At 60 fps that's ~240
+        // body re-evaluations per second across the four observers,
+        // which on a complex SceneKit-loaded main thread caused the
+        // multi-second stalls the user reported ("freezes and then
+        // recovers a couple seconds later"). 30 fps gives sway the
+        // same animation cadence visually (the eye doesn't track
+        // sub-30 Hz sway differences) and halves the SwiftUI cost.
+        // SceneKit's own render loop still runs at the screen's
+        // native refresh rate, so the scope picture itself stays
+        // smooth — only the @Published thrash is throttled.
+        l.preferredFrameRateRange = CAFrameRateRange(minimum: 20, maximum: 30, preferred: 30)
         l.add(to: .main, forMode: .common)
         self.link = l
     }

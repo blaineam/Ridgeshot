@@ -455,11 +455,16 @@ private struct IMLoadingSplash: View {
 /// at the display's refresh rate.
 private final class InMessageDisplayLink {
     private var link: CADisplayLink?
+    // The bubble's SwiftUI compose budget is even tighter than the
+    // main app's (we share a 120 MB sandbox), so we cap the engine
+    // tick at 30 Hz like the host. The reduction halves SwiftUI body
+    // re-evaluations during the holding stage.
     private let target: BridgeTarget
     init(tick: @escaping () -> Void) {
         let t = BridgeTarget(block: tick)
         self.target = t
         let l = CADisplayLink(target: t, selector: #selector(BridgeTarget.fire))
+        l.preferredFrameRateRange = CAFrameRateRange(minimum: 20, maximum: 30, preferred: 30)
         l.add(to: .main, forMode: .common)
         self.link = l
     }
