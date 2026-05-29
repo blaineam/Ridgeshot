@@ -218,9 +218,9 @@ struct MarksmanSceneView: UIViewRepresentable {
             case .idle, .fired:
                 aimProgress = 0; targetFOV = 60
             case .raising(let p):
-                aimProgress = CGFloat(p); targetFOV = 60 - CGFloat(p) * 50
+                aimProgress = CGFloat(p); targetFOV = 60 - CGFloat(p) * 56
             case .holding, .overheld:
-                aimProgress = 1; targetFOV = 10
+                aimProgress = 1; targetFOV = 4
             }
             // Only push into SCN when the value actually moved. The drawing
             // case still updates every tick (progress is continuously

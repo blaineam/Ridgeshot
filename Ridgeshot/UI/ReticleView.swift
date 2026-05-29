@@ -121,10 +121,14 @@ struct ReticleView: View {
 /// that's ~0.175. Any change to the full-draw FOV in MarksmanSceneView must
 /// be mirrored here, otherwise the reticle and the bullet impact desync.
 enum AimCalibration {
-    /// 10° full-draw FOV — high magnification typical of a long-range
-    /// rifle scope at terminal aim. Must match MarksmanSceneView's
-    /// `targetFOV` for `.holding`.
-    static let holdingFOVDegrees: Double = 10
+    /// 4° scope-picture FOV — roughly 15× magnification, real long-range
+    /// scope territory. At 10° an Olympic boss at 200 yd was ~17 pt
+    /// across (a dot), at 5° it was ~34 pt (visible but lost in
+    /// low-contrast terrain). 4° puts the boss at ~42 pt so the black
+    /// aiming bull actually reads as a target you can shoot at, while
+    /// still leaving the long-range hashes (700–800 yd) meaningful.
+    /// Must match MarksmanSceneView's `targetFOV` for `.holding`.
+    static let holdingFOVDegrees: Double = 4
     static var metersPerPointConstant: Double {
         let halfFOV = holdingFOVDegrees * .pi / 180 / 2
         return 2 * tan(halfFOV)

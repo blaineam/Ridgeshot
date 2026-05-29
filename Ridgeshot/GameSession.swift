@@ -321,13 +321,16 @@ final class GameSession: ObservableObject {
         case "scope-aim":
             // Mid-match Olympic shot, but engine auto-driven into the
             // scope-picture state so the App Store screenshot actually
-            // shows the reticle on the target.
+            // shows the reticle on the target. Seed picked so the
+            // station lands in alpineMeadow / forestClearing — the
+            // white-card boss pops against green grass, where it
+            // disappeared against sand on the coastalBluff seed.
             var match = Match(
                 format: .classic,
                 player1: hero,
                 player2: villain,
                 targetMode: .olympic,
-                rangeSeed: 8181
+                rangeSeed: 12345
             )
             match = seedPracticeShots(into: match, p1Total: 22, p2Total: 18)
             matchOrigin = .local
