@@ -41,12 +41,15 @@ final class ProceduralMusicPlayer {
     func start() {
         guard !started else { return }
         started = true
-        // Start the player immediately (silent) and generate the first buffer
-        // off-main. Without this, the main thread blocks for ~half a second
-        // synthesising 24s of audio at app launch — which audibly stutters all
-        // other audio, including launch sounds and SFX.
-        player.play()
-        scheduleNextLoop()
+        // Schedule the first buffer BEFORE play(). The earlier shape (play()
+        // first, schedule async) raised an NSException from
+        // AVAudioPlayerNodeImpl::StartImpl when start() was called after the
+        // session had been quietly suspended between routes — engine.isRunning
+        // still reported true but the underlying audio unit wasn't playable
+        // and play() on an empty node tipped it into a hard exception.
+        // Queueing a buffer first puts the node in a known-playable state
+        // before play() fires.
+        scheduleNextLoop(playOnSchedule: true)
     }
 
     func stop() {
@@ -54,7 +57,7 @@ final class ProceduralMusicPlayer {
         player.stop()
     }
 
-    private func scheduleNextLoop() {
+    private func scheduleNextLoop(playOnSchedule: Bool = false) {
         // Always synth at the CONNECTION format — never re-read the
         // engine's live output format here. See `connectionFormat` for
         // why this was crashing in simulator after a route change.
@@ -79,6 +82,12 @@ final class ProceduralMusicPlayer {
                         guard let self, self.started else { return }
                         self.scheduleNextLoop()
                     }
+                }
+                // Only call play() after a buffer has been queued — and only
+                // when the engine is genuinely running. Both guards together
+                // prevent the StartImpl NSException.
+                if playOnSchedule, self.engine.isRunning, !self.player.isPlaying {
+                    self.player.play()
                 }
             }
         }

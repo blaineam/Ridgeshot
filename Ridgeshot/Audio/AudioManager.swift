@@ -178,6 +178,16 @@ final class AudioManager: ObservableObject {
 
     func startAmbient() {
         guard musicEnabled else { return }
+        // Re-activate the AVAudioSession. `.ambient` sessions can be
+        // deactivated by the system while the app is foregrounded — most
+        // reliably between matches, when `stopAmbient()` ran at finishMatch
+        // and nothing else was driving the audio unit. After that, the
+        // engine still reports `isRunning == true` but the underlying
+        // RemoteIO unit is suspended; calling `player.play()` raises an
+        // NSException out of AVAudioPlayerNodeImpl::StartImpl. Bouncing the
+        // session active here brings the unit back before we ask the
+        // player to start.
+        try? AVAudioSession.sharedInstance().setActive(true)
         if !engine.isRunning {
             do { try engine.start() } catch { return }
         }
