@@ -35,16 +35,11 @@ struct MainMenuView: View {
             atmosphericBackground
                 .ignoresSafeArea()
 
-            VStack(spacing: 0) {
-                topBar
-                Spacer(minLength: 12)
-                titleBlock
-                Spacer(minLength: 24)
-                controls
-                    .opacity(buttonsAppeared ? 1 : 0)
-                    .offset(y: buttonsAppeared ? 0 : 24)
-                Spacer(minLength: 16)
-                footer
+            // Small resizable windows (iPadOS) can be shorter than the menu's
+            // fixed content — fall back to scrolling instead of clipping.
+            ViewThatFits(in: .vertical) {
+                menuStack(spaced: true)
+                ScrollView(showsIndicators: false) { menuStack(spaced: false) }
             }
         }
         .onAppear {
@@ -56,6 +51,24 @@ struct MainMenuView: View {
             SettingsView()
                 .presentationDetents([.medium, .large])
         }
+    }
+
+    /// `spaced: true` centers with Spacers (normal full-size layout);
+    /// `spaced: false` is the compact scrolling variant where Spacers would
+    /// collapse anyway — fixed spacing keeps it tidy.
+    private func menuStack(spaced: Bool) -> some View {
+        VStack(spacing: spaced ? 0 : 16) {
+            topBar
+            if spaced { Spacer(minLength: 12) }
+            titleBlock
+            if spaced { Spacer(minLength: 24) }
+            controls
+                .opacity(buttonsAppeared ? 1 : 0)
+                .offset(y: buttonsAppeared ? 0 : 24)
+            if spaced { Spacer(minLength: 16) }
+            footer
+        }
+        .padding(.vertical, spaced ? 0 : 12)
     }
 
     // MARK: - Background

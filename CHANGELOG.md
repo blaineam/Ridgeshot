@@ -16,6 +16,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   on the iPad Pro 13" simulator (menu, range, scope-aim view, scored shot).
   iPhone remains portrait-only.
 
+- **iPad free resizing.** Dropped `UIRequiresFullScreen` so the window
+  resizes freely in Split View / Stage Manager / iPadOS 26 windowing.
+- **Main menu scrolls in short windows.** Small resizable windows can be
+  shorter than the menu's fixed content — it now falls back to scrolling
+  (`ViewThatFits`) instead of clipping.
+
 ### Infrastructure
 
 - **Strip-xattrs build phase now runs on every build**
