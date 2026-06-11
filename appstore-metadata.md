@@ -93,6 +93,16 @@ marksman,rifle,sniper,shooting,target,scope,reticle,hunt,wildlife,wind,olympic,1
 ## promotional_text
 Read the wind. Trust the reticle. Place one clean shot at 600 yards. Olympic rings, walking wildlife, and full iMessage 1v1 — your move is in the bubble.
 
+## whats_new
+Take the long shot in landscape.
+
+• iPad landscape — all four orientations now supported on iPad
+• Freely resizable on iPadOS — Split View, Stage Manager, and windowing
+• The main menu scrolls gracefully in small windows
+• Under-the-hood build improvements
+
+iPhone stays portrait-tuned, exactly as before.
+
 ## marketing_url
 https://wemiller.com/apps/ridgeshot/
 
