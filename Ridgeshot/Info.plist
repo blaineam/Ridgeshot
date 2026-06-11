@@ -38,14 +38,16 @@
     <array>
         <string>UIInterfaceOrientationPortrait</string>
     </array>
-    <!-- iPad uses the same portrait-only lock — the SwiftUI/SceneKit pipeline
-         (peep aperture sizing, FOV crunch, follow-cam waypoints) is tuned for
-         vertical aspect ratios. Without this iPad would otherwise default to
-         supporting all four orientations. -->
+    <!-- iPad supports all four orientations. The SceneKit camera uses a
+         vertical FOV so landscape simply widens the horizontal view; the
+         reticle / follow-cam tuning stays valid. iPhone remains
+         portrait-only above. -->
     <key>UISupportedInterfaceOrientations~ipad</key>
     <array>
         <string>UIInterfaceOrientationPortrait</string>
         <string>UIInterfaceOrientationPortraitUpsideDown</string>
+        <string>UIInterfaceOrientationLandscapeLeft</string>
+        <string>UIInterfaceOrientationLandscapeRight</string>
     </array>
     <key>ITSAppUsesNonExemptEncryption</key>
     <false/>

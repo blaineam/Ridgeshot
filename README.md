@@ -56,6 +56,7 @@ shooting that actually take practice:
 | iMessage | Messages extension hosts the full SceneKit gameplay inline; App Group bridges the turn payload back |
 | Haptics | `UINotificationFeedbackGenerator` on trigger break, recoil, and impact |
 | Project | XcodeGen (`project.yml`) — regenerable; entitlements + Info.plist tracked in-repo |
+| Devices | Universal iPhone + iPad — iPhone portrait-only, iPad all four orientations |
 
 ## Project Layout
 

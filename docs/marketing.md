@@ -141,7 +141,7 @@ no subscriptions.
 | Audio | AVAudioEngine (procedural) | Rifle report + frontier music synthesized at runtime — no sample licensing, smaller binary |
 | Multiplayer (real-time) | iMessage extension | The whole match plays in-bubble; conversations are the lobby |
 | Multiplayer (async) | Game Center | 5 leaderboards, OS-level identity, no servers to run |
-| Devices | Universal iPhone + iPad | One binary, portrait, adaptive layout |
+| Devices | Universal iPhone + iPad | One binary, adaptive layout; iPhone portrait, iPad all orientations |
 | Monetization | Paid up-front | No ads, no IAP, no subscriptions, no tracking |
 | 3rd-party assets | None | All geometry / audio / copy generated or original |
 </content>
