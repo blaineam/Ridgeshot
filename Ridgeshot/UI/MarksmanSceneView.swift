@@ -1,6 +1,7 @@
 import SwiftUI
 import SceneKit
 import simd
+import UIKit
 import RidgeshotCore
 
 /// Wraps the SceneKit MarksmanScene as a SwiftUI view and observes the engine
@@ -77,6 +78,12 @@ struct MarksmanSceneView: UIViewRepresentable {
         // low-poly art doesn't have hard silhouette aliasing problems that
         // 4X buys you over 2X. Drop to 2X = ~half the MSAA resolve cost.
         view.antialiasingMode = .multisampling2X
+        // Background GPU guard: pause the render loop + scene the moment
+        // the app backgrounds and resume on foreground. iOS terminates
+        // apps that touch the GPU while backgrounded — combined with the
+        // session-level turn-event queue this makes a mid-replay
+        // background safe.
+        context.coordinator.attachBackgroundPauseObservers(to: view)
         return view
     }
 
@@ -224,6 +231,7 @@ struct MarksmanSceneView: UIViewRepresentable {
         /// strong reference drops off-main. The Coordinator's own `scene`
         /// property is niled so its deinit on main has nothing to release.
         func releaseSceneOffMain(uiView: SCNView) {
+            detachBackgroundPauseObservers()
             let oldUIScene = uiView.scene
             uiView.scene = nil
             let oldOwnedScene = self.scene
@@ -232,6 +240,60 @@ struct MarksmanSceneView: UIViewRepresentable {
                 _ = oldUIScene
                 _ = oldOwnedScene
             }
+        }
+
+        // MARK: - Background render pause
+
+        /// SCNView whose render loop we pause on didEnterBackground and
+        /// resume on willEnterForeground. Weak: the view outlives us only
+        /// via SwiftUI's ownership; we must never extend it.
+        private weak var pausedViewTarget: SCNView?
+        private var backgroundObserver: NSObjectProtocol?
+        private var foregroundObserver: NSObjectProtocol?
+
+        /// Register for background/foreground transitions and gate the
+        /// SCNView's continuous rendering + scene actions accordingly.
+        /// iOS kills background GPU access, so the render loop and any
+        /// in-flight SCNActions (live shot or opponent replay) must be
+        /// frozen for the duration of a background stay.
+        func attachBackgroundPauseObservers(to view: SCNView) {
+            pausedViewTarget = view
+            let center = NotificationCenter.default
+            backgroundObserver = center.addObserver(
+                forName: UIApplication.didEnterBackgroundNotification,
+                object: nil, queue: .main
+            ) { [weak self] _ in
+                self?.setRenderingPaused(true)
+            }
+            foregroundObserver = center.addObserver(
+                forName: UIApplication.willEnterForegroundNotification,
+                object: nil, queue: .main
+            ) { [weak self] _ in
+                self?.setRenderingPaused(false)
+            }
+        }
+
+        func detachBackgroundPauseObservers() {
+            let center = NotificationCenter.default
+            if let backgroundObserver { center.removeObserver(backgroundObserver) }
+            if let foregroundObserver { center.removeObserver(foregroundObserver) }
+            backgroundObserver = nil
+            foregroundObserver = nil
+            pausedViewTarget = nil
+        }
+
+        private func setRenderingPaused(_ paused: Bool) {
+            guard let view = pausedViewTarget else { return }
+            view.rendersContinuously = !paused
+            view.scene?.isPaused = paused
+        }
+
+        deinit {
+            // Belt-and-braces: dismantleUIView normally detaches, but if
+            // SwiftUI drops the Coordinator without it (shouldn't
+            // happen), don't leak observers.
+            if let backgroundObserver { NotificationCenter.default.removeObserver(backgroundObserver) }
+            if let foregroundObserver { NotificationCenter.default.removeObserver(foregroundObserver) }
         }
 
         /// True if the per-shot mutable fields (distance, target kind, wind)

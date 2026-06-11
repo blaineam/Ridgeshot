@@ -8,6 +8,10 @@ struct RidgeshotApp: App {
     @StateObject private var audio = AudioManager()
     @StateObject private var haptics = HapticsManager()
     @StateObject private var units = UnitsPreference()
+    /// Scene-phase gate for Game Center turn events: while the app isn't
+    /// active, turn events are queued (never starting SceneKit replays or
+    /// audio from the background) and flushed on the next activation.
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
@@ -32,6 +36,14 @@ struct RidgeshotApp: App {
                 // Messages.
                 .onOpenURL { url in
                     handleDeepLink(url)
+                }
+                // Open the turn-event gate only while ACTIVE. `.inactive`
+                // and `.background` both defer Game Center turn handling
+                // so replay animations / SceneKit transactions / SFX
+                // never start without foreground GPU access (the
+                // background-replay crash).
+                .onChange(of: scenePhase) { _, newPhase in
+                    session.setScenePhaseActive(newPhase == .active)
                 }
         }
     }

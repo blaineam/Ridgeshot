@@ -1,6 +1,7 @@
 import Foundation
 @preconcurrency import AVFoundation
 import Combine
+import UIKit
 import RidgeshotCore
 
 /// Owns the AVAudioEngine, drives procedural music + SFX. SwiftUI keeps a
@@ -67,6 +68,20 @@ final class AudioManager: ObservableObject {
     }
     @Published var sfxEnabled: Bool = true
 
+    /// False from didEnterBackground until didBecomeActive. While false,
+    /// NO audio may start: SFX are suppressed and `startAmbient` defers.
+    /// A game sound audibly playing from the background (the opponent-
+    /// turn replay arriving via a Game Center push) preceded the reported
+    /// background crash — audio must follow the same scene-phase gate as
+    /// the SceneKit replay.
+    private var isAppActive = true
+    /// Whether ambient music was playing when the app backgrounded, so
+    /// the next foreground can resume it (and ONLY it — if the music was
+    /// intentionally stopped, e.g. at the results screen, it stays off).
+    private var resumeAmbientOnActivate = false
+    /// Whether the procedural ambient loop is currently running.
+    private var ambientActive = false
+
     init() {
         self.mainMixer = engine.mainMixerNode
         configureSession()
@@ -82,10 +97,52 @@ final class AudioManager: ObservableObject {
             name: .AVAudioEngineConfigurationChange,
             object: engine
         )
+        // Background gating — see `isAppActive`.
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleDidEnterBackground),
+            name: UIApplication.didEnterBackgroundNotification,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleDidBecomeActive),
+            name: UIApplication.didBecomeActiveNotification,
+            object: nil
+        )
         // Kick off SFX cache prewarm off-main so the first shot doesn't
         // pay the synth cost on the main thread. See `cachedTriggerBreak`
         // for the rationale.
         prewarmSFXCache()
+    }
+
+    @objc nonisolated private func handleDidEnterBackground(_ note: Notification) {
+        Task { @MainActor in self.suspendForBackground() }
+    }
+
+    @objc nonisolated private func handleDidBecomeActive(_ note: Notification) {
+        Task { @MainActor in self.resumeForForeground() }
+    }
+
+    /// Stop all audio for the background stay: remember whether ambient
+    /// was playing, stop it, and pause the engine so nothing renders
+    /// audio while the app isn't active.
+    private func suspendForBackground() {
+        isAppActive = false
+        resumeAmbientOnActivate = ambientActive
+        stopAmbient()
+        if engine.isRunning { engine.pause() }
+    }
+
+    /// Re-open the audio gate; resume ambient only if it was playing
+    /// when the app left the foreground (or a backgrounded
+    /// `startAmbient` deferred to now).
+    private func resumeForForeground() {
+        isAppActive = true
+        if resumeAmbientOnActivate {
+            resumeAmbientOnActivate = false
+            startAmbient()
+        }
     }
 
     /// Pre-synthesise every SFX buffer the game uses on a background
@@ -178,6 +235,12 @@ final class AudioManager: ObservableObject {
 
     func startAmbient() {
         guard musicEnabled else { return }
+        // Never start the audio unit from the background — defer to the
+        // next didBecomeActive (scene-phase audio gate).
+        guard isAppActive else {
+            resumeAmbientOnActivate = true
+            return
+        }
         // Re-activate the AVAudioSession. `.ambient` sessions can be
         // deactivated by the system while the app is foregrounded — most
         // reliably between matches, when `stopAmbient()` ran at finishMatch
@@ -195,6 +258,7 @@ final class AudioManager: ObservableObject {
             musicPlayer = ProceduralMusicPlayer(engine: engine, mixer: mainMixer)
         }
         musicPlayer?.start()
+        ambientActive = true
     }
 
     /// Pause the procedural ambient music. Called at match end so the
@@ -209,6 +273,7 @@ final class AudioManager: ObservableObject {
     /// to game).
     func stopAmbient() {
         musicPlayer?.stop()
+        ambientActive = false
     }
 
     // MARK: - SFX
@@ -324,6 +389,10 @@ final class AudioManager: ObservableObject {
     /// was still playing the last buffer, and schedule the new one. No graph
     /// mutations.
     private func playOneShot(generator: AVAudioPCMBuffer) {
+        // Scene-phase audio gate: no SFX may start while backgrounded
+        // (replay sounds audibly leaking from the background preceded
+        // the reported crash).
+        guard isAppActive else { return }
         if !engine.isRunning {
             do { try engine.start() } catch { return }
         }

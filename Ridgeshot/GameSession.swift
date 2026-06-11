@@ -160,8 +160,14 @@ final class GameSession: ObservableObject {
         // so we can react when opponents end their turn (or when the user
         // launches the app from a Game Center push). The listener also
         // delivers "match removed" events so we can drop stale GK refs.
+        // Events route through the scene-phase gate, NOT straight into
+        // handling: GameKit delivers turn events while the app is
+        // backgrounded, and handling one there started the opponent-shot
+        // replay (SceneKit transactions + SFX) without foreground GPU
+        // access — the background crash the user reported. The gate
+        // defers them to the next didBecomeActive.
         gameCenter.registerTurnListener(onEvent: { [weak self] event in
-            await self?.handleGameCenterTurnEvent(event)
+            self?.turnEventGate.submit(event)
         })
     }
 
@@ -369,6 +375,32 @@ final class GameSession: ObservableObject {
         }
     }
 
+    // MARK: - Scene-phase gate (background-replay crash fix)
+
+    /// Queue-until-active gate for Game Center turn events. Events that
+    /// arrive while the app is backgrounded (push-delivered opponent
+    /// turns) used to start the SceneKit replay + SFX immediately — iOS
+    /// kills background GPU access, which crashed the app during the
+    /// opponent's replay animation (the reported "sound played from the
+    /// background, then crash"). ALL turn events now funnel through this
+    /// gate: handled inline when active, queued and replayed in arrival
+    /// order on the next didBecomeActive otherwise.
+    private lazy var turnEventGate = ScenePhaseGate<GameCenterManager.TurnEvent>(
+        isActive: true
+    ) { [weak self] event in
+        self?.handleGameCenterTurnEvent(event)
+    }
+
+    /// Scene-phase hook (RidgeshotApp observes `\.scenePhase`). Only
+    /// `.active` opens the gate — `.inactive` and `.background` both
+    /// defer turn-event handling.
+    func setScenePhaseActive(_ active: Bool) {
+        turnEventGate.setActive(active)
+    }
+
+    /// Diagnostic surface: number of turn events deferred while inactive.
+    var pendingTurnEventCount: Int { turnEventGate.pendingCount }
+
     // MARK: - Online turn submission
 
     /// Submit a single-shot turn over Game Center. Called by GameView
@@ -387,14 +419,16 @@ final class GameSession: ObservableObject {
         }
     }
 
-    /// Called by the GameCenter turn listener when an event arrives.
+    /// Called by the scene-phase gate when a GameCenter turn event is
+    /// released for handling (immediately while active; deferred to the
+    /// next didBecomeActive when the event arrived in the background).
     /// Handles three cases:
     ///   1. Opponent ended their turn — update the in-flight match if it's
     ///      the same GK match we're already viewing, else surface as a
     ///      new active match (route to .game).
     ///   2. Match was completed by the opponent — route to .results.
     ///   3. Match was deleted — drop the local ref.
-    private func handleGameCenterTurnEvent(_ event: GameCenterManager.TurnEvent) async {
+    private func handleGameCenterTurnEvent(_ event: GameCenterManager.TurnEvent) {
         switch event {
         case .turnEnded(let gkMatch):
             guard let data = gkMatch.matchData, !data.isEmpty,
