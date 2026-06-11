@@ -237,6 +237,17 @@ struct MainMenuView: View {
                 .padding(.bottom, 4)
 
             MenuButton(
+                title: "Solo round",
+                systemImage: "person.fill",
+                accent: brass
+            ) {
+                // Single-player round: same formats, same deterministic
+                // station rotation, no opponent. Score chases the local
+                // personal best shown on the results screen.
+                haptics.uiSelect()
+                session.startSoloMatch(format: selectedFormat)
+            }
+            MenuButton(
                 title: "Pass-and-play",
                 systemImage: "person.2.fill",
                 accent: brass

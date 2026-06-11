@@ -370,7 +370,17 @@ final class GameCenterManager: ObservableObject {
     /// `wasLocalWin` is `true` only for ONLINE wins — pass-and-play and
     /// iMessage wins aren't competitive against the global pool and
     /// don't touch the wins board.
-    func submitMatchEnd(_ match: Match, localSlot: PlayerSlot?, wasLocalWin: Bool) async {
+    ///
+    /// `includeSeasonScore` is `false` for SOLO rounds: a full solo
+    /// round's total isn't comparable to threshold-capped 1v1 match
+    /// scores, so solo never posts to the season-score board (accuracy,
+    /// being a per-shot average, still applies).
+    func submitMatchEnd(
+        _ match: Match,
+        localSlot: PlayerSlot?,
+        wasLocalWin: Bool,
+        includeSeasonScore: Bool = true
+    ) async {
         guard isAuthenticated else { return }
 
         // Pull the local player's shots. With no slot match (pass-and-play),
@@ -409,7 +419,10 @@ final class GameCenterManager: ObservableObject {
         }
 
         // Season high — best-score board, just push this match's total.
-        await submit(matchScore, to: Self.seasonScoreLeaderboardID)
+        // (Skipped for solo rounds — see `includeSeasonScore`.)
+        if includeSeasonScore {
+            await submit(matchScore, to: Self.seasonScoreLeaderboardID)
+        }
 
         // Global wins — only on confirmed online wins.
         if wasLocalWin {

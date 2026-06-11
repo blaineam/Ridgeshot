@@ -30,11 +30,16 @@ struct HUDView: View {
                 EndPill(endIndex: match.endIndex, format: match.format,
                         shotIndex: match.shotIndex)
                 Spacer()
+                // SOLO rounds have no opponent — render an invisible
+                // placeholder chip so the end pill stays centred without
+                // showing a ghost player.
                 PlayerScoreChip(
                     player: match.player2,
                     score: match.score(for: .two),
-                    isShooter: match.currentShooter == .two
+                    isShooter: !match.isSolo && match.currentShooter == .two
                 )
+                .opacity(match.isSolo ? 0 : 1)
+                .accessibilityHidden(match.isSolo)
             }
             .padding(.horizontal, isWide ? 28 : 16)
             .padding(.top, isWide ? 14 : 8)

@@ -16,9 +16,34 @@ struct ResultsView: View {
                 .foregroundStyle(LinearGradient(colors: [.yellow, .orange], startPoint: .top, endPoint: .bottom))
                 .shadow(color: .orange.opacity(0.4), radius: 18)
 
-            HStack(spacing: 40) {
-                ScoreColumn(player: match.player1, score: match.score(for: .one), isWinner: match.outcome == .player1Won)
-                ScoreColumn(player: match.player2, score: match.score(for: .two), isWinner: match.outcome == .player2Won)
+            if match.isSolo {
+                // Solo summary: one score column + personal-best line.
+                // `.player1Won` just means "round complete" here — no
+                // WINNER badge, the comparison is against your own best.
+                VStack(spacing: 10) {
+                    ScoreColumn(player: match.player1, score: match.score(for: .one), isWinner: false)
+                    if let solo = session.lastSoloResult {
+                        if solo.isNewBest {
+                            Text("NEW PERSONAL BEST")
+                                .font(.system(size: 11, weight: .heavy, design: .rounded))
+                                .tracking(2.5)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 4)
+                                .foregroundStyle(.black)
+                                .background(Color.yellow)
+                                .clipShape(Capsule())
+                        } else {
+                            Text("Personal best: \(solo.best)")
+                                .font(.subheadline.bold())
+                                .foregroundStyle(.white.opacity(0.75))
+                        }
+                    }
+                }
+            } else {
+                HStack(spacing: 40) {
+                    ScoreColumn(player: match.player1, score: match.score(for: .one), isWinner: match.outcome == .player1Won)
+                    ScoreColumn(player: match.player2, score: match.score(for: .two), isWinner: match.outcome == .player2Won)
+                }
             }
 
             VStack(alignment: .leading, spacing: 6) {
@@ -67,7 +92,8 @@ struct ResultsView: View {
                         session.rematch(from: captured)
                     }
                 } label: {
-                    Label("Rematch", systemImage: "arrow.triangle.2.circlepath")
+                    Label(match.isSolo ? "Shoot again" : "Rematch",
+                          systemImage: "arrow.triangle.2.circlepath")
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 10)
@@ -101,6 +127,9 @@ struct ResultsView: View {
     }
 
     private var headline: String {
+        // Solo rounds have no winner — the headline is a completion call,
+        // and the personal-best line below the score carries the stakes.
+        if match.isSolo { return "Round complete!" }
         // Use "won!" so "You won!" / "Challenger won!" / "Alice won!" all read
         // naturally. "X wins" with a singular subject is fine ("Challenger
         // wins") but breaks for "You wins".
