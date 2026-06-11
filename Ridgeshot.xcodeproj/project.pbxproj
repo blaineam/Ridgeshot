@@ -437,6 +437,7 @@
 /* Begin PBXShellScriptBuildPhase section */
 		27EEE04F40AA79F3AE51A0BC /* Strip xattrs (codesign workaround) */ = {
 			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
 			files = (
 			);
@@ -448,14 +449,14 @@
 			outputFileListPaths = (
 			);
 			outputPaths = (
-				"$(DERIVED_FILE_DIR)/strip-xattrs.stamp",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "find \"$CODESIGNING_FOLDER_PATH\" -exec xattr -c {} + 2>/dev/null\nmkdir -p \"$DERIVED_FILE_DIR\"\ntouch \"$DERIVED_FILE_DIR/strip-xattrs.stamp\"\ntrue\n";
+			shellScript = "find \"$CODESIGNING_FOLDER_PATH\" -exec xattr -c {} + 2>/dev/null\ntrue\n";
 		};
 		B301E31E08D693FC39FE9F9A /* Strip xattrs (codesign workaround) */ = {
 			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
 			files = (
 			);
@@ -467,11 +468,10 @@
 			outputFileListPaths = (
 			);
 			outputPaths = (
-				"$(DERIVED_FILE_DIR)/strip-xattrs.stamp",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "find \"$CODESIGNING_FOLDER_PATH\" -exec xattr -c {} + 2>/dev/null\nmkdir -p \"$DERIVED_FILE_DIR\"\ntouch \"$DERIVED_FILE_DIR/strip-xattrs.stamp\"\ntrue\n";
+			shellScript = "find \"$CODESIGNING_FOLDER_PATH\" -exec xattr -c {} + 2>/dev/null\ntrue\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

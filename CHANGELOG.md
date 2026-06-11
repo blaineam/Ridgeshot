@@ -16,6 +16,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   on the iPad Pro 13" simulator (menu, range, scope-aim view, scored shot).
   iPhone remains portrait-only.
 
+### Infrastructure
+
+- **Strip-xattrs build phase now runs on every build**
+  (`basedOnDependencyAnalysis: false`). The previous stamp-file output let
+  Xcode skip the phase on incremental builds while iCloud re-tagged files
+  with `com.apple.provenance`, failing codesign with "resource fork, Finder
+  information, or similar detritus not allowed".
+
 ## [1.0.9] — 2026-05-30
 
 ### Fixed
