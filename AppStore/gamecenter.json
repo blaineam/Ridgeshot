@@ -1,0 +1,11 @@
+{
+  "locale": "en-US",
+  "leaderboards": [
+    { "id": "ridgeshot.global.wins",      "referenceName": "Total Wins",               "name": "Total Wins",               "formatter": "INTEGER", "sort": "DESC" },
+    { "id": "ridgeshot.longest.shot",     "referenceName": "Longest Confirmed Shot",   "name": "Longest Confirmed Shot",   "formatter": "INTEGER", "sort": "DESC" },
+    { "id": "ridgeshot.tenring.count",    "referenceName": "Olympic 10-Ring Hits",     "name": "Olympic 10-Ring Hits",     "formatter": "INTEGER", "sort": "DESC" },
+    { "id": "ridgeshot.accuracy.percent", "referenceName": "Accuracy (basis points)",  "name": "Accuracy (basis points)",  "formatter": "INTEGER", "sort": "DESC" },
+    { "id": "ridgeshot.season.score",     "referenceName": "Season High",              "name": "Season High",              "formatter": "INTEGER", "sort": "DESC" },
+    { "id": "ridgeshot.solo.bestRound",   "referenceName": "Solo Best Round",          "name": "Solo Best Round",          "formatter": "INTEGER", "sort": "DESC" }
+  ]
+}

@@ -43,15 +43,21 @@ final class GameCenterManager: ObservableObject {
     /// the max within the season window.
     static let seasonScoreLeaderboardID = "ridgeshot.season.score"
 
-    /// All five leaderboard IDs in one place — convenience for tests /
+    /// Universal solo-round board — best FULL-round total (gating + score
+    /// mapping live in RidgeshotCore.SoloLeaderboard so they're
+    /// hermetically testable). Submitted once per completed solo round.
+    static let soloBestRoundLeaderboardID = SoloLeaderboard.boardID
+
+    /// All leaderboard IDs in one place — convenience for tests /
     /// diagnostics that want to enumerate boards without re-typing the
-    /// list. Order matches the spec table in Phase 7.
+    /// list. Order matches the spec table in Phase 7 (+ solo board).
     static let allLeaderboardIDs: [String] = [
         winsLeaderboardID,
         longestShotLeaderboardID,
         tenRingLeaderboardID,
         accuracyLeaderboardID,
-        seasonScoreLeaderboardID
+        seasonScoreLeaderboardID,
+        soloBestRoundLeaderboardID
     ]
 
     /// Running total of Olympic 10-ring hits, persisted across launches.
@@ -427,6 +433,21 @@ final class GameCenterManager: ObservableObject {
         // Global wins — only on confirmed online wins.
         if wasLocalWin {
             await submitWin()
+        }
+    }
+
+    /// Submit a completed SOLO round's full-round total to the universal
+    /// solo board. All gating (solo? complete? eligible target mode?
+    /// authenticated?) lives in `SoloLeaderboard.submit` — unauthenticated
+    /// players and 11/15-scale rounds (animals, bottles) are skipped
+    /// silently, and the local `SoloPersonalBests` store keeps working
+    /// offline either way. Unlike `season.score` (which stays solo-free,
+    /// see `includeSeasonScore`), this board's whole population is
+    /// full-round totals, so the comparison is apples-to-apples. The board
+    /// is BEST_SCORE so resubmitting lower totals is harmless.
+    func submitSoloRound(_ match: Match) async {
+        await SoloLeaderboard.submit(match: match, isAuthenticated: isAuthenticated) { boardID, score in
+            await self.submit(score, to: boardID)
         }
     }
 

@@ -340,6 +340,9 @@ final class GameSession: ObservableObject {
                     wasLocalWin: false,
                     includeSeasonScore: false
                 )
+                // Dedicated SOLO board: full-round total. Gated inside
+                // (auth + eligible target mode) — see SoloLeaderboard.
+                await gc.submitSoloRound(match)
             }
             route = .results(match)
             DispatchQueue.main.async {

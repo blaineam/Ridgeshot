@@ -202,9 +202,9 @@ without a second app launch.
 
 ## Game Center Setup
 
-Five leaderboards must be registered in App Store Connect → Game Center
-before submission will succeed. All five are integer, descending sort,
-larger-is-better:
+Leaderboards are defined in `AppStore/gamecenter.json` and synced to App
+Store Connect with `rocket gc Ridgeshot` (idempotent — creates whatever's
+missing). All boards are integer, descending sort, larger-is-better:
 
 | ID | Meaning |
 |---|---|
@@ -212,10 +212,11 @@ larger-is-better:
 | `ridgeshot.longest.shot` | Longest scoring shot (yards) |
 | `ridgeshot.tenring.count` | Total ten-ring (X) hits |
 | `ridgeshot.accuracy.percent` | Lifetime hit-rate × 100 |
-| `ridgeshot.season.score` | Rolling season aggregate |
+| `ridgeshot.season.score` | Rolling season aggregate (1v1 only — solo never posts here) |
+| `ridgeshot.solo.bestRound` | Best full SOLO round total — Olympic + Steel Plates only (both score 10-max per shot); 3D Animals (IBO 11-point, age-gated) and Bottle Blast (15-point bottles) keep local personal bests instead (`RidgeshotCore.SoloLeaderboard`) |
 
-`scripts/asc-leaderboards.swift` can provision these via the ASC API
-once your key is exported.
+(`scripts/asc-leaderboards.swift` is the older standalone provisioning
+path; `rocket gc` is the maintained one.)
 
 ## Age Gate (3D Animal Targets)
 

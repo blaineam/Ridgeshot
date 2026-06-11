@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.2.0] — Unreleased
 
+### Added (build 54)
+
+- **Solo Game Center leaderboard.** One universal public board,
+  `ridgeshot.solo.bestRound` ("Solo Best Round", best full-round total,
+  INTEGER/DESC) — created in App Store Connect via `rocket gc` from the
+  new `AppStore/gamecenter.json` (which now mirrors all five live boards
+  too). On finishing a solo round signed into Game Center, the round
+  total submits automatically; the solo results screen gains a "View
+  Leaderboard" button (`GKAccessPoint.trigger(leaderboardID:)` on
+  iOS 18+, classic GC view controller fallback on iOS 17). Deliberately
+  ONE board, not per-target-mode: a mode-specific public board would
+  advertise the age-gated 3D-Animals content. Scale rule: only modes on
+  the universal 10-points-per-shot scale post — Olympic (0–10) and Steel
+  Plates ({0,8,9,10}) submit; 3D Animals (IBO 11-point) and Bottle Blast
+  (15-point bottles) never post — they'd outscale 10-point rounds — and
+  keep their local personal bests instead. Gating + score mapping live in
+  `RidgeshotCore.SoloLeaderboard` with hermetic tests (auth gating via
+  mock submitter, board-id constant, full-round score mapping); local
+  `SoloPersonalBests`, the per-shot boards, and the solo-free
+  `season.score` policy are unchanged.
+
 ### Fixed (build 53)
 
 - **Age verification failed on device — missing Declared Age Range

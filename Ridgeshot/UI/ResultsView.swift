@@ -1,4 +1,5 @@
 import SwiftUI
+import GameKit
 import RidgeshotCore
 
 struct ResultsView: View {
@@ -37,6 +38,21 @@ struct ResultsView: View {
                                 .font(.subheadline.bold())
                                 .foregroundStyle(.white.opacity(0.75))
                         }
+                    }
+                    // Jump to the universal solo board this round just
+                    // posted to. Only shown when the score actually went
+                    // up (signed in + eligible target mode) so the sheet
+                    // never opens on a board the round isn't on.
+                    if session.gameCenter.isAuthenticated,
+                       SoloLeaderboard.submission(for: match) != nil {
+                        Button {
+                            showSoloLeaderboard()
+                        } label: {
+                            Label("View Leaderboard", systemImage: "list.number")
+                                .font(.subheadline.bold())
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(.yellow)
                     }
                 }
             } else {
@@ -124,6 +140,30 @@ struct ResultsView: View {
         // iPad cap — the score columns + per-end strip + rematch buttons read
         // as a centred panel instead of stretching the full iPad width.
         .iPadCenteredColumn(width: iPadAdapt.wideContentWidth)
+    }
+
+    /// Open the system Game Center sheet focused on the universal solo
+    /// board. iOS 18+: `GKAccessPoint.trigger(leaderboardID:)` — the modern
+    /// replacement for GKGameCenterViewController; the system owns
+    /// presentation and dismissal. iOS 17 fallback: present the classic
+    /// GC view controller modally (same pattern as LeaderboardView).
+    private func showSoloLeaderboard() {
+        if #available(iOS 18.0, *) {
+            GKAccessPoint.shared.trigger(
+                leaderboardID: SoloLeaderboard.boardID,
+                playerScope: .global,
+                timeScope: .allTime
+            ) {}
+        } else {
+            let gcVC = GKGameCenterViewController(
+                leaderboardID: SoloLeaderboard.boardID,
+                playerScope: .global,
+                timeScope: .allTime
+            )
+            gcVC.gameCenterDelegate = SoloLeaderboardDismisser.shared
+            UIApplication.shared.firstKeyWindow?.rootViewController?
+                .present(gcVC, animated: true)
+        }
     }
 
     private var headline: String {
@@ -270,5 +310,17 @@ private struct ScoringLegend: View {
                 .font(.caption2.monospaced())
                 .foregroundStyle(.white.opacity(0.75))
         }
+    }
+}
+
+/// Dismissal delegate for the iOS 17 fallback presentation of the solo
+/// leaderboard (`GKGameCenterViewController` needs an explicit delegate or
+/// its Done button does nothing). Singleton because the delegate property
+/// on the GC view controller is weak — something has to own the reference
+/// for the lifetime of the sheet.
+private final class SoloLeaderboardDismisser: NSObject, GKGameCenterControllerDelegate {
+    static let shared = SoloLeaderboardDismisser()
+    func gameCenterViewControllerDidFinish(_ gc: GKGameCenterViewController) {
+        gc.presentingViewController?.dismiss(animated: true)
     }
 }
