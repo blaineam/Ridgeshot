@@ -5,6 +5,39 @@ All notable changes to Ridgeshot will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] — Unreleased
+
+### Added
+
+- **Age-gated 3D animal targets (Declared Age Range).** The hunting-style
+  3D targets (Whitetail Deer, Bull Elk, Wild Turkey, Wild Boar) now require
+  a one-time verified 18+ age bracket via Apple's Declared Age Range API
+  (iOS 26.2+). Without verification — any under-18 bracket, declined
+  sharing, or an OS older than 26.2 — the 3D Animals mode is removed
+  everywhere: the main-menu target picker, the iMessage composer, new-match
+  seeding (pass-and-play / Game Center / iMessage), Game Center auto-match
+  (now split into per-mode `playerGroup` pools), and incoming matches.
+  Olympic, Steel Plates, and Bottle Blast are inanimate and unaffected.
+  An incoming animal-targets challenge that can't be played is declined
+  with a clear message (with an inline verify option on iOS 26.2+) —
+  targets can't be silently substituted because both clients derive
+  identical stations from the shared seed + mode. On iOS 26.2+ the picker
+  shows a locked "3D Animals" chip that runs the system age sheet; the
+  verdict is cached per Apple's guidance in the App Group so the iMessage
+  extension follows the same gate. Screenshot/demo runs pin the gate via
+  `-ridgeshotAgeGateOverride adult|minor`.
+
+### Notes
+
+- **PermissionKit:** not adopted. Ridgeshot has no custom communication
+  surface — online matchmaking uses Apple's `GKTurnBasedMatchmakerViewController`
+  / turn-based auto-match (system UI that already honours Screen Time
+  communication limits for child accounts), and iMessage matches ride the
+  user's existing Messages conversations. There is no in-app chat, custom
+  invite, or contact-discovery flow to route through PermissionKit.
+- **Liquid Glass:** no `UIDesignRequiresCompatibility` opt-out present;
+  the app already builds against the 26 SDK without compatibility flags.
+
 ## [1.1.0] — 2026-06-10
 
 ### Added

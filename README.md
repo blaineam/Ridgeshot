@@ -214,6 +214,35 @@ larger-is-better:
 `scripts/asc-leaderboards.swift` can provision these via the ASC API
 once your key is exported.
 
+## Age Gate (3D Animal Targets)
+
+The hunting-style 3D targets are age-gated behind Apple's **Declared Age
+Range** API (iOS 26.2+):
+
+- `RidgeshotCore/ContentGate` holds the policy: only a verified 18+
+  bracket unlocks animal content; any other bracket, declined sharing, or
+  an OS without the API ⇒ the 3D Animals mode doesn't exist (pickers,
+  match seeding, auto-match pools, incoming bubbles — everything filters).
+  Olympic / Steel Plates / Bottle Blast are inanimate and never gated.
+- `Ridgeshot/AgeGateService` wraps the system request behind the
+  `AgeRangeRequesting` protocol (mock-injectable); the verdict is cached in
+  the App Group per Apple's guidance, and the iMessage extension reads that
+  cache (`Shared/AgeGateStore`) — it never runs the sheet itself.
+- Incoming animal-target matches a non-verified user can't play are
+  **declined with a message** (verify inline on iOS 26.2+); they're never
+  silently re-targeted, because both clients derive identical stations from
+  the shared `rangeSeed` + `targetMode`.
+- Game Center auto-match uses per-mode `playerGroup` pools so a
+  non-verified player can't be paired into an animals match.
+- Screenshot/demo runs pin the gate with `-ridgeshotAgeGateOverride
+  adult|minor` (screenshot routes default to adult so captures match the
+  shipping adult experience).
+
+PermissionKit is deliberately **not** integrated: Ridgeshot has no custom
+communication features — matchmaking is Apple's system GameKit UI (which
+already honours Screen Time communication limits) and iMessage play stays
+inside the user's existing conversations.
+
 ## Architecture Notes
 
 A few decisions worth flagging:
