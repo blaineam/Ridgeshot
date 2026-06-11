@@ -84,16 +84,24 @@ final class AgeGateService: ObservableObject {
         self.isAdultVerified = AgeGateStore.isAdultVerified
     }
 
-    /// Whether showing an "unlock 3D animal targets" affordance makes
-    /// sense: not already verified, no screenshot override pinning the
-    /// answer, and the OS can run the request.
+    /// Whether the Settings "Age Verification" row should be offered:
+    /// not already verified, no screenshot override pinning the answer,
+    /// and the OS can run the request. (UI policy lives in
+    /// `AgeGatePolicy.shouldOfferVerification` — gated content is hidden
+    /// entirely, never rendered as a locked entry; this row is the only
+    /// discovery affordance and it disappears once verified.)
     var canRequestVerification: Bool {
-        !isAdultVerified && AgeGateStore.overrideStatus == nil && requester.isAvailable
+        AgeGatePolicy.shouldOfferVerification(
+            isAdultVerified: isAdultVerified,
+            hasOverride: AgeGateStore.overrideStatus != nil,
+            requestAvailable: requester.isAvailable
+        )
     }
 
-    /// Run the system age-range request (user-triggered — e.g. tapping the
-    /// locked 3D Animals chip), persist the outcome per Apple's caching
-    /// guidance, and publish the new state. Returns the new adult flag.
+    /// Run the system age-range request (user-triggered — the Settings
+    /// "Age Verification" row or the blocked-incoming-match alert),
+    /// persist the outcome per Apple's caching guidance, and publish the
+    /// new state. Returns the new adult flag.
     @discardableResult
     func requestAdultVerification() async -> Bool {
         if isAdultVerified { return true }

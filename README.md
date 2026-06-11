@@ -43,6 +43,9 @@ shooting that actually take practice:
 - **A real wilderness range.** SceneKit scenes between 100 and 800
   yards across four biomes, all built procedurally — no third-party
   models, no canned textures.
+- **Four ways to play.** Solo rounds chasing a local personal best,
+  pass-and-play on one device, iMessage bubbles (one shot per bubble),
+  and asynchronous Game Center 1v1.
 
 ## Stack
 
@@ -224,6 +227,12 @@ Range** API (iOS 26.2+):
   an OS without the API ⇒ the 3D Animals mode doesn't exist (pickers,
   match seeding, auto-match pools, incoming bubbles — everything filters).
   Olympic / Steel Plates / Bottle Blast are inanimate and never gated.
+- **Hidden entirely, never locked.** Non-verified users see NO trace of
+  animal modes — no locked/disabled picker entries. The single discovery
+  path for adults is Settings → **Age Verification** (visible only while
+  verification is possible; gone once verified), which runs the one-time
+  system age sheet — on success the 3D Animals mode simply appears in the
+  pickers.
 - `Ridgeshot/AgeGateService` wraps the system request behind the
   `AgeRangeRequesting` protocol (mock-injectable); the verdict is cached in
   the App Group per Apple's guidance, and the iMessage extension reads that
