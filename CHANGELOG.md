@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.2.0] — Unreleased
 
+### Internal
+
+- **Coverage ratchet**: `scripts/coverage-check.sh` runs the hermetic
+  RidgeshotCore suite with code coverage and fails below `MIN_COVERAGE`
+  (76% of package Sources lines; the SwiftUI/SceneKit app shell is
+  explicitly out of scope — see the script header). Wired into the local
+  archive pipeline via `PREBUILD_CMD` in `.local-ci.conf`. Raise the
+  ratchet as coverage grows; never lower it.
+- **ShotEngine/SwayCalculator tests**: 5 hermetic tests for the live shot
+  loop (distance-scaled sway anchor band, clamp/finiteness through
+  overhold, raise-state machine, full raise→fire cycle) — RidgeshotCore
+  Sources coverage rose from 51% to 77%.
+
 ### Added
 
 - **Age-gated 3D animal targets (Declared Age Range).** The hunting-style
