@@ -32,6 +32,84 @@ final class ContentGateTests: XCTestCase {
         XCTAssertTrue(AgeGateStatus.adultVerified.isAdultVerified)
     }
 
+    // MARK: - Verification outcome (request → persisted status + feedback)
+
+    /// Real determinations persist; a FAILED request is not a
+    /// determination — caching a failure as "not adult" is exactly the
+    /// silent-wedge bug behind the build-17 QA fail.
+    func testOnlyDeterminationsArePersistable() {
+        XCTAssertTrue(AgeVerificationOutcome.verifiedAdult.isDetermination)
+        XCTAssertTrue(AgeVerificationOutcome.notAdult.isDetermination)
+        XCTAssertTrue(AgeVerificationOutcome.declined.isDetermination)
+        for failure: AgeVerificationFailure in [
+            .configuration(detail: "x"), .ageRangeNotAvailable(detail: "x"),
+            .unsupportedOS, .noPresenter, .other(detail: "x"),
+        ] {
+            XCTAssertFalse(AgeVerificationOutcome.failed(failure).isDetermination)
+        }
+    }
+
+    func testOutcomeMapsOntoPersistedStatus() {
+        XCTAssertEqual(AgeGatePolicy.status(for: .verifiedAdult), .adultVerified)
+        XCTAssertEqual(AgeGatePolicy.status(for: .notAdult), .notAdult)
+        XCTAssertEqual(AgeGatePolicy.status(for: .declined), .notAdult)
+        // Failures map to .undetermined so even a caller that persists
+        // one can never record a non-answer as a real "not adult".
+        XCTAssertEqual(AgeGatePolicy.status(for: .failed(.noPresenter)), .undetermined)
+        XCTAssertEqual(AgeGatePolicy.status(for: .failed(.configuration(detail: "no entitlement"))), .undetermined)
+    }
+
+    /// Success shows no alert (content simply appears); every other
+    /// outcome gets its own distinct, actionable message.
+    func testFeedbackMessagesDistinguishEveryOutcome() {
+        XCTAssertNil(AgeGatePolicy.feedbackMessage(for: .verifiedAdult))
+
+        let outcomes: [AgeVerificationOutcome] = [
+            .notAdult,
+            .declined,
+            .failed(.ageRangeNotAvailable(detail: "raw")),
+            .failed(.configuration(detail: "raw")),
+            .failed(.unsupportedOS),
+            .failed(.noPresenter),
+            .failed(.other(detail: "raw")),
+        ]
+        let messages = outcomes.map { AgeGatePolicy.feedbackMessage(for: $0) }
+        for message in messages {
+            XCTAssertNotNil(message)
+            XCTAssertFalse(message!.isEmpty)
+        }
+        // Each case reads differently — an entitlement/config error must
+        // never present as "you declined" (the undifferentiated-failure
+        // bug this matrix replaces).
+        XCTAssertEqual(Set(messages.compactMap { $0 }).count, outcomes.count)
+    }
+
+    func testFeedbackMessagesAreActionablePerCase() {
+        // "No age range on this Apple Account" → tells the user where to
+        // add one (Settings › Personal Information › Age Range for Apps).
+        XCTAssertTrue(AgeGatePolicy.feedbackMessage(
+            for: .failed(.ageRangeNotAvailable(detail: "")))!.contains("Age Range for Apps"))
+        // Config error (missing entitlement) → update the app / support,
+        // never user-blaming.
+        let config = AgeGatePolicy.feedbackMessage(for: .failed(.configuration(detail: "")))!
+        XCTAssertTrue(config.contains("update the app") || config.contains("contact support"))
+        // OS gate names the version that unblocks it.
+        XCTAssertTrue(AgeGatePolicy.feedbackMessage(
+            for: .failed(.unsupportedOS))!.contains("26.2"))
+        // Decline mentions the retry path (Settings row).
+        XCTAssertTrue(AgeGatePolicy.feedbackMessage(for: .declined)!.contains("Settings"))
+    }
+
+    /// The raw underlying error rides along for logging/bug reports —
+    /// never shown to the user, but never dropped either.
+    func testFailureDetailPreservesRawError() {
+        XCTAssertEqual(AgeVerificationFailure.configuration(detail: "ent missing").detail, "ent missing")
+        XCTAssertEqual(AgeVerificationFailure.ageRangeNotAvailable(detail: "svc down").detail, "svc down")
+        XCTAssertEqual(AgeVerificationFailure.other(detail: "weird").detail, "weird")
+        XCTAssertFalse(AgeVerificationFailure.unsupportedOS.detail.isEmpty)
+        XCTAssertFalse(AgeVerificationFailure.noPresenter.detail.isEmpty)
+    }
+
     // MARK: - Verification offer (Settings "Age Verification" row)
 
     /// UI policy: NO locked/disabled animal entries anywhere — the only

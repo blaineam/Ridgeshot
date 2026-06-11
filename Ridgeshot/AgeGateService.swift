@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 import UIKit
 import DeclaredAgeRange
 import RidgeshotCore
@@ -10,9 +11,13 @@ protocol AgeRangeRequesting: Sendable {
     /// (iOS 26.2+). Drives whether any "unlock" affordance is shown at
     /// all — on older OSes adult content simply doesn't exist.
     var isAvailable: Bool { get }
-    /// Run the request and map the outcome onto a gate status. MainActor:
-    /// the system sheet is presented on a view controller.
-    @MainActor func requestStatus() async -> AgeGateStatus
+    /// Run the request and report what happened. MainActor: the system
+    /// sheet is presented on a view controller. Returns a full outcome
+    /// (not just a status) so failures stay distinguishable from real
+    /// determinations — entitlement/config errors, "no age range on
+    /// this Apple Account", declines, and sub-18 brackets each surface
+    /// their own actionable message instead of a silent no-op.
+    @MainActor func requestOutcome() async -> AgeVerificationOutcome
 }
 
 /// Production requester backed by the Declared Age Range API.
@@ -24,18 +29,24 @@ protocol AgeRangeRequesting: Sendable {
 /// we gate on 26.2 and treat everything earlier as "not adult".
 struct SystemAgeRangeRequester: AgeRangeRequesting {
 
+    private static let logger = Logger(
+        subsystem: Bundle.main.bundleIdentifier ?? "Ridgeshot",
+        category: "AgeGate"
+    )
+
     var isAvailable: Bool {
         if #available(iOS 26.2, *) { return true }
         return false
     }
 
     @MainActor
-    func requestStatus() async -> AgeGateStatus {
+    func requestOutcome() async -> AgeVerificationOutcome {
         guard #available(iOS 26.2, *) else {
-            return AgeGatePolicy.statusForUnavailable
+            return .failed(.unsupportedOS)
         }
         guard let presenter = Self.topMostViewController() else {
-            return AgeGatePolicy.statusForUnavailable
+            Self.logger.error("Age range request aborted: no presenting view controller")
+            return .failed(.noPresenter)
         }
         do {
             let response = try await AgeRangeService.shared.requestAgeRange(
@@ -44,15 +55,33 @@ struct SystemAgeRangeRequester: AgeRangeRequesting {
             )
             switch response {
             case .declinedSharing:
-                return AgeGatePolicy.statusForDeclined
+                return .declined
             case .sharing(let range):
-                return AgeGatePolicy.status(forSharedLowerBound: range.lowerBound)
+                let status = AgeGatePolicy.status(forSharedLowerBound: range.lowerBound)
+                return status.isAdultVerified ? .verifiedAdult : .notAdult
             @unknown default:
-                return AgeGatePolicy.statusForUnavailable
+                Self.logger.error("Age range request returned unrecognized response")
+                return .failed(.other(detail: "unrecognized AgeRangeService response"))
+            }
+        } catch let error as AgeRangeService.Error {
+            // Log the RAW error — the user-facing copy is intentionally
+            // generic, so the console is the place the real cause lives.
+            Self.logger.error("Age range request failed: \(String(describing: error), privacy: .public) — \(error.localizedDescription, privacy: .public)")
+            switch error {
+            case .invalidRequest:
+                // Misconfigured build: missing declared-age-range
+                // entitlement, bad age gates, …
+                return .failed(.configuration(detail: error.localizedDescription))
+            case .notAvailable:
+                // This Apple Account has no age range to share (or the
+                // service can't provide one right now).
+                return .failed(.ageRangeNotAvailable(detail: error.localizedDescription))
+            @unknown default:
+                return .failed(.other(detail: error.localizedDescription))
             }
         } catch {
-            // notAvailable / invalidRequest / anything else → not adult.
-            return AgeGatePolicy.statusForUnavailable
+            Self.logger.error("Age range request failed: \(String(describing: error), privacy: .public)")
+            return .failed(.other(detail: error.localizedDescription))
         }
     }
 
@@ -76,6 +105,14 @@ struct SystemAgeRangeRequester: AgeRangeRequesting {
 final class AgeGateService: ObservableObject {
 
     @Published private(set) var isAdultVerified: Bool
+
+    /// Outcome of the most recent user-triggered verification request,
+    /// cleared once the UI has shown it. Drives the post-request alert
+    /// (Settings row / blocked-match flow) so a failure is never silent:
+    /// config errors, "no age range on this Apple Account", declines,
+    /// and sub-18 brackets each get their own actionable message via
+    /// `AgeGatePolicy.feedbackMessage(for:)`.
+    @Published private(set) var lastOutcome: AgeVerificationOutcome?
 
     private let requester: AgeRangeRequesting
 
@@ -106,9 +143,28 @@ final class AgeGateService: ObservableObject {
     func requestAdultVerification() async -> Bool {
         if isAdultVerified { return true }
         guard canRequestVerification else { return isAdultVerified }
-        let status = await requester.requestStatus()
-        AgeGateStore.saveStatus(status)
-        isAdultVerified = AgeGateStore.isAdultVerified
+        let outcome = await requester.requestOutcome()
+        // Persist real determinations only (Apple's caching guidance).
+        // A FAILED request determines nothing — keep the prior cached
+        // status so a transient/config error can't wedge the gate.
+        if outcome.isDetermination {
+            AgeGateStore.saveStatus(AgeGatePolicy.status(for: outcome))
+            isAdultVerified = AgeGateStore.isAdultVerified
+        }
+        lastOutcome = outcome
         return isAdultVerified
+    }
+
+    /// User-facing message for the most recent request, or nil when the
+    /// request succeeded (content simply appears) or none is pending.
+    var feedbackMessage: String? {
+        guard let lastOutcome else { return nil }
+        return AgeGatePolicy.feedbackMessage(for: lastOutcome)
+    }
+
+    /// Called by the presenting alert's dismissal so the same outcome
+    /// isn't re-presented.
+    func clearLastOutcome() {
+        lastOutcome = nil
     }
 }

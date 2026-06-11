@@ -112,6 +112,23 @@ struct SettingsView: View {
                     Button("Done") { dismiss() }
                 }
             }
+            // Post-verification feedback. Success needs no alert (the row
+            // disappears and the gated modes appear) but every other
+            // outcome explains itself: sub-18 bracket, declined sharing,
+            // "no age range on this Apple Account" (with the Settings
+            // path to add one), or an app-config error — instead of the
+            // old silent no-op the user read as "it's broken".
+            .alert(
+                "Age Verification",
+                isPresented: Binding(
+                    get: { ageGate.feedbackMessage != nil },
+                    set: { if !$0 { ageGate.clearLastOutcome() } }
+                )
+            ) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(ageGate.feedbackMessage ?? "")
+            }
         }
     }
 

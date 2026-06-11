@@ -124,6 +124,24 @@ struct ContentView: View {
                  ? "This match uses 3D animal targets, which need a one-time 18+ age check. Verify to play, or ask your opponent for an Olympic, Steel Plates, or Bottle Blast match instead."
                  : "This match uses 3D animal targets, which aren't available on this device. Ask your opponent for an Olympic, Steel Plates, or Bottle Blast match instead.")
         }
+        // Post-verification feedback for the blocked-match "Verify Age"
+        // path (the Settings sheet carries its own copy of this alert for
+        // its row). Success needs no alert — the blocked match simply
+        // re-enters — but every other outcome explains itself: sub-18
+        // bracket, declined sharing, "no age range on this Apple Account"
+        // (with the Settings path to add one), or an app-config error —
+        // instead of the old silent no-op that read as "it's broken".
+        .alert(
+            "Age Verification",
+            isPresented: Binding(
+                get: { session.ageGate.feedbackMessage != nil },
+                set: { if !$0 { session.ageGate.clearLastOutcome() } }
+            )
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(session.ageGate.feedbackMessage ?? "")
+        }
     }
 
     private var routeName: String {

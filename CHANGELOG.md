@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.2.0] — Unreleased
 
+### Fixed (build 53)
+
+- **Age verification failed on device — missing Declared Age Range
+  entitlement.** Build 52's Settings → "Age Verification" row (and the
+  blocked-incoming-match "Verify Age" flow) failed on real iPhones (the
+  same QA fail as Pinline build 17): the app never declared
+  `com.apple.developer.declared-age-range`, so
+  `AgeRangeService.requestAgeRange` threw at runtime and the failure was
+  silently swallowed as "not adult" — no sheet, no error, nothing
+  unlocked. The entitlement is now declared (and the matching capability
+  enabled on the App ID so signing embeds it). The iMessage extension
+  intentionally does NOT carry it: it never calls the API, it only reads
+  the cached verdict via the App Group store.
+- **Verification failures are no longer silent or cached.** A failed
+  request previously persisted `notAdult` — indistinguishable from a
+  real under-18 determination. Failures now (a) persist nothing, so a
+  transient/config error can't wedge the gate, and (b) surface an
+  actionable alert that distinguishes: app-config error (missing
+  entitlement → "update the app / contact support"), "your Apple
+  Account has no age range to share yet" (with the Settings ›
+  Personal Information › Age Range for Apps path), user declined,
+  sub-18 bracket, and OS-too-old. The raw `AgeRangeService.Error` is
+  logged via os.Logger (subsystem = bundle id, category `AgeGate`) for
+  diagnostics. New outcome→status and feedback-copy policy mappings live
+  in RidgeshotCore with unit tests.
+
 ### Added (build 52)
 
 - **Solo round.** New main-menu mode: a single-player round with the same

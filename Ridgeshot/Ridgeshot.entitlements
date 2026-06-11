@@ -5,6 +5,17 @@
     <!-- Game Center turn-based multiplayer + leaderboards. -->
     <key>com.apple.developer.game-center</key>
     <true/>
+    <!-- Declared Age Range (iOS 26+). REQUIRED for
+         AgeRangeService.requestAgeRange — without it the request throws
+         at runtime on device (the QA-fail in Pinline build 17 applied
+         here too: the age sheet never appeared and verification silently
+         failed). The matching capability must also be enabled on the
+         com.blainemiller.ridgeshot App ID so signing embeds it in the
+         provisioning profile. The RidgeshotMessages extension does NOT
+         need this: it never calls the API, it only reads the cached
+         verdict via AgeGateStore. -->
+    <key>com.apple.developer.declared-age-range</key>
+    <true/>
     <!-- App Group shared between the main app and the RidgeshotMessages
          extension. Used for:
            * Per-viewer gameplay settings (bullet trail colour, reticle

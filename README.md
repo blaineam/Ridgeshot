@@ -237,6 +237,19 @@ Range** API (iOS 26.2+):
   `AgeRangeRequesting` protocol (mock-injectable); the verdict is cached in
   the App Group per Apple's guidance, and the iMessage extension reads that
   cache (`Shared/AgeGateStore`) — it never runs the sheet itself.
+- **Entitlement.** The main app declares
+  `com.apple.developer.declared-age-range` (`Ridgeshot.entitlements`) and the
+  matching capability is enabled on the `com.blainemiller.ridgeshot` App ID —
+  without both, `requestAgeRange` throws at runtime on device (the build-52
+  QA fail). The extension does NOT carry the entitlement: it only reads the
+  cached verdict.
+- **Failures are surfaced, never cached.** Only real determinations
+  (verified / under-18 / declined) persist; a failed request keeps the prior
+  state and raises an actionable alert that distinguishes app-config errors,
+  "no age range on this Apple Account" (with the Settings path to add one),
+  declines, and OS-too-old (`AgeVerificationOutcome` /
+  `AgeGatePolicy.feedbackMessage` in RidgeshotCore; raw errors logged via
+  os.Logger, category `AgeGate`).
 - Incoming animal-target matches a non-verified user can't play are
   **declined with a message** (verify inline on iOS 26.2+); they're never
   silently re-targeted, because both clients derive identical stations from

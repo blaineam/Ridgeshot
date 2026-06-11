@@ -33,6 +33,68 @@ public struct StaticAgeVerification: AgeVerificationProviding {
     }
 }
 
+/// Why a user-triggered Declared Age Range request produced no shared
+/// range. Mirrors the app-side mapping of `AgeRangeService.Error` (plus
+/// local preconditions) without importing DeclaredAgeRange, so the
+/// classification — and the user-facing copy below — is unit-testable
+/// on any platform. The associated `detail` carries the raw
+/// `localizedDescription` for logging; it is never shown to the user.
+public enum AgeVerificationFailure: Equatable, Sendable {
+    /// `AgeRangeService.Error.invalidRequest` — the app build is
+    /// misconfigured (missing `com.apple.developer.declared-age-range`
+    /// entitlement, malformed age gates, …). Actionable for support,
+    /// not the user.
+    case configuration(detail: String)
+    /// `AgeRangeService.Error.notAvailable` — the system has no age
+    /// range to share for this Apple Account right now. The user can
+    /// add one in Settings.
+    case ageRangeNotAvailable(detail: String)
+    /// The OS predates the Declared Age Range API window we support
+    /// (iOS 26.2). Normally unreachable — the entry points are hidden —
+    /// kept so a failure can never be misreported as something else.
+    case unsupportedOS
+    /// No view controller was available to present the system sheet.
+    case noPresenter
+    /// Any error outside the documented `AgeRangeService.Error` cases.
+    case other(detail: String)
+
+    /// Raw underlying description, for os_log / bug reports.
+    public var detail: String {
+        switch self {
+        case .configuration(let d), .ageRangeNotAvailable(let d), .other(let d):
+            return d
+        case .unsupportedOS:
+            return "OS below iOS 26.2"
+        case .noPresenter:
+            return "no presenting view controller"
+        }
+    }
+}
+
+/// Outcome of one user-triggered age-verification request. Unlike the
+/// persisted `AgeGateStatus`, this distinguishes "the user declined /
+/// is under 18" (a real determination, cached) from "the request never
+/// completed" (a failure, NOT cached — the user may retry).
+public enum AgeVerificationOutcome: Equatable, Sendable {
+    /// The system confirmed an 18+ bracket.
+    case verifiedAdult
+    /// The system shared a sub-18 bracket.
+    case notAdult
+    /// The user declined to share their age range.
+    case declined
+    /// The request did not complete — nothing was determined.
+    case failed(AgeVerificationFailure)
+
+    /// True when the request produced a real determination that should
+    /// be persisted per Apple's caching guidance. Failures are NOT
+    /// determinations: caching them would wedge the gate on a transient
+    /// or config error.
+    public var isDetermination: Bool {
+        if case .failed = self { return false }
+        return true
+    }
+}
+
 /// Pure policy mapping from a Declared Age Range response onto an
 /// `AgeGateStatus`. Lives in RidgeshotCore (no DeclaredAgeRange import) so
 /// the mapping is unit-testable on any platform.
@@ -53,6 +115,43 @@ public enum AgeGatePolicy {
 
     /// Status when the request failed or the API is unavailable.
     public static var statusForUnavailable: AgeGateStatus { .notAdult }
+
+    /// Map a request outcome onto the status to PERSIST. Only call for
+    /// determinations (`outcome.isDetermination`); a failed request maps
+    /// to `.undetermined` so callers that do persist it never record a
+    /// non-answer as "not adult".
+    public static func status(for outcome: AgeVerificationOutcome) -> AgeGateStatus {
+        switch outcome {
+        case .verifiedAdult:        return .adultVerified
+        case .notAdult, .declined:  return .notAdult
+        case .failed:               return .undetermined
+        }
+    }
+
+    /// User-facing feedback for a completed verification attempt — the
+    /// alert body shown by the Settings row / blocked-match flow. `nil`
+    /// for success (the gated content simply appears; no alert needed).
+    /// Each case is actionable and distinguishes WHY nothing unlocked.
+    public static func feedbackMessage(for outcome: AgeVerificationOutcome) -> String? {
+        switch outcome {
+        case .verifiedAdult:
+            return nil
+        case .notAdult:
+            return "Your declared age range is under 18, so 18+ target styles stay hidden on this device."
+        case .declined:
+            return "You chose not to share your age range, so 18+ target styles stay hidden. You can verify any time from Settings."
+        case .failed(.ageRangeNotAvailable):
+            return "Your Apple Account doesn't have an age range available to share yet. Add one in Settings › [your name] › Personal Information › Age Range for Apps, then try again."
+        case .failed(.configuration):
+            return "Apple's age check couldn't run because this copy of the app is missing its age-verification configuration. Please update the app — if that doesn't help, contact support."
+        case .failed(.unsupportedOS):
+            return "Apple's age check needs iOS 26.2 or later. Update iOS, then try again from Settings."
+        case .failed(.noPresenter):
+            return "The age check couldn't be shown. Close any open dialogs and try again from Settings."
+        case .failed(.other):
+            return "Apple's age check didn't finish. Check your connection and try again from Settings."
+        }
+    }
 
     /// Whether the app should OFFER an age-verification entry point.
     ///
