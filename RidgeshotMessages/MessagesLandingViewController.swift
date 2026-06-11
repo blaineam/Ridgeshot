@@ -57,14 +57,23 @@ final class MessagesLandingViewController: UIViewController {
     /// or before iMessage hands us a participant id — we fall back to
     /// the baked player.displayName values in that case.
     private let viewerSlot: PlayerSlot?
+    /// Age gate, read from the App Group cache the MAIN APP writes after a
+    /// Declared Age Range check. The extension can't run the system request
+    /// itself, so: no cached adult verification ⇒ 3D animal targets don't
+    /// exist in the bubble UI (composer hides the mode, animal challenges
+    /// show a blocked notice instead of the play CTA). Steel Plates /
+    /// Bottle Blast / Olympic are unaffected.
+    private let isAdultVerified: Bool
     private let handler: (Action) -> Void
 
     init(match: Match?, pendingTurn: Match? = nil, localIsBubbleSender: Bool = false,
          viewerSlot: PlayerSlot? = nil,
+         isAdultVerified: Bool = AgeGateStore.isAdultVerified,
          handler: @escaping (Action) -> Void) {
         self.match = match
         self.pendingTurn = pendingTurn
         self.viewerSlot = viewerSlot
+        self.isAdultVerified = isAdultVerified
         self.handler = handler
         super.init(nibName: nil, bundle: nil)
         self.localIsBubbleSender = localIsBubbleSender
@@ -82,6 +91,7 @@ final class MessagesLandingViewController: UIViewController {
             pendingTurn: pendingTurn,
             localIsBubbleSender: localIsBubbleSender,
             viewerSlot: viewerSlot,
+            isAdultVerified: isAdultVerified,
             onAction: { [weak self] in self?.handler($0) }
         ))
         host.view.backgroundColor = .clear
@@ -108,6 +118,8 @@ private struct MessagesLandingView: View {
     /// and the opponent as "Challenger" — both ends of the conversation
     /// see themselves on the left side of the score row.
     let viewerSlot: PlayerSlot?
+    /// See `MessagesLandingViewController.isAdultVerified`.
+    let isAdultVerified: Bool
     let onAction: (MessagesLandingViewController.Action) -> Void
 
     @State private var format: MatchFormat = .classic
@@ -300,6 +312,14 @@ private struct MessagesLandingView: View {
                 .background(Color.black.opacity(0.45))
                 .clipShape(Capsule())
                 .padding(.top, 4)
+            } else if !ContentGate.isMatchPlayable(match, isAdultVerified: isAdultVerified) {
+                // Age gate: this challenge uses 3D animal targets and the
+                // local user isn't adult-verified. Targets can't be
+                // substituted (both clients derive identical stations from
+                // the shared seed + mode), so decline with a clear notice.
+                // Verification itself lives in the main app's target
+                // picker — extensions can't run the system age sheet.
+                blockedAnimalNotice
             } else {
                 // **Single CTA — play the full game in the bubble.** The
                 // earlier "Open full app" fallback was dropped: the
@@ -313,6 +333,26 @@ private struct MessagesLandingView: View {
                 .padding(.top, 4)
             }
         }
+    }
+
+    /// Decline notice for an age-gated incoming challenge. Mirrors the
+    /// "Waiting" capsule's visual language so it reads as a state, not an
+    /// error screen.
+    private var blockedAnimalNotice: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "lock.fill")
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(Color(red: 0.78, green: 0.58, blue: 0.28))
+            Text("This match uses 3D animal targets.\nVerify your age in the Ridgeshot app to play it.")
+                .font(.system(size: 12, weight: .heavy, design: .rounded))
+                .foregroundStyle(.white.opacity(0.85))
+                .multilineTextAlignment(.leading)
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 12)
+        .background(Color.black.opacity(0.45))
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .padding(.top, 4)
     }
 
     /// Name of the player whose turn is next. Used only for the
@@ -484,8 +524,12 @@ private struct MessagesLandingView: View {
             // (whitetail/turkey/boar). The recipient is bound to whatever
             // the sender picks — the mode is encoded into the Match
             // payload so both clients render the same targets.
+            // Age gate: non-verified users only ever see (and send)
+            // non-animal modes. Verification lives in the main app; the
+            // extension reads the cached result.
             HStack(spacing: 6) {
-                ForEach(TargetMode.allCases, id: \.self) { mode in
+                ForEach(ContentGate.allowedTargetModes(isAdultVerified: isAdultVerified),
+                        id: \.self) { mode in
                     TargetModePill(mode: mode, isSelected: targetMode == mode) {
                         targetMode = mode
                     }

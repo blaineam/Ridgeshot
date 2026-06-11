@@ -93,6 +93,37 @@ struct ContentView: View {
         // smooth but added perceived lag on the game-over buttons (the
         // tap "felt" frozen for the 0.18s the crossfade was running).
         // Snapping between views makes button taps respond instantly.
+        //
+        // Age-gated incoming match (iMessage bubble / Game Center turn
+        // using 3D animal targets while the local user isn't verified
+        // 18+). Targets can't be substituted -- both clients derive the
+        // same stations from the shared seed + mode -- so we decline with
+        // a clear message, offering the one-time verification when the
+        // OS supports it (iOS 26.2+).
+        .alert(
+            "3D Animals match",
+            isPresented: Binding(
+                get: { session.blockedAnimalMatch != nil },
+                set: { if !$0 { session.blockedAnimalMatch = nil } }
+            )
+        ) {
+            if session.ageGate.canRequestVerification {
+                Button("Verify Age") {
+                    Task {
+                        if await session.ageGate.requestAdultVerification() {
+                            session.retryBlockedAnimalMatch()
+                        }
+                    }
+                }
+            }
+            Button("Not Now", role: .cancel) {
+                session.blockedAnimalMatch = nil
+            }
+        } message: {
+            Text(session.ageGate.canRequestVerification
+                 ? "This match uses 3D animal targets, which need a one-time 18+ age check. Verify to play, or ask your opponent for an Olympic, Steel Plates, or Bottle Blast match instead."
+                 : "This match uses 3D animal targets, which aren't available on this device. Ask your opponent for an Olympic, Steel Plates, or Bottle Blast match instead.")
+        }
     }
 
     private var routeName: String {

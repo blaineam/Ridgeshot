@@ -72,6 +72,26 @@ final class GameSession: ObservableObject {
     /// `endTurn` on it after each shot. Nil for local / iMessage matches.
     var currentGKMatch: GKTurnBasedMatch?
 
+    /// Age gate driving the animal-target content filter. Created here so
+    /// every match-seeding path can consult it; RidgeshotApp injects it
+    /// into the environment for the UI layer. Steel Plates / Bottle Blast /
+    /// Olympic are NOT gated — only the hunting-style 3D animal mode.
+    let ageGate: AgeGateService
+
+    /// An incoming match (iMessage deep link or Game Center turn) that uses
+    /// 3D animal targets while the local user is NOT adult-verified. We
+    /// can't substitute targets — both clients derive identical stations
+    /// from the shared seed + mode — so the match is held here and the UI
+    /// surfaces a decline-or-verify alert instead of entering the game.
+    /// The origin + GK handle ride along so a successful verification can
+    /// resume the match exactly as it would have entered originally.
+    struct BlockedAnimalMatch {
+        let match: Match
+        let origin: MatchOrigin
+        let gkMatch: GKTurnBasedMatch?
+    }
+    @Published var blockedAnimalMatch: BlockedAnimalMatch?
+
     /// Local preference for what kind of targets new matches use. Saved to
     /// UserDefaults so it sticks across launches; the actual mode of an
     /// in-flight match lives on `Match.targetMode` so both clients agree.
@@ -82,13 +102,30 @@ final class GameSession: ObservableObject {
     }
     private static let targetModeKey = "ridgeshot.preferredTargetMode"
 
-    init() {
+    /// The target mode every NEW match actually uses: the stored preference
+    /// run through the age gate, so a non-verified user always seeds a
+    /// non-animal mode regardless of what an old install left in
+    /// UserDefaults.
+    var effectiveTargetMode: TargetMode {
+        ContentGate.sanitizedTargetMode(preferredTargetMode, isAdultVerified: ageGate.isAdultVerified)
+    }
+
+    init(ageGate: AgeGateService? = nil) {
+        // Default created here (not as a default argument) so the
+        // MainActor-isolated AgeGateService init runs in this isolated
+        // context; tests/previews can still inject a mocked service.
+        self.ageGate = ageGate ?? AgeGateService()
         let raw = UserDefaults.standard.string(forKey: Self.targetModeKey)
         // Legacy stored value "standard" (from earlier mixed-mode versions)
         // and an absent setting both default to .olympic — the new "classic"
         // default.
         let resolved = TargetMode(rawValue: raw ?? "")
-        self.preferredTargetMode = (resolved == nil || raw == "standard") ? .olympic : resolved!
+        let stored = (resolved == nil || raw == "standard") ? TargetMode.olympic : resolved!
+        // Age-gate coercion: a stored 3D-Animals preference from before the
+        // gate existed (or from a previously-verified state that no longer
+        // holds) must not survive into a non-verified session.
+        self.preferredTargetMode = ContentGate.sanitizedTargetMode(
+            stored, isAdultVerified: self.ageGate.isAdultVerified)
     }
 
     func completeTutorial() {
@@ -143,7 +180,7 @@ final class GameSession: ObservableObject {
             format: format,
             player1: p1,
             player2: p2,
-            targetMode: preferredTargetMode
+            targetMode: effectiveTargetMode
         )
         matchOrigin = .local
         currentGKMatch = nil
@@ -152,7 +189,14 @@ final class GameSession: ObservableObject {
 
     func startOnlineMatch(format: MatchFormat) async {
         do {
-            let match = try await gameCenter.findMatch(format: format, localPlayer: localPlayer, targetMode: preferredTargetMode)
+            let match = try await gameCenter.findMatch(format: format, localPlayer: localPlayer, targetMode: effectiveTargetMode)
+            // Joining an existing auto-match seeded as 3D Animals (e.g. a
+            // legacy pre-playerGroup match) while not adult-verified:
+            // decline rather than render animal targets.
+            guard ContentGate.isMatchPlayable(match, isAdultVerified: ageGate.isAdultVerified) else {
+                blockedAnimalMatch = BlockedAnimalMatch(match: match, origin: .gameCenter, gkMatch: nil)
+                return
+            }
             matchOrigin = .gameCenter
             // findMatch via the no-UI quick-match path doesn't currently
             // surface the underlying GKTurnBasedMatch; for the lobby path
@@ -169,6 +213,10 @@ final class GameSession: ObservableObject {
     /// both a domain Match and the underlying GKTurnBasedMatch. Captures
     /// the GK reference so GameView can submit `endTurn` after each shot.
     func enterOnlineMatch(_ match: Match, gkMatch: GKTurnBasedMatch) {
+        guard ContentGate.isMatchPlayable(match, isAdultVerified: ageGate.isAdultVerified) else {
+            blockedAnimalMatch = BlockedAnimalMatch(match: match, origin: .gameCenter, gkMatch: gkMatch)
+            return
+        }
         matchOrigin = .gameCenter
         currentGKMatch = gkMatch
         route = .game(match)
@@ -179,9 +227,43 @@ final class GameSession: ObservableObject {
     /// with iMessage origin so GameView knows to bounce back to Messages
     /// instead of advancing locally after the shot lands.
     func enterIMessageMatch(_ match: Match) {
+        // Content gate: an animal-targets challenge can't be played without
+        // adult verification. Hold it and let the UI offer verify/decline —
+        // substitution isn't an option because both clients derive the same
+        // stations from the shared seed + mode.
+        guard ContentGate.isMatchPlayable(match, isAdultVerified: ageGate.isAdultVerified) else {
+            blockedAnimalMatch = BlockedAnimalMatch(match: match, origin: .iMessage, gkMatch: nil)
+            return
+        }
         matchOrigin = .iMessage
         currentGKMatch = nil
         route = .game(match)
+    }
+
+    /// Retry a previously-blocked animal-targets match after the user
+    /// completed age verification from the blocked-match alert. Re-enters
+    /// through the same origin the match originally arrived on.
+    func retryBlockedAnimalMatch() {
+        guard let blocked = blockedAnimalMatch,
+              ContentGate.isMatchPlayable(blocked.match, isAdultVerified: ageGate.isAdultVerified) else {
+            return
+        }
+        blockedAnimalMatch = nil
+        switch blocked.origin {
+        case .iMessage:
+            enterIMessageMatch(blocked.match)
+        case .gameCenter:
+            if let gk = blocked.gkMatch {
+                enterOnlineMatch(blocked.match, gkMatch: gk)
+            } else {
+                matchOrigin = .gameCenter
+                currentGKMatch = nil
+                route = .game(blocked.match)
+            }
+        case .local:
+            matchOrigin = .local
+            route = .game(blocked.match)
+        }
     }
 
     func finishMatch(_ match: Match) {
@@ -258,12 +340,16 @@ final class GameSession: ObservableObject {
 
     func rematch(from match: Match) {
         // Preserve the original match's targetMode so a rematch always uses
-        // the same target style (changing it mid-series would be jarring).
+        // the same target style (changing it mid-series would be jarring) —
+        // unless the age gate forbids animal targets, in which case the
+        // fresh match is coerced to Olympic (a rematch is a NEW match, so
+        // substitution is clean here).
         let rematch = Match(
             format: match.format,
             player1: match.player1,
             player2: match.player2,
-            targetMode: match.targetMode
+            targetMode: ContentGate.sanitizedTargetMode(
+                match.targetMode, isAdultVerified: ageGate.isAdultVerified)
         )
         // Rematch is always a local match — pulling the opponent back into
         // a fresh online series requires another lobby trip.
@@ -313,6 +399,13 @@ final class GameSession: ObservableObject {
         case .turnEnded(let gkMatch):
             guard let data = gkMatch.matchData, !data.isEmpty,
                   let updated = try? JSONDecoder().decode(Match.self, from: data) else { return }
+            // Content gate: never route a non-verified user into an
+            // animal-targets game, even via a Game Center push. (Results
+            // screens are fine — they show scores, not targets.)
+            guard ContentGate.isMatchPlayable(updated, isAdultVerified: ageGate.isAdultVerified) else {
+                blockedAnimalMatch = BlockedAnimalMatch(match: updated, origin: .gameCenter, gkMatch: gkMatch)
+                return
+            }
             currentGKMatch = gkMatch
             matchOrigin = .gameCenter
             if updated.isComplete {

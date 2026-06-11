@@ -166,6 +166,13 @@ final class MessagesViewController: MSMessagesAppViewController {
     }
 
     private func presentGameUI(for match: Match) {
+        // Age gate (belt-and-suspenders — every caller is already gated):
+        // never render animal targets for a non-adult-verified user.
+        guard ContentGate.isMatchPlayable(match, isAdultVerified: AgeGateStore.isAdultVerified) else {
+            currentMatch = match
+            presentLandingUI()
+            return
+        }
         tearDownChildren()
         isPlayingTurn = true
 
@@ -236,8 +243,13 @@ final class MessagesViewController: MSMessagesAppViewController {
             // bubble's target view, regardless of either device's
             // SharedDefaults preference.
             BulletTrailColor.stampDistinctColors(p1: &me, p2: &opp)
+            // Age gate: the composer already hides 3D Animals for
+            // non-verified users; sanitize again here so no code path can
+            // seed an animal match without verification.
+            let gatedMode = ContentGate.sanitizedTargetMode(
+                targetMode, isAdultVerified: AgeGateStore.isAdultVerified)
             let match = Match(format: format, player1: me, player2: opp,
-                              targetMode: targetMode,
+                              targetMode: gatedMode,
                               iMessageOriginatorId: myId)
             // Seed the "highest progress" record so the brand-new bubble's
             // 0-shots state isn't treated as a regression next time we see it.
@@ -281,6 +293,15 @@ final class MessagesViewController: MSMessagesAppViewController {
                slot != resolved.currentShooter {
                 // Not our turn — drop back to the landing UI showing
                 // the "Waiting for Challenger" state.
+                currentMatch = resolved
+                presentLandingUI()
+                return
+            }
+            // Age gate: an animal-targets challenge can't be played without
+            // adult verification (done in the main app). The landing UI
+            // already swaps the CTA for a blocked notice; this guard covers
+            // stale UI state.
+            guard ContentGate.isMatchPlayable(resolved, isAdultVerified: AgeGateStore.isAdultVerified) else {
                 currentMatch = resolved
                 presentLandingUI()
                 return
@@ -342,7 +363,11 @@ final class MessagesViewController: MSMessagesAppViewController {
                 format: prior.format,
                 player1: prior.player1,
                 player2: prior.player2,
-                targetMode: prior.targetMode,
+                // Age gate: a rematch is a NEW match, so a non-verified
+                // rematcher cleanly substitutes Olympic targets even when
+                // the prior match was 3D Animals.
+                targetMode: ContentGate.sanitizedTargetMode(
+                    prior.targetMode, isAdultVerified: AgeGateStore.isAdultVerified),
                 iMessageOriginatorId: myId
             )
             IMessageMatchBridge.recordMatchProgress(fresh)

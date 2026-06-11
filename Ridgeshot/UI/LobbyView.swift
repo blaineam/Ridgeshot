@@ -23,7 +23,9 @@ struct LobbyView: View {
                 TurnBasedLobbyView(
                     format: format,
                     localPlayer: session.localPlayer,
-                    targetMode: session.preferredTargetMode,
+                    // Age-gate-sanitised: a non-verified user always seeds
+                    // a non-animal mode no matter what the stored pref says.
+                    targetMode: session.effectiveTargetMode,
                     onMatchSelected: { match, gkMatch in
                         // Hand BOTH refs through — the GK match reference
                         // is what GameView uses to call `endTurn` after each

@@ -446,6 +446,11 @@ private struct TargetModePicker: View {
     @Binding var selection: TargetMode
     let accent: Color
     @EnvironmentObject private var haptics: HapticsManager
+    /// Age gate: non-adult-verified users never see the 3D Animals mode
+    /// (Olympic / Steel Plates / Bottle Blast are not gated). On iOS 26.2+
+    /// a locked chip offers the one-time Declared Age Range check; on
+    /// older OSes the animal mode simply doesn't exist here at all.
+    @EnvironmentObject private var ageGate: AgeGateService
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -455,7 +460,8 @@ private struct TargetModePicker: View {
                 .foregroundStyle(.white.opacity(0.55))
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(TargetMode.allCases, id: \.self) { mode in
+                    ForEach(ContentGate.allowedTargetModes(isAdultVerified: ageGate.isAdultVerified),
+                            id: \.self) { mode in
                         Button {
                             haptics.uiTick()
                             selection = mode
@@ -485,6 +491,42 @@ private struct TargetModePicker: View {
                         }
                     }
                     .padding(.horizontal, 4)
+
+                    // Locked 3D Animals chip — the unlock affordance for
+                    // the age gate. Only rendered when the OS can actually
+                    // run the Declared Age Range request (iOS 26.2+) and
+                    // the user isn't verified yet. Tapping runs the
+                    // one-time system check; success reveals + selects the
+                    // real 3D Animals mode.
+                    if ageGate.canRequestVerification {
+                        Button {
+                            haptics.uiTick()
+                            Task {
+                                if await ageGate.requestAdultVerification() {
+                                    selection = .animalsOnly
+                                }
+                            }
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "lock.fill")
+                                    .font(.callout.bold())
+                                Text("3D Animals")
+                                    .font(.subheadline.bold())
+                            }
+                            .padding(.horizontal, 14)
+                            .frame(height: 40)
+                            .background(Color.white.opacity(0.05))
+                            .foregroundColor(.white.opacity(0.55))
+                            .clipShape(Capsule())
+                            .overlay(
+                                Capsule()
+                                    .stroke(Color.white.opacity(0.18),
+                                            style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                            )
+                        }
+                        .accessibilityLabel("3D Animals, locked. Verify your age to unlock.")
+                        .padding(.trailing, 4)
+                    }
                 }
             }
             // **Explicit height + mask.** The horizontal ScrollView

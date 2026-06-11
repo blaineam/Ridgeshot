@@ -61,6 +61,9 @@ struct TurnBasedLobbyView: UIViewControllerRepresentable {
             request.minPlayers = 2
             request.maxPlayers = 2
             request.defaultNumberOfPlayers = 2
+            // Disjoint auto-match pools per target mode — see
+            // `TargetMode.gameCenterPlayerGroup`.
+            request.playerGroup = coordinator.targetMode.gameCenterPlayerGroup
 
             let vc = GKTurnBasedMatchmakerViewController(matchRequest: request)
             vc.turnBasedMatchmakerDelegate = coordinator

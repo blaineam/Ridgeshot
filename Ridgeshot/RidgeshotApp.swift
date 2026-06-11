@@ -13,6 +13,7 @@ struct RidgeshotApp: App {
         WindowGroup {
             ContentView()
                 .environmentObject(session)
+                .environmentObject(session.ageGate)
                 .environmentObject(audio)
                 .environmentObject(haptics)
                 .environmentObject(units)

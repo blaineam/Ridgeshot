@@ -139,6 +139,9 @@ final class GameCenterManager: ObservableObject {
         request.minPlayers = 2
         request.maxPlayers = 2
         request.defaultNumberOfPlayers = 2
+        // Disjoint matchmaking pools per target mode — see
+        // `TargetMode.gameCenterPlayerGroup`.
+        request.playerGroup = targetMode.gameCenterPlayerGroup
 
         let gkMatch = try await GKTurnBasedMatch.find(for: request)
         return try await resolveMatch(gkMatch, format: format, localPlayer: localPlayer, targetMode: targetMode)
@@ -420,6 +423,24 @@ final class GameCenterManager: ObservableObject {
             switch self {
             case .notAuthenticated: return "Sign into Game Center to play online."
             }
+        }
+    }
+}
+
+extension TargetMode {
+    /// Matchmaking pool separator for auto-match requests. Each target
+    /// mode uses a disjoint `playerGroup` so Game Center can never pair a
+    /// player into a mode they didn't ask for — which, combined with the
+    /// age gate sanitising the requested mode, means a non-adult-verified
+    /// user can't be auto-matched into a 3D Animals match. (Legacy
+    /// pre-gate builds used the default group 0; those matches are
+    /// additionally gated at decode time via `ContentGate.isMatchPlayable`.)
+    var gameCenterPlayerGroup: Int {
+        switch self {
+        case .olympic:     return 1
+        case .animalsOnly: return 2
+        case .steelOnly:   return 3
+        case .bottleBlast: return 4
         }
     }
 }
