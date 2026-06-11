@@ -53,6 +53,24 @@ public enum AgeGatePolicy {
 
     /// Status when the request failed or the API is unavailable.
     public static var statusForUnavailable: AgeGateStatus { .notAdult }
+
+    /// Whether the app should OFFER an age-verification entry point.
+    ///
+    /// UI policy: age-inappropriate content is HIDDEN entirely for
+    /// non-verified users — pickers and composers never render a locked
+    /// or disabled animal-targets entry. The single discovery path for
+    /// adults is a Settings row, and this is its visibility rule: show
+    /// it only when the user is not already verified, no screenshot/demo
+    /// override pins the answer, and the OS can actually run the
+    /// Declared Age Range request. Once verified the row disappears and
+    /// the gated modes simply appear in the pickers.
+    public static func shouldOfferVerification(
+        isAdultVerified: Bool,
+        hasOverride: Bool,
+        requestAvailable: Bool
+    ) -> Bool {
+        !isAdultVerified && !hasOverride && requestAvailable
+    }
 }
 
 // MARK: - Content classification

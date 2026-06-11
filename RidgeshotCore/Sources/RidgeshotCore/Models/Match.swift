@@ -181,6 +181,13 @@ public struct Match: Codable, Sendable, Equatable, Identifiable {
     public var isComplete: Bool {
         outcome != .inProgress
     }
+
+    /// True when this is a single-player (solo) round: player2 is the
+    /// `Player.soloGhost` sentinel, the turn never alternates, and the
+    /// match completes when the lone shooter has taken every shot.
+    public var isSolo: Bool {
+        player2.id == Player.soloGhost.id
+    }
 }
 
 public enum PlayerSlot: String, Codable, Sendable, CaseIterable {

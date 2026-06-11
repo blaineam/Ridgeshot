@@ -27,6 +27,17 @@ public enum MatchEngine {
 
     private static func advanceTurn(in match: Match) -> Match {
         var out = match
+        // Solo round: one shooter, so the slot never alternates and the
+        // shot/end counters advance on every shot.
+        if out.isSolo {
+            out.currentShooter = .one
+            out.shotIndex += 1
+            if out.shotIndex >= out.format.shotsPerEnd {
+                out.shotIndex = 0
+                out.endIndex += 1
+            }
+            return out
+        }
         // Within an end, alternate after every shot.
         out.currentShooter = out.currentShooter.opponent
         // When BOTH players finish the same shot index, move to next shot / next end.
@@ -44,6 +55,17 @@ public enum MatchEngine {
 
     private static func checkOutcome(in match: Match) -> Match {
         var out = match
+        // Solo round: no opponent, no early win threshold — the round
+        // runs its full set of shots and then completes. `.player1Won`
+        // doubles as "round complete" (the UI reads `isSolo` and renders
+        // a score summary instead of a winner headline).
+        if out.isSolo {
+            let shots = out.shotsByPlayer[.one]?.count ?? 0
+            if shots >= out.format.endsCount * out.format.shotsPerEnd {
+                out.outcome = .player1Won
+            }
+            return out
+        }
         let shotsByOneCount = out.shotsByPlayer[.one]?.count ?? 0
         let shotsByTwoCount = out.shotsByPlayer[.two]?.count ?? 0
         let total = out.format.endsCount * out.format.shotsPerEnd

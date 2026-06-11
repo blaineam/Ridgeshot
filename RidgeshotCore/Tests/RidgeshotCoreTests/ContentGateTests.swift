@@ -32,6 +32,36 @@ final class ContentGateTests: XCTestCase {
         XCTAssertTrue(AgeGateStatus.adultVerified.isAdultVerified)
     }
 
+    // MARK: - Verification offer (Settings "Age Verification" row)
+
+    /// UI policy: NO locked/disabled animal entries anywhere — the only
+    /// discovery affordance is a Settings row, visible solely while the
+    /// user could still verify.
+    func testVerificationOfferedOnlyWhenUnverifiedAvailableAndUnpinned() {
+        XCTAssertTrue(AgeGatePolicy.shouldOfferVerification(
+            isAdultVerified: false, hasOverride: false, requestAvailable: true))
+    }
+
+    func testVerificationRowHiddenOnceVerified() {
+        XCTAssertFalse(AgeGatePolicy.shouldOfferVerification(
+            isAdultVerified: true, hasOverride: false, requestAvailable: true))
+    }
+
+    func testVerificationRowHiddenWhenOverridePinsTheGate() {
+        // Screenshot/demo override (adult OR minor) pins the answer — the
+        // row must not offer a live system request in that state.
+        XCTAssertFalse(AgeGatePolicy.shouldOfferVerification(
+            isAdultVerified: false, hasOverride: true, requestAvailable: true))
+        XCTAssertFalse(AgeGatePolicy.shouldOfferVerification(
+            isAdultVerified: true, hasOverride: true, requestAvailable: true))
+    }
+
+    func testVerificationRowHiddenWhenAPIUnavailable() {
+        // Pre-iOS 26.2: adult content simply doesn't exist — no row.
+        XCTAssertFalse(AgeGatePolicy.shouldOfferVerification(
+            isAdultVerified: false, hasOverride: false, requestAvailable: false))
+    }
+
     // MARK: - Mode / kind filtering
 
     func testAdultSeesAllTargetModes() {
