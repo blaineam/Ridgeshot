@@ -7,6 +7,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.2.0] — Unreleased
 
+### Added (build 52)
+
+- **Solo round.** New main-menu mode: a single-player round with the same
+  three formats and deterministic station rotation as a match — no opponent,
+  no networking. Single-chip HUD, solo end summaries, and a results screen
+  with a local personal best per format + target mode ("NEW PERSONAL BEST"
+  badge / "Personal best: N" line) and a "Shoot again" loop. The per-shot
+  Game Center boards (longest shot, ten-ring count) and the accuracy board
+  still accrue from solo play; solo totals are deliberately NOT submitted
+  to the season-score board (a full solo round isn't comparable to
+  threshold-capped 1v1 totals) nor to the online-only wins board.
+
+### Changed (build 52)
+
+- **Age-gated content is now hidden entirely — no locked menu items.**
+  The locked "3D Animals" chip is gone from the target picker: non-verified
+  users see no trace of animal modes on any surface (Olympic, Steel Plates,
+  and Bottle Blast are unaffected). The one-time Declared Age Range check
+  moved to a Settings → "Age Verification" row (visible only while
+  verification is possible on iOS 26.2+; it disappears once verified, and
+  3D Animals then simply appears in the pickers). All enforcement is
+  unchanged: decode-time gating, rematch sanitising, per-mode Game Center
+  auto-match pools, and the iMessage decline flow.
+
+### Fixed (build 52)
+
+- **Background crash during the opponent-turn replay** (reported in QA on
+  this app). A Game Center turn event arriving while the app was
+  backgrounded started the opponent's replay immediately — SceneKit
+  transactions and SFX from a non-active app, which iOS terminates for
+  background GPU access (the reported "a game sound played from the
+  background, then it crashed"). Turn events now funnel through a
+  scene-phase gate (`ScenePhaseGate` in RidgeshotCore, unit-tested):
+  queued while inactive, replayed in arrival order on the next
+  activation. Belt-and-braces: the SCNView render loop + scene pause on
+  didEnterBackground and resume on foreground, and the audio engine
+  suppresses SFX / defers ambient-music starts while the app isn't
+  active.
+
 ### Internal
 
 - **Coverage ratchet**: `scripts/coverage-check.sh` runs the hermetic
@@ -34,8 +73,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   An incoming animal-targets challenge that can't be played is declined
   with a clear message (with an inline verify option on iOS 26.2+) —
   targets can't be silently substituted because both clients derive
-  identical stations from the shared seed + mode. On iOS 26.2+ the picker
-  shows a locked "3D Animals" chip that runs the system age sheet; the
+  identical stations from the shared seed + mode. The system age sheet
+  runs from the Settings "Age Verification" row (see build 52 above); the
   verdict is cached per Apple's guidance in the App Group so the iMessage
   extension follows the same gate. Screenshot/demo runs pin the gate via
   `-ridgeshotAgeGateOverride adult|minor`.

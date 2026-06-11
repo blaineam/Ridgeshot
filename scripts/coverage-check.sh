@@ -28,7 +28,9 @@ set -euo pipefail
 # Measured 77.04% Sources coverage on 2026-06-11 (stable across three runs).
 # MIN sits one point under because SwayCalculator's Poisson muscle-jerk branch
 # is the one stochastic path (covered with P > 99.5% per run).
-MIN_COVERAGE="${MIN_COVERAGE:-76}"
+# Measured 79.8% Sources coverage on 2026-06-11 (after ScenePhaseGate +
+# solo-mode + age-gate-policy tests).
+MIN_COVERAGE="${MIN_COVERAGE:-79}"
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PKG="$ROOT/RidgeshotCore"
