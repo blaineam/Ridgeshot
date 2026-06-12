@@ -94,14 +94,13 @@ marksman,rifle,sniper,shooting,target,scope,reticle,hunt,wildlife,wind,olympic,1
 Read the wind. Trust the reticle. Place one clean shot at 600 yards. Olympic rings, walking wildlife, and full iMessage 1v1 — your move is in the bubble.
 
 ## whats_new
-Take the long shot in landscape.
+Take your best shot — now solo too.
 
-• iPad landscape — all four orientations now supported on iPad
-• Freely resizable on iPadOS — Split View, Stage Manager, and windowing
-• The main menu scrolls gracefully in small windows
-• Under-the-hood build improvements
+• New Solo Round mode: a full course of fire against your own personal best, plus the new Solo Best Round leaderboard
+• Optional 3D animal targets for verified adults (one-time age check in Settings)
+• Fixed a crash when a match advanced while the app was in the background
+• Fresh artwork across every Game Center leaderboard
 
-iPhone stays portrait-tuned, exactly as before.
 
 ## marketing_url
 https://wemiller.com/apps/ridgeshot/
