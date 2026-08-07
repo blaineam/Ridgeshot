@@ -1,5 +1,6 @@
 import SwiftUI
 import RidgeshotCore
+import MillerKit
 
 @main
 struct RidgeshotApp: App {
@@ -8,6 +9,8 @@ struct RidgeshotApp: App {
     @StateObject private var audio = AudioManager()
     @StateObject private var haptics = HapticsManager()
     @StateObject private var units = UnitsPreference()
+    // .game gates: 5 launches / 2 days / 5 completed matches.
+    @StateObject private var rating = RatingManager(gates: .game)
     /// Scene-phase gate for Game Center turn events: while the app isn't
     /// active, turn events are queued (never starting SceneKit replays or
     /// audio from the background) and flushed on the next activation.
@@ -20,6 +23,8 @@ struct RidgeshotApp: App {
                 .environmentObject(session.ageGate)
                 .environmentObject(audio)
                 .environmentObject(haptics)
+                .environmentObject(rating)
+                .task { rating.recordLaunch() }
                 .environmentObject(units)
                 .preferredColorScheme(.dark)
                 .task {

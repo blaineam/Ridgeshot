@@ -1,12 +1,16 @@
 import SwiftUI
 import GameKit
 import RidgeshotCore
+import MillerKit
 
 struct ResultsView: View {
 
     @EnvironmentObject private var session: GameSession
     @EnvironmentObject private var audio: AudioManager
+    @EnvironmentObject private var rating: RatingManager
     let match: Match
+
+    @State private var didAppear = false
 
     var body: some View {
         VStack(spacing: 28) {
@@ -140,6 +144,13 @@ struct ResultsView: View {
         // iPad cap — the score columns + per-end strip + rematch buttons read
         // as a centred panel instead of stretching the full iPad width.
         .iPadCenteredColumn(width: iPadAdapt.wideContentWidth)
+        .onAppear {
+            guard !didAppear else { return }
+            didAppear = true
+            // Reaching results means a match was shot through to the end.
+            rating.recordSignificantAction()
+        }
+        .requestReviewAfterSuccess(rating, when: didAppear)
     }
 
     /// Open the system Game Center sheet focused on the universal solo
