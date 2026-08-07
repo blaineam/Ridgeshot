@@ -1,4 +1,5 @@
 import SwiftUI
+import MillerKit
 import RidgeshotCore
 
 struct SettingsView: View {
@@ -104,6 +105,8 @@ struct SettingsView: View {
                     Link("Support", destination: URL(string: "https://ridgeshot.app/support")!)
                     Link("Privacy", destination: URL(string: "https://ridgeshot.app/privacy")!)
                 }
+
+                LoveThisAppSection(app: .ridgeshot)
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
