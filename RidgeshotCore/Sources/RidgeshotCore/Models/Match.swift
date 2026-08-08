@@ -30,9 +30,9 @@ public enum MatchFormat: String, Codable, Sendable, CaseIterable {
 
     public var displayName: String {
         switch self {
-        case .quickfire: return "Quickfire"
-        case .classic: return "Classic"
-        case .tournament: return "Tournament"
+        case .quickfire: return String(localized: "Quickfire", bundle: .module)
+        case .classic: return String(localized: "Classic", bundle: .module)
+        case .tournament: return String(localized: "Tournament", bundle: .module)
         }
     }
 }

@@ -3,6 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "RidgeshotCore",
+    defaultLocalization: "en",
     platforms: [.iOS(.v17), .macOS(.v14)],
     products: [
         .library(name: "RidgeshotCore", targets: ["RidgeshotCore"])
@@ -10,7 +11,8 @@ let package = Package(
     targets: [
         .target(
             name: "RidgeshotCore",
-            path: "Sources/RidgeshotCore"
+            path: "Sources/RidgeshotCore",
+            resources: [.process("Resources")]
         ),
         .testTarget(
             name: "RidgeshotCoreTests",

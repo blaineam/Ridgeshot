@@ -137,19 +137,19 @@ public enum AgeGatePolicy {
         case .verifiedAdult:
             return nil
         case .notAdult:
-            return "Your declared age range is under 18, so 18+ target styles stay hidden on this device."
+            return String(localized: "Your declared age range is under 18, so 18+ target styles stay hidden on this device.", bundle: .module)
         case .declined:
-            return "You chose not to share your age range, so 18+ target styles stay hidden. You can verify any time from Settings."
+            return String(localized: "You chose not to share your age range, so 18+ target styles stay hidden. You can verify any time from Settings.", bundle: .module)
         case .failed(.ageRangeNotAvailable):
-            return "Your Apple Account doesn't have an age range available to share yet. Add one in Settings › [your name] › Personal Information › Age Range for Apps, then try again."
+            return String(localized: "Your Apple Account doesn't have an age range available to share yet. Add one in Settings › [your name] › Personal Information › Age Range for Apps, then try again.", bundle: .module)
         case .failed(.configuration):
-            return "Apple's age check couldn't run because this copy of the app is missing its age-verification configuration. Please update the app — if that doesn't help, contact support."
+            return String(localized: "Apple's age check couldn't run because this copy of the app is missing its age-verification configuration. Please update the app — if that doesn't help, contact support.", bundle: .module)
         case .failed(.unsupportedOS):
-            return "Apple's age check needs iOS 26.2 or later. Update iOS, then try again from Settings."
+            return String(localized: "Apple's age check needs iOS 26.2 or later. Update iOS, then try again from Settings.", bundle: .module)
         case .failed(.noPresenter):
-            return "The age check couldn't be shown. Close any open dialogs and try again from Settings."
+            return String(localized: "The age check couldn't be shown. Close any open dialogs and try again from Settings.", bundle: .module)
         case .failed(.other):
-            return "Apple's age check didn't finish. Check your connection and try again from Settings."
+            return String(localized: "Apple's age check didn't finish. Check your connection and try again from Settings.", bundle: .module)
         }
     }
 
