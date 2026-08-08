@@ -30,3 +30,13 @@ fastlane/test_output
 # Logs / tmp
 *.log
 *.tmp
+
+# Xcode Cloud runs with automatic SwiftPM resolution disabled and needs the
+# workspace Package.resolved checked in (negation chain; last rules win):
+!Ridgeshot.xcodeproj/project.xcworkspace/
+Ridgeshot.xcodeproj/project.xcworkspace/*
+!Ridgeshot.xcodeproj/project.xcworkspace/xcshareddata/
+Ridgeshot.xcodeproj/project.xcworkspace/xcshareddata/*
+!Ridgeshot.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/
+Ridgeshot.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/*
+!Ridgeshot.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved

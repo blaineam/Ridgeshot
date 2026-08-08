@@ -1,0 +1,15 @@
+{
+  "originHash" : "b5691ce1469237cdb35cfc9910161a3e2399cf0d63d8215c84b91f62c3a63dbd",
+  "pins" : [
+    {
+      "identity" : "millerkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/blaineam/MillerKit",
+      "state" : {
+        "revision" : "43ee15c6f95fd5f72527d2d7a6520b98c12b0050",
+        "version" : "1.0.0"
+      }
+    }
+  ],
+  "version" : 3
+}

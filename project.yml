@@ -16,8 +16,8 @@ settings:
     SWIFT_VERSION: "5.10"
     IPHONEOS_DEPLOYMENT_TARGET: "17.0"
     ENABLE_USER_SCRIPT_SANDBOXING: NO
-    MARKETING_VERSION: "1.2.0"
-    CURRENT_PROJECT_VERSION: "54"
+    MARKETING_VERSION: "1.3.0"
+    CURRENT_PROJECT_VERSION: "55"
     DEVELOPMENT_TEAM: "8ZVSPZYSVF"
     CODE_SIGN_STYLE: Automatic
     # Treat warnings as errors so they don't slip back in. Covers Swift
@@ -28,7 +28,8 @@ settings:
 packages:
   # Shared feedback / rating / "other apps" kit (Libraries/MillerKit).
   MillerKit:
-    path: ../Libraries/MillerKit
+    url: https://github.com/blaineam/MillerKit
+    from: "1.0.0"
   RidgeshotCore:
     path: RidgeshotCore
 

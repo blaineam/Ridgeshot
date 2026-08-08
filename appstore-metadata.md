@@ -94,12 +94,14 @@ marksman,rifle,sniper,shooting,target,scope,reticle,hunt,wildlife,wind,olympic,1
 Read the wind. Trust the reticle. Place one clean shot at 600 yards. Olympic rings, walking wildlife, and full iMessage 1v1 — your move is in the bubble.
 
 ## whats_new
-Take your best shot — now solo too.
+NOW FULLY LOCALIZED IN 8 LANGUAGES.
 
-• New Solo Round mode: a full course of fire against your own personal best, plus the new Solo Best Round leaderboard
-• Optional 3D animal targets for verified adults (one-time age check in Settings)
-• Fixed a crash when a match advanced while the app was in the background
-• Fresh artwork across every Game Center leaderboard
+Ridgeshot now speaks your language: German, Spanish, French, Italian, Japanese, Korean, Portuguese (Brazil), and Simplified Chinese — every range, round, and result screen.
+
+Also in this update:
+• Game Center polish: leaderboards and achievements read beautifully in every language
+• The rating prompt now waits for a shot worth celebrating — never mid-round
+• Stability fixes and tune-ups
 
 
 ## marketing_url
