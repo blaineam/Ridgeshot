@@ -94,15 +94,11 @@ marksman,rifle,sniper,shooting,target,scope,reticle,hunt,wildlife,wind,olympic,1
 Read the wind. Trust the reticle. Place one clean shot at 600 yards. Olympic rings, walking wildlife, and full iMessage 1v1 — your move is in the bubble.
 
 ## whats_new
-NOW FULLY LOCALIZED IN 8 LANGUAGES.
-
-Ridgeshot now speaks your language: German, Spanish, French, Italian, Japanese, Korean, Portuguese (Brazil), and Simplified Chinese — every range, round, and result screen.
+Corrected the in-app Privacy Policy and Support links. Both rows in Settings pointed at pages that no longer existed, so neither one opened. They now reach the real privacy policy and a support mailbox that is actually read.
 
 Also in this update:
-• Game Center polish: leaderboards and achievements read beautifully in every language
-• The rating prompt now waits for a shot worth celebrating — never mid-round
-• Stability fixes and tune-ups
-
+• Settings gained a proper Support row, so you can finally write in from inside the app
+• Settings shows the correct version and build number again
 
 ## marketing_url
 https://wemiller.com/apps/ridgeshot/
