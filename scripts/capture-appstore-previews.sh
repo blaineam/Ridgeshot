@@ -35,6 +35,21 @@ log()  { print -P "%F{cyan}▶%f $*" }
 ok()   { print -P "%F{green}✓%f $*" }
 warn() { print -P "%F{yellow}⚠%f $*" }
 
+# simctl's screenshot service writes the file itself and has no TCC grant for
+# ~/Documents — a direct capture there fails "Operation not permitted" and the
+# run silently keeps STALE frames. Capture to TMPDIR, mv from this shell, and
+# fail loudly (set -e aborts the run) if the capture itself failed.
+capture_to() {
+  local udid="$1" outpath="$2"
+  local tmp="${TMPDIR:-/tmp}/.ridgeshot-shot-$$-$RANDOM.png"
+  if ! xcrun simctl io "$udid" screenshot "$tmp"; then
+    warn "screenshot FAILED for $outpath"
+    return 1
+  fi
+  mv -f "$tmp" "$outpath"
+  ok "saved $outpath"
+}
+
 # (label|device-name) — pipe separator avoids any ambiguity with the
 # space-containing device names. iPhone 17 Pro Max satisfies Apple's
 # 6.9" requirement, which is the primary set; uploading that one
@@ -165,8 +180,7 @@ capture_one_device() {
     esac
 
     local outpath="$OUTDIR/${label}-${slug}.png"
-    xcrun simctl io "$udid" screenshot "$outpath"
-    ok "saved $outpath"
+    capture_to "$udid" "$outpath"
   done
 
   log "Shutting down $device…"
@@ -321,8 +335,7 @@ EOF
     done
 
     local outpath="$IMESSAGE_OUTDIR/${label}-${slug}.png"
-    xcrun simctl io "$udid" screenshot "$outpath"
-    ok "saved $outpath"
+    capture_to "$udid" "$outpath"
   done
 
   # Clear the stub so the extension is back to production behaviour
@@ -420,8 +433,7 @@ capture_imessage_stub_one() {
   done
 
   local outpath="$IMESSAGE_OUTDIR/${label}-${slug}.png"
-  xcrun simctl io "$udid" screenshot "$outpath"
-  ok "saved $outpath"
+  capture_to "$udid" "$outpath"
 
   xcrun simctl spawn "$udid" defaults delete "$EXT_BUNDLE_ID" "$STUB_KEY" 2>/dev/null || true
   log "Shutting down $device…"
