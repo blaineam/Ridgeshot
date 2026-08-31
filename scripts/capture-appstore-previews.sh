@@ -118,6 +118,12 @@ capture_one_device() {
   # without it, which keeps the run faster and headless.
   xcrun simctl bootstatus "$udid" -b >/dev/null
 
+  # App-Store-clean status bar: 9:41, full signal, full battery.
+  xcrun simctl status_bar "$udid" override \
+    --time "9:41" --cellularMode active --cellularBars 4 \
+    --operatorName "" --wifiBars 3 --batteryState charged --batteryLevel 100 \
+    2>/dev/null || true
+
   log "Installing app…"
   xcrun simctl install "$udid" "$app_path"
 
