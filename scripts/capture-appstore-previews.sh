@@ -31,6 +31,10 @@ BUNDLE_ID="com.blainemiller.ridgeshot"
 
 mkdir -p "$OUTDIR"
 
+# Shared capture helpers (cap_locales / cap_locale_args for localized heroes).
+source "$ROOT/../_shared/screenshots/capture-lib.sh"
+
+
 log()  { print -P "%F{cyan}▶%f $*" }
 ok()   { print -P "%F{green}✓%f $*" }
 warn() { print -P "%F{yellow}⚠%f $*" }
@@ -182,6 +186,25 @@ capture_one_device() {
     local outpath="$OUTDIR/${label}-${slug}.png"
     capture_to "$udid" "$outpath"
   done
+
+  # Localized hero captures (CAP_LOCALES from capture-lib; big8) for the OS 27
+  # creative-asset variants → $OUTDIR/<locale>/<label>-<slug>.png
+  if [[ "$label" == iphone* ]] && [ -n "$(cap_locales)" ]; then
+    for LOCALE in $(cap_locales); do
+      log "locale $LOCALE"
+      mkdir -p "$OUTDIR/$LOCALE"
+      for pair in "02-scope-aim|scope-aim" "03-gameplay-olympic|game-olympic"; do
+        slug="${pair%%|*}"; route="${pair#*|}"
+        xcrun simctl terminate "$udid" "$BUNDLE_ID" 2>/dev/null || true
+        # shellcheck disable=SC2046
+        xcrun simctl launch "$udid" "$BUNDLE_ID" \
+          "-ridgeshotScreenshotRoute" "$route" $(cap_locale_args "$LOCALE") \
+          >/dev/null
+        sleep 16
+        capture_to "$udid" "$OUTDIR/$LOCALE/${label}-${slug}.png"
+      done
+    done
+  fi
 
   log "Shutting down $device…"
   xcrun simctl shutdown "$udid" 2>/dev/null || true
