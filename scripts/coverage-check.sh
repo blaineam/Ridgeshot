@@ -24,6 +24,11 @@
 
 set -euo pipefail
 
+# SwiftPM build products OUT of the iCloud-synced tree: in-tree .build grows
+# resource-fork/Finder-info xattrs that make codesign refuse the test bundle
+# ("detritus not allowed") — the same trap as the DerivedData sweep.
+BUILD_PATH="${TMPDIR:-/tmp}/ridgeshot-coverage-build"
+
 # ── The ratchet. Only raise, never lower. ──
 # Measured 77.04% Sources coverage on 2026-06-11 (stable across three runs).
 # MIN sits one point under because SwayCalculator's Poisson muscle-jerk branch
@@ -39,14 +44,14 @@ echo "=== Ridgeshot (RidgeshotCore) coverage gate (min ${MIN_COVERAGE}%) ==="
 
 cd "$PKG"
 LOG="/tmp/ridgeshotcore-coverage-$$.log"
-if ! swift test --enable-code-coverage > "$LOG" 2>&1; then
+if ! swift test --enable-code-coverage --build-path "$BUILD_PATH" > "$LOG" 2>&1; then
     echo "  UNIT TESTS FAILED — log: $LOG"
     tail -30 "$LOG"
     exit 1
 fi
 echo "  unit suite passed."
 
-COV_JSON="$(swift test --show-codecov-path 2>/dev/null)"
+COV_JSON="$(swift test --show-codecov-path --build-path "$BUILD_PATH" 2>/dev/null)"
 if [ ! -f "$COV_JSON" ]; then
     echo "  coverage JSON not found at: $COV_JSON"
     exit 1
