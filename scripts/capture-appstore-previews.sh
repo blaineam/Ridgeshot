@@ -550,3 +550,28 @@ main() {
 }
 
 main "$@"
+
+# Mirror the flat capture layout into the shared pipeline's screenshots/<key>/
+# tree (locale dirs included; iMessage sets stay English by design) so
+# update-screenshots.sh frames + uploads the MAIN-app sets per locale.
+mirror_for_pipeline() {
+  local label="$1" key="$2"
+  local dst="$ROOT/screenshots/$key"
+  rm -rf "$dst"; mkdir -p "$dst"
+  for f in "$OUTDIR/$label"-*.png; do
+    [ -e "$f" ] || continue
+    cp "$f" "$dst/$(basename "$f" | sed "s/^$label-//")"
+  done
+  for locdir in "$OUTDIR"/*/; do
+    local loc; loc="$(basename "$locdir")"
+    case "$loc" in imessage|framed) continue ;; esac
+    [[ "$loc" =~ ^[a-z][a-z](-[A-Z][A-Za-z]+)?$ ]] || continue
+    mkdir -p "$dst/$loc"
+    for f in "$locdir$label"-*.png; do
+      [ -e "$f" ] || continue
+      cp "$f" "$dst/$loc/$(basename "$f" | sed "s/^$label-//")"
+    done
+  done
+}
+mirror_for_pipeline "iphone-17-pro-max" "iphone-6.9"
+mirror_for_pipeline "ipad-13" "ipad-13"
