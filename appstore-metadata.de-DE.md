@@ -99,11 +99,7 @@ Schütze,Gewehr,Scharfschütze,Schießen,Zielscheibe,Zielfernrohr,Jagd,Wind,Duel
 Wind lesen. Fadenkreuz vertrauen. Ein sauberer Schuss auf 550 m. Olympische Ringe, wandernde Tiere und iMessage-1v1 – du bist am Zug.
 
 ## whats_new
-Behobene Links zu Datenschutzerklärung und Support in der App. Beide Einträge in den Einstellungen verwiesen auf Seiten, die es nicht mehr gab, und ließen sich deshalb nicht öffnen. Sie führen jetzt zur echten Datenschutzerklärung und zu einem Support-Postfach, das auch wirklich gelesen wird.
-
-Außerdem in diesem Update:
-• Die Einstellungen haben endlich einen richtigen Support-Eintrag – so schreibst du uns direkt aus der App
-• Die Einstellungen zeigen wieder die korrekte Versions- und Build-Nummer
+Kleine Korrekturen und Verfeinerungen unter der Haube.
 
 ## marketing_url
 https://wemiller.com/apps/ridgeshot/

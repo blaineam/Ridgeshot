@@ -72,11 +72,7 @@ tiro,fucile,cecchino,bersaglio,mirino,ottica,caccia,vento,olimpico,sfida,imessag
 Leggi il vento. Fidati del reticolo. Un colpo perfetto a 600 iarde. Anelli olimpici, animali in movimento e 1v1 su iMessage: tocca a te.
 
 ## whats_new
-Corretti i link a Informativa sulla privacy e Assistenza nell'app. Entrambe le voci nelle Impostazioni puntavano a pagine che non esistevano più, quindi nessuna delle due si apriva. Ora portano alla vera informativa sulla privacy e a una casella di assistenza che viene letta davvero.
-
-Inoltre in questo aggiornamento:
-• Le Impostazioni hanno ora una vera voce Assistenza, così puoi finalmente scriverci direttamente dall'app
-• Le Impostazioni mostrano di nuovo il numero di versione e di build corretti
+Piccole correzioni e miglioramenti interni.
 
 ## marketing_url
 https://wemiller.com/apps/ridgeshot/

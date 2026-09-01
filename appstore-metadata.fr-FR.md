@@ -95,11 +95,7 @@ tir,carabine,sniper,cible,lunette,réticule,chasse,gibier,vent,olympique,1v1,ime
 Lisez le vent. Fiez-vous au réticule. Un tir net à 600 mètres. Anneaux olympiques, gibier en mouvement et duels iMessage — à vous de jouer dans la bulle.
 
 ## whats_new
-Correction des liens Politique de confidentialité et Assistance dans l'app. Les deux lignes des Réglages pointaient vers des pages qui n'existaient plus : aucune ne s'ouvrait. Elles mènent désormais à la véritable politique de confidentialité et à une boîte d'assistance réellement consultée.
-
-Également dans cette mise à jour :
-• Les Réglages disposent enfin d'une vraie ligne Assistance : vous pouvez nous écrire directement depuis l'app
-• Les Réglages affichent de nouveau le bon numéro de version et de build
+Petites corrections et améliorations internes.
 
 ## marketing_url
 https://wemiller.com/apps/ridgeshot/

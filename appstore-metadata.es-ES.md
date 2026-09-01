@@ -72,11 +72,7 @@ tirador,francotirador,rifle,puntería,disparos,diana,caza,mira,viento,olímpico,
 Lee el viento. Confía en la retícula. Un disparo limpio a 600 yardas. Dianas olímpicas, fauna en movimiento y 1v1 completo en iMessage: tu jugada va en la burbuja.
 
 ## whats_new
-Se han corregido los enlaces a la Política de Privacidad y al Soporte dentro de la app. Ambas filas en Ajustes apuntaban a páginas que ya no existían, así que ninguna de las dos se abría. Ahora llevan a la política de privacidad real y a un buzón de soporte que se lee de verdad.
-
-También en esta actualización:
-• Ajustes incorpora una fila de Soporte en condiciones, para que por fin puedas escribirnos desde dentro de la app
-• Ajustes vuelve a mostrar el número de versión y de compilación correctos
+Pequeñas correcciones y mejoras internas.
 
 ## marketing_url
 https://wemiller.com/apps/ridgeshot/

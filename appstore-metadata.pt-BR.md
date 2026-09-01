@@ -94,11 +94,7 @@ atirador,rifle,franco atirador,tiro,alvo,mira,retícula,caça,vento,olímpico,es
 Leia o vento. Confie na retícula. Um tiro certeiro a 600 jardas. Argolas olímpicas, animais em movimento e 1v1 no iMessage — sua vez, no balão.
 
 ## whats_new
-Corrigimos os links de Política de Privacidade e Suporte dentro do app. As duas linhas em Ajustes apontavam para páginas que não existiam mais, então nenhuma das duas abria. Agora elas levam à política de privacidade de verdade e a uma caixa de suporte que é realmente lida.
-
-Também nesta atualização:
-• Ajustes ganhou uma linha de Suporte de verdade, então agora dá para escrever para a gente sem sair do app
-• Ajustes volta a mostrar o número de versão e de build corretos
+Pequenas correções e melhorias internas.
 
 ## marketing_url
 https://wemiller.com/apps/ridgeshot/

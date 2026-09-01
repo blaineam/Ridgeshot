@@ -189,11 +189,11 @@ capture_one_device() {
 
   # Localized hero captures (CAP_LOCALES from capture-lib; big8) for the OS 27
   # creative-asset variants → $OUTDIR/<locale>/<label>-<slug>.png
-  if [[ "$label" == iphone* ]] && [ -n "$(cap_locales)" ]; then
+  if [ -n "$(cap_locales)" ]; then
     for LOCALE in $(cap_locales); do
       log "locale $LOCALE"
       mkdir -p "$OUTDIR/$LOCALE"
-      for pair in "02-scope-aim|scope-aim" "03-gameplay-olympic|game-olympic"; do
+      for pair in "${SCENES[@]}"; do
         slug="${pair%%|*}"; route="${pair#*|}"
         xcrun simctl terminate "$udid" "$BUNDLE_ID" 2>/dev/null || true
         # shellcheck disable=SC2046
