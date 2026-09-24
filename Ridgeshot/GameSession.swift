@@ -158,7 +158,7 @@ final class GameSession: ObservableObject {
     }
 
     func bootstrap() async {
-        // Screenshot-mode short circuit. The capture-appstore-previews.sh
+        // Screenshot-mode short circuit. The Tools/capture_screenshots.sh
         // script launches the app with `-ridgeshotScreenshotRoute <name>` so
         // we can fly directly to a specific screen for an App Store
         // capture, skipping the user-interaction needed to get there.
@@ -536,7 +536,7 @@ final class GameSession: ObservableObject {
     // MARK: - Screenshot routing
 
     /// Route the app to a specific screen for App Store screenshot capture.
-    /// Used by capture-appstore-previews.sh. Read from UserDefaults so the
+    /// Used by Tools/capture_screenshots.sh. Read from UserDefaults so the
     /// caller can set it once via `-ridgeshotScreenshotRoute <name>` launch
     /// argument and we pick it up at bootstrap time.
     private func applyScreenshotRoute(_ name: String) {
@@ -552,13 +552,13 @@ final class GameSession: ObservableObject {
         // amber / green pairing regardless of any local preference.
         let hero = Player(
             id: "screenshot.local",
-            displayName: "You",
+            displayName: String(localized: "You"),
             rifleColorHex: "FF6D2A",
             trailColorRaw: "amber"
         )
         let villain = Player(
             id: Player.localChallenger.id,
-            displayName: "Challenger",
+            displayName: String(localized: "Challenger"),
             rifleColorHex: "2E63C8",
             trailColorRaw: "green"
         )

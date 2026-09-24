@@ -361,7 +361,7 @@ private struct MessagesLandingView: View {
         // From the local viewer's perspective the opponent is always
         // "Challenger" unless they're in the wrong slot (no viewerSlot)
         // in which case fall back to whoever is the next shooter.
-        if viewerSlot != nil { return "Challenger" }
+        if viewerSlot != nil { return String(localized: "Challenger") }
         return match.player(at: match.currentShooter).displayName
     }
 
@@ -376,9 +376,9 @@ private struct MessagesLandingView: View {
             opponentName: String, opponentScore: Int) {
         if let slot = viewerSlot {
             return (
-                localName: "You",
+                localName: String(localized: "You"),
                 localScore: match.score(for: slot),
-                opponentName: "Challenger",
+                opponentName: String(localized: "Challenger"),
                 opponentScore: match.score(for: slot.opponent)
             )
         }
@@ -388,6 +388,13 @@ private struct MessagesLandingView: View {
             opponentName: match.player2.displayName,
             opponentScore: match.score(for: .two)
         )
+    }
+
+    /// "You won" when the baked name is the local "You" (a sentence built
+    /// around the pronoun reads wrong in German: "Du hat gewonnen").
+    private static func wonBanner(for name: String) -> String {
+        if name == String(localized: "You") || name == "You" { return String(localized: "You won") }
+        return String(localized: "\(name) won")
     }
 
     // MARK: - Match-complete (game over) block
@@ -403,11 +410,11 @@ private struct MessagesLandingView: View {
         let winnerBanner: String? = {
             switch match.outcome {
             case .player1Won:
-                if let slot = viewerSlot { return slot == .one ? "You won" : "Challenger won" }
-                return "\(match.player1.displayName) won"
+                if let slot = viewerSlot { return slot == .one ? String(localized: "You won") : String(localized: "Challenger won") }
+                return Self.wonBanner(for: match.player1.displayName)
             case .player2Won:
-                if let slot = viewerSlot { return slot == .two ? "You won" : "Challenger won" }
-                return "\(match.player2.displayName) won"
+                if let slot = viewerSlot { return slot == .two ? String(localized: "You won") : String(localized: "Challenger won") }
+                return Self.wonBanner(for: match.player2.displayName)
             case .tiedAwaitingShootOff: return nil
             case .inProgress: return nil
             }
@@ -648,7 +655,7 @@ private struct TargetModePill: View {
 }
 
 private struct AccentButton: View {
-    let title: String
+    let title: LocalizedStringKey
     let icon: String
     let action: () -> Void
     private let brass = Color(red: 0.78, green: 0.58, blue: 0.28)

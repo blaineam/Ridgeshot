@@ -30,6 +30,8 @@ import RidgeshotCore
 ///   * `gameOverBubble` — insert a synthetic completed-match (🏆
 ///     game-over bubble) into the conversation + drop to compact so the
 ///     finished-game bubble shows in the thread.
+///   * `newChallenge` — the landing UI with no match: the composer a
+///     player sees before sending the first challenge.
 public enum IMessageScreenshotStub {
 
     /// Defaults key the script writes + the extension reads.
@@ -40,6 +42,9 @@ public enum IMessageScreenshotStub {
         case expandedGameplay  = "expanded-gameplay"
         case inProgressBubble  = "in-progress-bubble"
         case gameOverBubble    = "game-over-bubble"
+        /// Landing UI with no match — the new-challenge composer (format,
+        /// targets, "Send challenge").
+        case newChallenge      = "new-challenge"
     }
 
     /// Read the current screenshot mode (if any) from UserDefaults.
@@ -55,16 +60,20 @@ public enum IMessageScreenshotStub {
     /// landing-frame / in-progress-bubble shots. End 4 of 6, You winning
     /// 21-13 — looks like a meaningful match the recipient just opened.
     public static func syntheticInProgressMatch() -> Match {
-        let you = Player(id: "stub.you", displayName: "You",
+        let you = Player(id: "stub.you", displayName: String(localized: "You"),
                          rifleColorHex: "C03030")
-        let opp = Player(id: "stub.opp", displayName: "Challenger",
+        let opp = Player(id: "stub.opp", displayName: String(localized: "Challenger"),
                          rifleColorHex: "2E63C8")
         var match = Match(
             format: .classic,
             player1: you,
             player2: opp,
             targetMode: .olympic,
-            rangeSeed: 0xC0FFEE
+            // Seed 158 puts end 4 / shot 1 on an Alpine Meadow at noon
+            // (Olympic target, ~171 m). The old 0xC0FFEE rolled Coastal
+            // Bluff at NIGHT — the expanded-gameplay store shot was nearly
+            // black.
+            rangeSeed: 158
         )
         // Stuff some scored shots into both players so score(for:) returns
         // believable totals. We don't bother with real station/aimOffset/
@@ -89,9 +98,9 @@ public enum IMessageScreenshotStub {
     /// compression the full 30-shots-per-player payload fits in
     /// ~3 KB encoded — comfortably under the limit.
     public static func syntheticGameOverMatch() -> Match {
-        let you = Player(id: "stub.you", displayName: "You",
+        let you = Player(id: "stub.you", displayName: String(localized: "You"),
                          rifleColorHex: "C03030")
-        let opp = Player(id: "stub.opp", displayName: "Challenger",
+        let opp = Player(id: "stub.opp", displayName: String(localized: "Challenger"),
                          rifleColorHex: "2E63C8")
         var match = Match(
             format: .classic,

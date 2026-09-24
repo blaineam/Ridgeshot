@@ -192,10 +192,16 @@ private struct Content: View {
             onAbort()
             return
         }
+        // Screenshot captures hold the scope picture indefinitely with a
+        // near-still reticle, so a slow simulator can't miss the window and
+        // capture the post-shot lane view instead.
         let engine = ShotEngine(
             station: station,
             endIndex: match.endIndex,
-            shotIndex: match.shotIndex
+            shotIndex: match.shotIndex,
+            config: IMessageScreenshotStub.current == .expandedGameplay
+                ? ShotConfig(holdToOverheld: 600, swayGrowthPerSecond: 0.002)
+                : .default
         )
         shotEngine = engine
         lastShot = nil
@@ -403,8 +409,8 @@ private struct Content: View {
     }
 
     private func windDirectionLabel(for wind: Wind) -> String {
-        if abs(wind.lateralComponent) < 0.4 { return "CALM" }
-        return wind.lateralComponent > 0 ? "RIGHT" : "LEFT"
+        if abs(wind.lateralComponent) < 0.4 { return String(localized: "CALM") }
+        return wind.lateralComponent > 0 ? String(localized: "RIGHT") : String(localized: "LEFT")
     }
 }
 
@@ -422,7 +428,7 @@ private struct InMessageReplayBanner: View {
     @State private var pulse: Bool = false
 
     private var scoreLabel: String {
-        if score == 0 { return "MISS" }
+        if score == 0 { return String(localized: "MISS") }
         if score == 11 { return "X" }
         return "\(score)"
     }
@@ -493,7 +499,7 @@ private struct IMScorePopup: Identifiable {
     let score: Int
     let isMax: Bool
     var label: String {
-        if score == 0 { return "MISS" }
+        if score == 0 { return String(localized: "MISS") }
         if score == 11 { return "X" }
         return "\(score)"
     }

@@ -18,11 +18,11 @@ enum BulletTrailColor: String, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .amber: return "Amber"
-        case .green: return "Green"
-        case .red:   return "Red"
-        case .white: return "White"
-        case .blue:  return "Blue"
+        case .amber: return String(localized: "Amber")
+        case .green: return String(localized: "Green")
+        case .red:   return String(localized: "Red")
+        case .white: return String(localized: "White")
+        case .blue:  return String(localized: "Blue")
         }
     }
 

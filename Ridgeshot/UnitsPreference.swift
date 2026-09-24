@@ -11,7 +11,7 @@ enum DistanceUnits: String, CaseIterable, Identifiable {
     case metric     // metres
 
     var id: String { rawValue }
-    var displayName: String { self == .imperial ? "Imperial (yd)" : "Metric (m)" }
+    var displayName: String { self == .imperial ? String(localized: "Imperial (yd)") : String(localized: "Metric (m)") }
     var unitLabel: String { self == .imperial ? "yd" : "m" }
 
     /// First-launch default derived from the system locale's

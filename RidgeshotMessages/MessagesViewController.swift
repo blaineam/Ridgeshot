@@ -1,6 +1,7 @@
 import UIKit
 import SwiftUI
 import Messages
+import os
 import RidgeshotCore
 
 /// iMessage extension: turn-by-turn 1v1 marksman played entirely inside
@@ -457,6 +458,7 @@ final class MessagesViewController: MSMessagesAppViewController {
     private func sendMatch(_ match: Match, caption: String,
                            completion: ((Error?) -> Void)? = nil) {
         guard let conversation = activeConversation else {
+            Self.stubLog.error("sendMatch: no active conversation — bubble not inserted")
             completion?(nil)
             return
         }
@@ -526,6 +528,10 @@ final class MessagesViewController: MSMessagesAppViewController {
 
     // MARK: - Screenshot stub
 
+    /// Screenshot-stub diagnostics go to the unified log (print() from an
+    /// extension is invisible to the capture rig).
+    private static let stubLog = Logger(subsystem: "com.blainemiller.ridgeshot.messages", category: "ScreenshotStub")
+
     /// Apply the screenshot-mode stub if `ridgeshotIMessageScreenshotMode`
     /// is set in the extension's UserDefaults. Returns `true` when a stub
     /// was applied (caller should skip the normal landing-UI path).
@@ -539,6 +545,12 @@ final class MessagesViewController: MSMessagesAppViewController {
             // Frame 2 — landing UI with synthetic in-progress match so
             // "Take my turn" is the visible CTA.
             currentMatch = IMessageScreenshotStub.syntheticInProgressMatch()
+            presentLandingUI()
+            return true
+
+        case .newChallenge:
+            // Composer for a brand-new match — no synthetic match at all.
+            currentMatch = nil
             presentLandingUI()
             return true
 
@@ -564,9 +576,9 @@ final class MessagesViewController: MSMessagesAppViewController {
             didJustSendTurn = true
             presentLandingUI()
             sendMatch(inProgress,
-                      caption: "Ridgeshot turn — Challenger's shot") { [weak self] error in
+                      caption: smartCaption(for: inProgress)) { [weak self] error in
                 if let error {
-                    print("[RIDGESHOT] stub inProgressBubble insert failed: \(error)")
+                    Self.stubLog.error("stub inProgressBubble insert failed: \(String(describing: error), privacy: .public)")
                 }
                 DispatchQueue.main.async {
                     self?.requestPresentationStyle(.compact)
@@ -584,9 +596,9 @@ final class MessagesViewController: MSMessagesAppViewController {
             currentMatch = done
             didJustSendTurn = true
             presentLandingUI()
-            sendMatch(done, caption: "Game over — You won \(done.score(for: .one)) – \(done.score(for: .two))") { [weak self] error in
+            sendMatch(done, caption: smartCaption(for: done)) { [weak self] error in
                 if let error {
-                    print("[RIDGESHOT] stub gameOverBubble insert failed: \(error)")
+                    Self.stubLog.error("stub gameOverBubble insert failed: \(String(describing: error), privacy: .public)")
                 }
                 DispatchQueue.main.async {
                     self?.requestPresentationStyle(.compact)

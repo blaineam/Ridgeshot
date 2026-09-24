@@ -67,18 +67,22 @@ struct SystemAgeRangeRequester: AgeRangeRequesting {
             // Log the RAW error — the user-facing copy is intentionally
             // generic, so the console is the place the real cause lives.
             Self.logger.error("Age range request failed: \(String(describing: error), privacy: .public) — \(error.localizedDescription, privacy: .public)")
-            switch error {
-            case .invalidRequest:
+            // `if case` rather than `switch`: the iOS 27 SDK adds cases
+            // (.invalidAccount, .declinedOnboarding, .network) and treats the
+            // enum as exhaustive there, while the iOS 26 SDK doesn't know
+            // them. Everything else lands on the generic "didn't finish"
+            // copy, as `@unknown default` did before.
+            if case .invalidRequest = error {
                 // Misconfigured build: missing declared-age-range
                 // entitlement, bad age gates, …
                 return .failed(.configuration(detail: error.localizedDescription))
-            case .notAvailable:
+            }
+            if case .notAvailable = error {
                 // This Apple Account has no age range to share (or the
                 // service can't provide one right now).
                 return .failed(.ageRangeNotAvailable(detail: error.localizedDescription))
-            @unknown default:
-                return .failed(.other(detail: error.localizedDescription))
             }
+            return .failed(.other(detail: error.localizedDescription))
         } catch {
             Self.logger.error("Age range request failed: \(String(describing: error), privacy: .public)")
             return .failed(.other(detail: error.localizedDescription))

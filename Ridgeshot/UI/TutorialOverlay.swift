@@ -70,37 +70,37 @@ enum TutorialStep {
 
     var title: String {
         switch self {
-        case .welcome: return "Welcome to Ridgeshot"
-        case .aim: return "Press and hold to settle"
-        case .holdAndZoom: return "Steady on glass"
-        case .pickPin: return "Pick your holdover"
-        case .readWind: return "Read the wind"
-        case .fire: return "Lift to break the trigger"
+        case .welcome: return String(localized: "Welcome to Ridgeshot")
+        case .aim: return String(localized: "Press and hold to settle")
+        case .holdAndZoom: return String(localized: "Steady on glass")
+        case .pickPin: return String(localized: "Pick your holdover")
+        case .readWind: return String(localized: "Read the wind")
+        case .fire: return String(localized: "Lift to break the trigger")
         }
     }
 
     var body: String {
         switch self {
         case .welcome:
-            return "First to 30 points wins. You'll alternate shots with your opponent. Let's walk through your first round — advance with Continue or by following the on-screen prompts."
+            return String(localized: "First to 30 points wins. You'll alternate shots with your opponent. Let's walk through your first round — advance with Continue or by following the on-screen prompts.")
         case .aim:
-            return "Press anywhere on the screen and keep your finger down. The rifle shoulders and you settle into your shooting position."
+            return String(localized: "Press anywhere on the screen and keep your finger down. The rifle shoulders and you settle into your shooting position.")
         case .holdAndZoom:
-            return "Keep holding. As you settle, the scope picture takes over — your zoomed reticle is your sight picture."
+            return String(localized: "Keep holding. As you settle, the scope picture takes over — your zoomed reticle is your sight picture.")
         case .pickPin:
-            return "Tap a hash on the Christmas-tree reticle that matches the distance shown on the right-hand HUD. Zero is the center crosshair; the tree marks holdovers out to 800 yards."
+            return String(localized: "Tap a hash on the Christmas-tree reticle that matches the distance shown on the right-hand HUD. Zero is the center crosshair; the tree marks holdovers out to 800 yards.")
         case .readWind:
-            return "The wind indicator shows direction and speed. Crosswinds drift the bullet sideways — drag on the screen to apply windage."
+            return String(localized: "The wind indicator shows direction and speed. Crosswinds drift the bullet sideways — drag on the screen to apply windage.")
         case .fire:
-            return "When the reticle is on target, lift your finger to break the shot. Hold too long and your breathing wanders — don't wait."
+            return String(localized: "When the reticle is on target, lift your finger to break the shot. Hold too long and your breathing wanders — don't wait.")
         }
     }
 
     var primaryAction: String {
         switch self {
-        case .welcome: return "Let's go"
-        case .fire: return "Got it"
-        default: return "Continue"
+        case .welcome: return String(localized: "Let's go")
+        case .fire: return String(localized: "Got it")
+        default: return String(localized: "Continue")
         }
     }
 

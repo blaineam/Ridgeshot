@@ -351,10 +351,16 @@ struct GameView: View {
             session.finishMatch(match)
             return
         }
+        // Screenshot captures hold the scope picture indefinitely with a
+        // near-still reticle, so a slow simulator can't miss the window and
+        // capture the post-shot lane view instead.
         let engine = ShotEngine(
             station: station,
             endIndex: match.endIndex,
-            shotIndex: match.shotIndex
+            shotIndex: match.shotIndex,
+            config: session.screenshotAutoScope
+                ? ShotConfig(holdToOverheld: 600, swayGrowthPerSecond: 0.002)
+                : .default
         )
         shotEngine = engine
         lastShot = nil
@@ -664,7 +670,7 @@ struct ScorePopup: Identifiable {
     let isMax: Bool
 
     var label: String {
-        if score == 0 { return "MISS" }
+        if score == 0 { return String(localized: "MISS") }
         if score == 11 { return "X" }
         return "\(score)"
     }
@@ -813,7 +819,7 @@ struct OpponentReplayBanner: View {
     @State private var pulse: Bool = false
 
     private var scoreLabel: String {
-        if score == 0 { return "MISS" }
+        if score == 0 { return String(localized: "MISS") }
         if score == 11 { return "X" }
         return "\(score)"
     }

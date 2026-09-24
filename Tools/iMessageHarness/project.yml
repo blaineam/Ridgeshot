@@ -1,0 +1,45 @@
+# Standalone harness for the iMessage App Store captures. Kept OUT of
+# Ridgeshot.xcodeproj (which is committed, not regenerated) so the shipping
+# project gains no test target. The UI test drives the system Messages app;
+# the host app exists only because xcodebuild needs a target application to
+# build a UI-test runner. Generated .xcodeproj is gitignored — the capture
+# script runs `xcodegen generate` here first.
+name: RidgeshotShotHarness
+options:
+  bundleIdPrefix: com.blainemiller
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.10"
+    CODE_SIGNING_ALLOWED: NO
+targets:
+  RidgeshotShotHost:
+    type: application
+    platform: iOS
+    sources: [Host]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.ridgeshot.shothost
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+  RidgeshotShotUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.ridgeshot.shotuitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: RidgeshotShotHost
+    dependencies:
+      - target: RidgeshotShotHost
+schemes:
+  RidgeshotShotHarness:
+    build:
+      targets:
+        RidgeshotShotHost: all
+    test:
+      config: Debug
+      targets:
+        - RidgeshotShotUITests

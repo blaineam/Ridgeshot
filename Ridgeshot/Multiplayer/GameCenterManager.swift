@@ -190,7 +190,7 @@ final class GameCenterManager: ObservableObject {
         }
         let opponent = Player(
             id: opp.gamePlayerID,
-            displayName: opp.displayName.isEmpty ? "Opponent" : opp.displayName
+            displayName: opp.displayName.isEmpty ? String(localized: "Opponent") : opp.displayName
         )
         // Deterministic slot assignment so both devices converge on the
         // same player1/player2 regardless of who opens the bubble first.
@@ -455,7 +455,7 @@ final class GameCenterManager: ObservableObject {
         case notAuthenticated
         var errorDescription: String? {
             switch self {
-            case .notAuthenticated: return "Sign into Game Center to play online."
+            case .notAuthenticated: return String(localized: "Sign into Game Center to play online.")
             }
         }
     }

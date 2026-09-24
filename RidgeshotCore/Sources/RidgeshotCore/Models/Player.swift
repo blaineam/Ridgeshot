@@ -52,7 +52,7 @@ public struct Player: Codable, Sendable, Equatable, Identifiable {
 
     public static let localGuest = Player(
         id: "local.guest",
-        displayName: "You",
+        displayName: String(localized: "You", bundle: .module),
         avatarSymbol: "person.crop.circle.fill",
         rifleColorHex: "C03030",  // red
         trailColorRaw: "amber"
@@ -60,7 +60,7 @@ public struct Player: Codable, Sendable, Equatable, Identifiable {
 
     public static let localChallenger = Player(
         id: "local.challenger",
-        displayName: "Challenger",
+        displayName: String(localized: "Challenger", bundle: .module),
         avatarSymbol: "person.crop.circle.fill.badge.checkmark",
         rifleColorHex: "2E63C8",  // blue
         trailColorRaw: "green"
@@ -73,7 +73,7 @@ public struct Player: Codable, Sendable, Equatable, Identifiable {
     /// over Game Center or iMessage — solo matches are device-local.
     public static let soloGhost = Player(
         id: "local.solo",
-        displayName: "Solo",
+        displayName: String(localized: "Solo", bundle: .module),
         avatarSymbol: "person.fill",
         rifleColorHex: "2E63C8",
         trailColorRaw: "green"

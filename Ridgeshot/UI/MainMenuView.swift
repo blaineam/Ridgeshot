@@ -585,17 +585,22 @@ private struct FormatPicker: View {
         }
     }
 
+    /// "6×5 to 30" — ends × shots per end, first to N points.
+    private func blurb(ends: Int, shots: Int, target: Int) -> String {
+        String(localized: "\(ends)×\(shots) to \(target)")
+    }
+
     private func formatBlurb(_ f: MatchFormat) -> String {
         switch f {
-        case .quickfire: return "3×3 to 18"
-        case .classic: return "6×5 to 30"
-        case .tournament: return "10×3 to 30"
+        case .quickfire: return blurb(ends: 3, shots: 3, target: 18)
+        case .classic: return blurb(ends: 6, shots: 5, target: 30)
+        case .tournament: return blurb(ends: 10, shots: 3, target: 30)
         }
     }
 }
 
 private struct MenuButton: View {
-    let title: String
+    let title: LocalizedStringKey
     let systemImage: String
     var isLoading: Bool = false
     let accent: Color

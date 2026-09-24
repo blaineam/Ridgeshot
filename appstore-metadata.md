@@ -94,7 +94,7 @@ marksman,rifle,sniper,shooting,target,scope,reticle,hunt,wildlife,wind,olympic,1
 Read the wind. Trust the reticle. Place one clean shot at 600 yards. Olympic rings, walking wildlife, and full iMessage 1v1 — your move is in the bubble.
 
 ## whats_new
-Small fixes and refinements under the hood.
+Ridgeshot now speaks your language everywhere. The main menu, tutorial, wind readout, shot prompts, results screen and iMessage buttons are fully translated, and a few translation slips are fixed. The App Store screenshots are refreshed in every language.
 
 ## marketing_url
 https://wemiller.com/apps/ridgeshot/

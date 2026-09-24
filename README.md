@@ -46,6 +46,9 @@ shooting that actually take practice:
 - **Four ways to play.** Solo rounds chasing a local personal best,
   pass-and-play on one device, iMessage bubbles (one shot per bubble),
   and asynchronous Game Center 1v1.
+- **Nine languages.** English, Simplified Chinese, Japanese, German,
+  French, Spanish, Korean, Brazilian Portuguese and Italian — the app,
+  the iMessage extension and the store listing.
 
 ## Stack
 
@@ -116,8 +119,10 @@ Ridgeshot/
 ├── docs/
 │   ├── marketing.md
 │   └── appstore-screenshots/
+├── Tools/
+│   ├── capture_screenshots.sh        # Localized App Store capture rig
+│   └── iMessageHarness/              # UI-test harness that drives Messages
 ├── scripts/
-│   ├── capture-appstore-previews.sh  # Simulator screenshot grabber
 │   ├── asc-leaderboards.swift        # Game Center board provisioning
 │   └── generate-icon.swift           # Procedural app icon renderer
 └── project.yml                       # XcodeGen config
@@ -177,10 +182,19 @@ Transporter.app accepts the same `.ipa` if you prefer a GUI upload.
 ### App Store screenshots
 
 ```bash
-# Captures App Store-ready PNGs for iPhone 6.7" / iPad 12.9" simulators
-# into docs/appstore-screenshots/.
-./scripts/capture-appstore-previews.sh
+# Raw captures for every listing locale (en-US + the Big 8) on iPhone 6.9",
+# iPad 13", and the iMessage app on both — screenshots/<key>/<locale>/.
+# Dedicated "Ridgeshot Shots …" simulators; the system language is switched
+# per locale so Messages and the status bar match the listing.
+./Tools/capture_screenshots.sh
+# Frame with Monkr (+ upload to the editable ASC version):
+../_shared/update-screenshots.sh --skip-capture --no-upload
 ```
+
+The iMessage scenes are driven by a standalone UI-test harness
+(`Tools/iMessageHarness`, generated with XcodeGen) that opens the
+simulator's sample Messages thread and launches the extension; the scene
+comes from the extension's `ridgeshotIMessageScreenshotMode` stub.
 
 ## Capabilities Required
 

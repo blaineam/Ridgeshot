@@ -129,12 +129,12 @@ private struct AimIndicator: View {
 
     private var label: String {
         switch stage {
-        case .idle: return "Press and hold to aim"
-        case .raising: return "Aiming…"
+        case .idle: return String(localized: "Press and hold to aim")
+        case .raising: return String(localized: "Aiming…")
         case .holding:
-            return String(format: "Holding • %.1fs", hold)
-        case .overheld: return "OVERDRAW"
-        case .fired: return "Broke"
+            return String(localized: "Holding • \(hold.formatted(.number.precision(.fractionLength(1))))s")
+        case .overheld: return String(localized: "OVERDRAW")
+        case .fired: return String(localized: "Broke")
         }
     }
 }

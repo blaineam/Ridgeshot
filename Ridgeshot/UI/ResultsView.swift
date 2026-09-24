@@ -180,16 +180,25 @@ struct ResultsView: View {
     private var headline: String {
         // Solo rounds have no winner — the headline is a completion call,
         // and the personal-best line below the score carries the stakes.
-        if match.isSolo { return "Round complete!" }
+        if match.isSolo { return String(localized: "Round complete!") }
         // Use "won!" so "You won!" / "Challenger won!" / "Alice won!" all read
         // naturally. "X wins" with a singular subject is fine ("Challenger
         // wins") but breaks for "You wins".
         switch match.outcome {
-        case .player1Won: return "\(match.player1.displayName) won!"
-        case .player2Won: return "\(match.player2.displayName) won!"
-        case .tiedAwaitingShootOff: return "Sudden death!"
-        case .inProgress: return "Match suspended"
+        case .player1Won: return winnerHeadline(match.player1)
+        case .player2Won: return winnerHeadline(match.player2)
+        case .tiedAwaitingShootOff: return String(localized: "Sudden death!")
+        case .inProgress: return String(localized: "Match suspended")
         }
+    }
+
+    /// "You won!" reads naturally in every language; a named winner needs
+    /// the sentence built around the name ("%@ won!").
+    private func winnerHeadline(_ player: Player) -> String {
+        if player.displayName == String(localized: "You") || player.displayName == "You" {
+            return String(localized: "You won!")
+        }
+        return String(localized: "\(player.displayName) won!")
     }
 }
 

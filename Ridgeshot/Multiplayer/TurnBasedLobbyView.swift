@@ -195,7 +195,7 @@ extension GameCenterManager {
         }
         let opponent = Player(
             id: oppPlayer.gamePlayerID,
-            displayName: oppPlayer.displayName.isEmpty ? "Opponent" : oppPlayer.displayName
+            displayName: oppPlayer.displayName.isEmpty ? String(localized: "Opponent") : oppPlayer.displayName
         )
         var p1: Player
         var p2: Player

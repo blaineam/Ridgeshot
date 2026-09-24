@@ -5,6 +5,38 @@ All notable changes to Ridgeshot will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.3] — 2026-09-23
+
+### Fixed
+
+- **Untranslated interface in every non-English language.** Strings held as
+  plain `String` never reached the String Catalogs, so the main menu
+  buttons, tutorial cards, wind readout (CALM / LEFT / RIGHT / HEAD / TAIL),
+  shot-stage prompts ("Press and hold to aim", "Holding • 3.7s"), MISS popups,
+  results headlines ("You won!"), player names ("You" / "Challenger"),
+  trail-colour and unit names, the Game Center sign-in error, and the
+  iMessage buttons and bubble prompt all showed English. They are now
+  `String(localized:)` / `LocalizedStringKey` with translations for all
+  eight languages (69 new catalog entries across the app, the iMessage
+  extension and RidgeshotCore).
+- Translation slips: the Japanese "Choose a format" header contained a
+  Russian word; the "Clear" weather label read "erase" in French, Italian,
+  Japanese and Korean.
+- iOS 27 SDK: the age-check error mapping no longer relies on an
+  exhaustive `switch` over `AgeRangeService.Error` (new cases fall back to
+  the generic "didn't finish" message), clearing a compiler warning.
+
+### Changed
+
+- App Store screenshots re-captured in all nine listing languages for
+  iPhone, iPad and — new — the iMessage app on both, with the device's
+  system language set per locale. The old localized scope shots had been
+  taken after the shot fired; screenshot mode now holds the scope picture.
+- New capture rig `Tools/capture_screenshots.sh` + `Tools/iMessageHarness`
+  replace `scripts/capture-appstore-previews.sh`. The iMessage screenshot
+  stub gains a `new-challenge` mode and a daytime range seed for the
+  gameplay frame.
+
 ## [1.3.2] — 2026-09-01
 
 Maintenance release: refreshed, fully localized App Store screenshots across all eight additional languages, and small under-the-hood refinements.
