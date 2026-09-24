@@ -26,6 +26,7 @@
 #   ONLY_LOCALES="de-DE ja" ./Tools/capture_screenshots.sh
 #   ONLY_DEVICES="iphone" SKIP_IMESSAGE=1 ./Tools/capture_screenshots.sh
 #   SKIP_APP=1 ./Tools/capture_screenshots.sh      # iMessage only
+#   ONLY_SCENES="02-scope-aim 03-gameplay" ./Tools/capture_screenshots.sh  # retake just these
 
 set -euo pipefail
 
@@ -79,6 +80,14 @@ IMESSAGE_SCENES=(
   "03-gameplay|expanded-gameplay"
   "04-game-over|game-over-bubble"
 )
+
+launch_scene() {  # udid route — a launch right after a reboot can bounce (FBS code 4)
+  local n=0
+  until cap_launch "$1" "$BUNDLE_ID" "$2" ridgeshotScreenshotRoute; do
+    n=$((n + 1)); [ $n -ge 3 ] && return 1
+    echo "  … launch failed — retrying ($n)" >&2; sleep 5
+  done
+}
 
 log() { printf '\033[36m▶\033[0m %s\n' "$*"; }
 
@@ -145,18 +154,25 @@ prepare_sim() {  # udid — clean install (the demo thread is opened per scene)
 
 capture_app_scenes() {  # udid key locale
   local udid="$1" key="$2" loc="$3" slug route settle
-  local dir="$OUT/$key/$loc"; rm -rf "$dir"; mkdir -p "$dir"
+  local dir="$OUT/$key/$loc"
+  [ -n "${ONLY_SCENES:-}" ] || rm -rf "$dir"
+  mkdir -p "$dir"
   export CAP_EXTRA_LAUNCH_ARGS="$(cap_locale_args "$loc")"
   [ "$loc" = "en-US" ] && export CAP_EXTRA_LAUNCH_ARGS="-AppleLanguages (en) -AppleLocale en_US"
   cap_boot "$udid"
   xcrun simctl terminate "$udid" com.apple.MobileSMS >/dev/null 2>&1 || true
+  # The OCR guard knows English status-bar text only; the iPad bar spells out
+  # the localized weekday/date ("Mittwoch 23. Sept."), which it rejects.
+  # Those frames are checked by eye on the contact sheet instead.
+  if [ "$key" = "ipad-13" ] && [ "$loc" != "en-US" ]; then export CAP_STATUSBAR_GUARD=0; else unset CAP_STATUSBAR_GUARD; fi
   # warm-up: first launch after a language switch compiles shaders/caches
-  cap_launch "$udid" "$BUNDLE_ID" menu ridgeshotScreenshotRoute; sleep 8
+  launch_scene "$udid" menu; sleep 8
   for sc in "${APP_SCENES[@]}"; do
     IFS='|' read -r slug route settle <<<"$sc"
+    [ -n "${ONLY_SCENES:-}" ] && [[ " $ONLY_SCENES " != *" $slug "* ]] && continue
     local tries=0
     while :; do
-      cap_launch "$udid" "$BUNDLE_ID" "$route" ridgeshotScreenshotRoute
+      launch_scene "$udid" "$route"
       cap_screenshot "$udid" "$dir/$slug.png" "$settle"
       # A black Dynamic Island pill = a system animation was mid-flight.
       python3 "$ROOT/Tools/island_check.py" "$dir/$slug.png" && break
@@ -185,7 +201,12 @@ imessage_one() {  # udid key locale slug mode -> 0 when a frame was kept
     sleep 2; waited=$((waited + 2))
   done
   if grep -q RIDGESHOT-OPENED "$log" 2>/dev/null; then
-    cap_grab_best "$udid" "$out" 10 16 2 && python3 "$ROOT/Tools/island_check.py" "$out" && ok=0
+    # iPadOS prints the FOREGROUND app's (localized) name in the status bar —
+    # here that is Messages, which the guard reads as a leak. The frames are
+    # reviewed by eye on the contact sheet instead.
+    local guard=1; [ "$key" = "imessage-ipad" ] && guard=0
+    CAP_STATUSBAR_GUARD=$guard cap_grab_best "$udid" "$out" 10 16 2 \
+      && python3 "$ROOT/Tools/island_check.py" "$out" && ok=0
   fi
   kill "$testpid" >/dev/null 2>&1 || true; wait "$testpid" 2>/dev/null || true
   return $ok
@@ -193,10 +214,12 @@ imessage_one() {  # udid key locale slug mode -> 0 when a frame was kept
 
 capture_imessage_scenes() {  # udid key locale
   local udid="$1" key="$2" loc="$3" slug mode n
-  mkdir -p "$OUT/$key/$loc"; rm -f "$OUT/$key/$loc/"*.png
+  mkdir -p "$OUT/$key/$loc"
+  [ -n "${ONLY_SCENES:-}" ] || rm -f "$OUT/$key/$loc/"*.png
   xcrun simctl terminate "$udid" "$BUNDLE_ID" >/dev/null 2>&1 || true
   for sc in "${IMESSAGE_SCENES[@]}"; do
     IFS='|' read -r slug mode <<<"$sc"
+    [ -n "${ONLY_SCENES:-}" ] && [[ " $ONLY_SCENES " != *" $slug "* ]] && continue
     log "  iMessage $slug ($mode)"
     n=0
     until imessage_one "$udid" "$key" "$loc" "$slug" "$mode"; do

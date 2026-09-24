@@ -200,7 +200,7 @@ private struct Content: View {
             endIndex: match.endIndex,
             shotIndex: match.shotIndex,
             config: IMessageScreenshotStub.current == .expandedGameplay
-                ? ShotConfig(holdToOverheld: 600, swayGrowthPerSecond: 0.002)
+                ? ShotConfig(holdToOverheld: 600, baseSwayRadiusMeters: 0, swayGrowthPerSecond: 0)
                 : .default
         )
         shotEngine = engine
@@ -234,8 +234,10 @@ private struct Content: View {
         // window. Aim stays at zero so the pin sits on the bullseye.
         if IMessageScreenshotStub.current == .expandedGameplay {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-                engine.aimAdjustTarget = .zero
                 engine.beginAim()
+                // Cancel the per-shot anchor offset so the crosshair sits
+                // on the target (sway is zeroed in screenshot mode).
+                engine.aimAdjustTarget = -engine.sightOffset
             }
         }
     }

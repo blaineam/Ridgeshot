@@ -359,7 +359,7 @@ struct GameView: View {
             endIndex: match.endIndex,
             shotIndex: match.shotIndex,
             config: session.screenshotAutoScope
-                ? ShotConfig(holdToOverheld: 600, swayGrowthPerSecond: 0.002)
+                ? ShotConfig(holdToOverheld: 600, baseSwayRadiusMeters: 0, swayGrowthPerSecond: 0)
                 : .default
         )
         shotEngine = engine
@@ -405,6 +405,9 @@ struct GameView: View {
         if session.screenshotAutoScope {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                 engine.beginAim()
+                // Cancel the per-shot anchor offset so the crosshair sits
+                // on the target (sway is zeroed in screenshot mode).
+                engine.aimAdjustTarget = -engine.sightOffset
             }
         }
     }
