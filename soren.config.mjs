@@ -8,13 +8,16 @@
 // pluggable per project via this file. See _shared/soren/docs/config.md.
 //
 // SHAPE OF THIS REPO, and why the suites look the way they do:
-// `xcodebuild -list -project Ridgeshot.xcodeproj` reports exactly two targets —
-// `Ridgeshot` (the SwiftUI/SceneKit app) and `RidgeshotMessages` (the iMessage
-// extension). There is NO XCTest target anywhere in the Xcode project. Every
-// testable thing — ballistics, wind, scoring, match/turn state, the solo
-// leaderboard, the age/content gate, the scene-phase multiplayer gate — lives
-// in the `RidgeshotCore` SPM package, which has a real 69-test suite. So the
-// primary gate is the package, and the app + extension get a COMPILE gate.
+// The Xcode project has three targets — `Ridgeshot` (the SwiftUI/SceneKit
+// app), `RidgeshotMessages` (the iMessage extension) and `RidgeshotTests`
+// (hosted XCTest bundle, added 2026-10-04). Pure domain logic — ballistics,
+// wind, scoring, match/turn state, the solo leaderboard, the age/content
+// gate, the scene-phase multiplayer gate — lives in the `RidgeshotCore` SPM
+// package (`core`, 108 tests). Everything that lives in the app layer or in
+// Shared/ (compiled into BOTH the app and the extension) — the iMessage
+// payload codec, the anti-tamper bridge, the age-gate service/store,
+// GameSession routing + deep links, Game Center seeding — is covered by
+// `app` (RidgeshotTests, 90 tests on an iPhone simulator).
 //
 // `root` defaults to this file's directory (the Ridgeshot repo).
 export default {
@@ -25,7 +28,7 @@ export default {
     //    WindModel/Wind, SwayCalculator, ShotEngine + ShotState, MatchEngine,
     //    Scoring, DeterministicRange, SoloLeaderboard + SoloPersonalBests,
     //    ContentGate (the Declared-Age-Range 18+ gate on animal targets), and
-    //    ScenePhaseGate (multiplayer). 69 XCTest cases, no UI, no simulator —
+    //    ScenePhaseGate (multiplayer). 108 XCTest cases, no UI, no simulator —
     //    runs on the macOS host toolchain in ~0.1s.
     //
     //    Soren has no `swift` runner type, so this rides `cmd`: `swift test`
@@ -42,7 +45,7 @@ export default {
     // ── The coverage RATCHET, and a genuinely separate gate from `core`.
     //    scripts/coverage-check.sh re-runs the same suite with
     //    `--enable-code-coverage` and FAILS if Sources/RidgeshotCore line
-    //    coverage drops below MIN_COVERAGE (79% as of 2026-06-11). It is the
+    //    coverage drops below MIN_COVERAGE (87% as of 2026-10-04). It is the
     //    same gate .local-ci.conf runs as PREBUILD_CMD before every archive, so
     //    wiring it here means `soren run Ridgeshot` and the release pipeline
     //    agree. Yes, it re-executes `core`'s tests — at ~0.1s a run that is a
@@ -50,14 +53,13 @@ export default {
     coverage: {
       type: 'cmd',
       cmd: './scripts/coverage-check.sh',
-      description: 'RidgeshotCore coverage ratchet (fails under MIN_COVERAGE=79)',
+      description: 'RidgeshotCore coverage ratchet (fails under MIN_COVERAGE=87)',
     },
 
     // ── iOS: a BUILD gate, not a test gate — deliberately.
-    //    The `Ridgeshot` scheme has no testable in its test action because the
-    //    project has no XCTest target (see the header note). Running
-    //    `xcodebuild test` here would fail with "scheme is not configured for
-    //    the test action", so `action: 'build'` is the honest gate: the SwiftUI
+    //    Unit tests run in `app`; this suite stays a fast compile gate on a
+    //    GENERIC destination (no booted device) so a build break is reported
+    //    separately from a test failure: the SwiftUI
     //    shell + SceneKit scene code still compiles under
     //    SWIFT_TREAT_WARNINGS_AS_ERRORS=YES. Same pattern Haven uses for the
     //    HavenMac scheme and Tri-Add uses for TriAddWatch.
@@ -80,12 +82,41 @@ export default {
       destination: 'generic/platform=iOS Simulator',
       description: 'iOS build gate (Ridgeshot scheme — also builds RidgeshotMessages)',
     },
+
+    // ── App-layer unit tests (RidgeshotTests, hosted by the app). Covers the
+    //    app shell AND Shared/ — the exact code the iMessage extension
+    //    compiles in (MatchPayloadCodec, IMessageMatchBridge anti-tamper,
+    //    AgeGateStore) — so no separate `messages` suite is needed; `ios`
+    //    still compile-gates the extension itself. iPad shares the same
+    //    universal binary and logic, so one iPhone destination covers it.
+    app: {
+      type: 'xcodebuild-test',
+      project: 'Ridgeshot.xcodeproj',
+      scheme: 'Ridgeshot',
+      platform: 'ios',
+      destination: 'platform=iOS Simulator,name=iPhone 17 Pro',
+      xcodegen: true,
+      derivedDataPath: '/tmp/soren-dd-ridgeshot-app',
+      description: 'App + Shared/ unit tests (codec, anti-tamper, age gate, routing, Game Center seeding)',
+      tags: ['regression'],
+    },
+
+    // ── Localization gate: every key in the app, extension and
+    //    RidgeshotCore String Catalogs translated into all 8 shipped
+    //    languages with matching format specifiers, and no plain literal in
+    //    a target's sources missing from its catalog (the 1.3.3 regression).
+    //    Pure python, no build.
+    l10n: {
+      type: 'cmd',
+      cmd: './scripts/l10n-check.sh',
+      description: 'String Catalog completeness + specifier consistency (9 languages)',
+    },
   },
 
   // `soren migrate Ridgeshot` — the core suite carries the regression cases
   // (payload/turn/leaderboard invariants) that must survive a version bump.
-  migration: ['core'],
+  migration: ['core', 'app'],
 
   // Suites whose green is the release gate.
-  release: { requireGreen: ['core', 'coverage', 'ios'] },
+  release: { requireGreen: ['core', 'coverage', 'ios', 'app', 'l10n'] },
 };

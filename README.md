@@ -101,9 +101,11 @@ Ridgeshot/
 │       ├── LeaderboardView.swift
 │       └── iPadAdapt.swift
 ├── RidgeshotCore/                    # Local Swift package (pure logic)
-│   └── Sources/RidgeshotCore/
-│       ├── Models/                    # Match, Shot, Wind, Target, AnimalSpecies
-│       └── Game/                      # BulletPhysics, WindModel, AnimalPath, Scoring
+│   ├── Sources/RidgeshotCore/
+│   │   ├── Models/                    # Match, Shot, Wind, Target, AnimalSpecies
+│   │   └── Game/                      # BulletPhysics, WindModel, AnimalPath, Scoring
+│   └── Tests/RidgeshotCoreTests/      # `swift test` — domain rules, 108 cases
+├── RidgeshotTests/                   # Hosted XCTest bundle: app + Shared/ logic
 ├── RidgeshotMessages/                # iMessage extension target
 │   ├── MessagesViewController.swift
 │   ├── MessagesLandingViewController.swift
@@ -123,6 +125,8 @@ Ridgeshot/
 │   ├── capture_screenshots.sh        # Localized App Store capture rig
 │   └── iMessageHarness/              # UI-test harness that drives Messages
 ├── scripts/
+│   ├── coverage-check.sh             # RidgeshotCore line-coverage ratchet
+│   ├── l10n-check.sh                 # String Catalog completeness gate
 │   ├── asc-leaderboards.swift        # Game Center board provisioning
 │   └── generate-icon.swift           # Procedural app icon renderer
 └── project.yml                       # XcodeGen config
@@ -195,6 +199,19 @@ The iMessage scenes are driven by a standalone UI-test harness
 (`Tools/iMessageHarness`, generated with XcodeGen) that opens the
 simulator's sample Messages thread and launches the extension; the scene
 comes from the extension's `ridgeshotIMessageScreenshotMode` stub.
+
+## Testing
+
+Suites are declared in `soren.config.mjs` and run with Soren
+(`node ../_shared/soren/soren.mjs run Ridgeshot [suite…]`):
+
+| Suite | What it runs |
+| --- | --- |
+| `core` | `swift test` in `RidgeshotCore` — ballistics, scoring, match rules, legacy payload decoding, age-gate policy |
+| `coverage` | `scripts/coverage-check.sh` — the same suite with a line-coverage ratchet |
+| `ios` | compile gate for the app + iMessage extension (generic simulator) |
+| `app` | `RidgeshotTests` on an iPhone simulator — payload codec, iMessage anti-tamper, age-gate service/store, GameSession routing + deep links, Game Center seeding |
+| `l10n` | `scripts/l10n-check.sh` — every catalog key translated into all 8 languages with matching format specifiers |
 
 ## Capabilities Required
 

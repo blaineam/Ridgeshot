@@ -35,7 +35,9 @@ BUILD_PATH="${TMPDIR:-/tmp}/ridgeshot-coverage-build"
 # is the one stochastic path (covered with P > 99.5% per run).
 # Measured 79.8% Sources coverage on 2026-06-11 (after ScenePhaseGate +
 # solo-mode + age-gate-policy tests).
-MIN_COVERAGE="${MIN_COVERAGE:-79}"
+# Measured 88.18% on 2026-10-04 (after MatchEngine rules, legacy Codable,
+# steel/bottle scoring, holdover + wind tests) -> ratchet to 87.
+MIN_COVERAGE="${MIN_COVERAGE:-87}"
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PKG="$ROOT/RidgeshotCore"
