@@ -97,6 +97,9 @@ export default {
       destination: 'platform=iOS Simulator,name=iPhone 17 Pro',
       xcodegen: true,
       derivedDataPath: '/tmp/soren-dd-ridgeshot-app',
+      // xcodebuild otherwise runs `simctl diagnose` after the run, which
+      // timed out at 600 s on a loaded host and made a 20 s suite take 10 min.
+      extraArgs: ['-collect-test-diagnostics', 'never'],
       description: 'App + Shared/ unit tests (codec, anti-tamper, age gate, routing, Game Center seeding)',
       tags: ['regression'],
     },
