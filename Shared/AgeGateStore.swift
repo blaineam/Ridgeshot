@@ -24,7 +24,7 @@ public enum AgeGateStore {
     /// Store scenes (which show the 3D Animals picker chip and the
     /// `game-animals` route) keep capturing unchanged.
     static var overrideStatus: AgeGateStatus? {
-        let defaults = UserDefaults.standard
+        let defaults = launchArgumentDefaults
         switch defaults.string(forKey: "ridgeshotAgeGateOverride") {
         case "adult": return .adultVerified
         case "minor": return .notAdult
@@ -38,8 +38,18 @@ public enum AgeGateStore {
     }
 
     private static var defaults: UserDefaults {
-        UserDefaults(suiteName: IMessageMatchBridge.appGroupID) ?? .standard
+        if let defaultsOverride { return defaultsOverride }
+        return UserDefaults(suiteName: IMessageMatchBridge.appGroupID) ?? .standard
     }
+
+    /// Test seam: replaces the App Group suite the status persists in.
+    /// Nil in production.
+    static var defaultsOverride: UserDefaults?
+
+    /// Test seam: where the screenshot/demo launch arguments are read
+    /// from (`-ridgeshotAgeGateOverride`, `-ridgeshotScreenshotRoute`, …).
+    /// `.standard` (which carries the argument domain) in production.
+    static var launchArgumentDefaults: UserDefaults = .standard
 
     /// Last persisted gate status. `.undetermined` until the main app has
     /// completed a Declared Age Range request at least once.

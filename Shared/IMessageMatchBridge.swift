@@ -31,10 +31,15 @@ public enum IMessageMatchBridge {
     public static let appGroupID = "group.com.blainemiller.ridgeshot"
     private static let pendingKey = "ridgeshot.pendingOutgoingTurn"
 
+    /// Test seam: when set, every read/write goes to this suite instead of
+    /// the App Group. Always nil in production builds' runtime paths.
+    static var defaultsOverride: UserDefaults?
+
     /// Resolve the shared UserDefaults suite, or nil if the App Group
     /// capability isn't enabled in the build. Logged once on miss so
     /// the user/dev sees a clear hint about wiring the capability.
     private static var shared: UserDefaults? {
+        if let defaultsOverride { return defaultsOverride }
         guard let defaults = UserDefaults(suiteName: appGroupID) else {
             print("[RIDGESHOT] App Group not configured — pending turns will not reach the iMessage extension.")
             return nil

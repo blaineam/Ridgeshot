@@ -122,6 +122,24 @@ targets:
           find "$CODESIGNING_FOLDER_PATH" -exec xattr -c {} + 2>/dev/null
           true
 
+  # App-layer unit tests (hosted by the Ridgeshot app). Covers Shared/ —
+  # the code the iMessage extension also compiles in (payload codec,
+  # anti-tamper bridge, age-gate store) — plus GameSession routing, the
+  # age-gate service, Game Center seeding and the stats/units helpers.
+  # Pure domain logic stays in the RidgeshotCore package tests.
+  RidgeshotTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: RidgeshotTests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.ridgeshot.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+    dependencies:
+      - target: Ridgeshot
+
 schemes:
   Ridgeshot:
     build:
@@ -131,6 +149,8 @@ schemes:
       config: Debug
     test:
       config: Debug
+      targets:
+        - RidgeshotTests
     profile:
       config: Release
     analyze:

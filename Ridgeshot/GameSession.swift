@@ -109,7 +109,7 @@ final class GameSession: ObservableObject {
     /// the win threshold so their totals top out just past it, while a
     /// solo round plays the full shot count — the scores aren't
     /// comparable.
-    private let soloBests = SoloPersonalBests(keyPrefix: "ridgeshot.solo.personalBest")
+    private let soloBests: SoloPersonalBests
 
     /// Local preference for what kind of targets new matches use. Saved to
     /// UserDefaults so it sticks across launches; the actual mode of an
@@ -129,11 +129,15 @@ final class GameSession: ObservableObject {
         ContentGate.sanitizedTargetMode(preferredTargetMode, isAdultVerified: ageGate.isAdultVerified)
     }
 
-    init(ageGate: AgeGateService? = nil) {
+    init(
+        ageGate: AgeGateService? = nil,
+        soloBests: SoloPersonalBests = SoloPersonalBests(keyPrefix: "ridgeshot.solo.personalBest")
+    ) {
         // Default created here (not as a default argument) so the
         // MainActor-isolated AgeGateService init runs in this isolated
         // context; tests/previews can still inject a mocked service.
         self.ageGate = ageGate ?? AgeGateService()
+        self.soloBests = soloBests
         let raw = UserDefaults.standard.string(forKey: Self.targetModeKey)
         // Legacy stored value "standard" (from earlier mixed-mode versions)
         // and an absent setting both default to .olympic — the new "classic"
@@ -451,6 +455,27 @@ final class GameSession: ObservableObject {
         }
     }
 
+    // MARK: - Deep links
+
+    /// Handle `ridgeshot://match?payload=<codec>` from the iMessage
+    /// extension's "Take my turn" button. Routes through
+    /// MatchPayloadCodec so both compressed (current) and legacy
+    /// raw-JSON-base64 payloads decode, then enters the match with
+    /// iMessage origin. Returns false (and does nothing) for any other
+    /// URL or an undecodable payload.
+    @discardableResult
+    func handleDeepLink(_ url: URL) -> Bool {
+        guard url.scheme == "ridgeshot" else { return false }
+        guard url.host == "match" else { return false }
+        guard let comps = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              let payload = comps.queryItems?.first(where: { $0.name == "payload" })?.value,
+              let match = MatchPayloadCodec.decode(payload) else {
+            return false
+        }
+        enterIMessageMatch(match)
+        return true
+    }
+
     // MARK: - Scene-phase gate (background-replay crash fix)
 
     /// Queue-until-active gate for Game Center turn events. Events that
@@ -461,7 +486,8 @@ final class GameSession: ObservableObject {
     /// background, then crash"). ALL turn events now funnel through this
     /// gate: handled inline when active, queued and replayed in arrival
     /// order on the next didBecomeActive otherwise.
-    private lazy var turnEventGate = ScenePhaseGate<GameCenterManager.TurnEvent>(
+    // Internal (not private) so tests can drive the gate directly.
+    lazy var turnEventGate = ScenePhaseGate<GameCenterManager.TurnEvent>(
         isActive: true
     ) { [weak self] event in
         self?.handleGameCenterTurnEvent(event)

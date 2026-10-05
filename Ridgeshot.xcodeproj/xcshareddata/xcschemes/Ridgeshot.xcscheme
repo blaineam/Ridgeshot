@@ -39,6 +39,17 @@
          </BuildableReference>
       </MacroExpansion>
       <Testables>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "AF13E5EAFED71683E3137F63"
+               BuildableName = "RidgeshotTests.xctest"
+               BlueprintName = "RidgeshotTests"
+               ReferencedContainer = "container:Ridgeshot.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
       <CommandLineArguments>
       </CommandLineArguments>

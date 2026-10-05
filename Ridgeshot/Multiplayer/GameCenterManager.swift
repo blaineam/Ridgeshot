@@ -183,14 +183,35 @@ final class GameCenterManager: ObservableObject {
         // opponent receives the initial state on their next open. Require
         // a real opponent gamePlayerID before seeding so we never stamp
         // the literal `"opponent"` into `match.player2.id`.
-        guard let opp = gkMatch.participants
-                .first(where: { $0.player?.gamePlayerID != localPlayer.id })?.player,
-              !opp.gamePlayerID.isEmpty else {
+        let opp = gkMatch.participants
+            .first(where: { $0.player?.gamePlayerID != localPlayer.id })?.player
+        guard let (p1, p2) = Self.seededPlayers(
+            localPlayer: localPlayer,
+            opponentId: opp?.gamePlayerID,
+            opponentDisplayName: opp?.displayName ?? ""
+        ) else {
             throw GameCenterError.notAuthenticated
         }
+        let newMatch = Match(format: format, player1: p1, player2: p2, targetMode: targetMode)
+        let data = try JSONEncoder().encode(newMatch)
+        try await gkMatch.saveCurrentTurn(withMatch: data)
+        return newMatch
+    }
+
+    /// Pure seeding rule for a brand-new Game Center match (see
+    /// `resolveMatch`): refuse a missing/empty opponent id, fall back to a
+    /// localized "Opponent" display name, put the lexically smaller
+    /// `gamePlayerID` in player1 so both devices converge, and stamp
+    /// distinct trail colours. Returns nil when there is no usable opponent.
+    static func seededPlayers(
+        localPlayer: Player,
+        opponentId: String?,
+        opponentDisplayName: String
+    ) -> (player1: Player, player2: Player)? {
+        guard let opponentId, !opponentId.isEmpty else { return nil }
         let opponent = Player(
-            id: opp.gamePlayerID,
-            displayName: opp.displayName.isEmpty ? String(localized: "Opponent") : opp.displayName
+            id: opponentId,
+            displayName: opponentDisplayName.isEmpty ? String(localized: "Opponent") : opponentDisplayName
         )
         // Deterministic slot assignment so both devices converge on the
         // same player1/player2 regardless of who opens the bubble first.
@@ -204,10 +225,32 @@ final class GameCenterManager: ObservableObject {
             p2 = localPlayer
         }
         BulletTrailColor.stampDistinctColors(p1: &p1, p2: &p2)
-        let newMatch = Match(format: format, player1: p1, player2: p2, targetMode: targetMode)
-        let data = try JSONEncoder().encode(newMatch)
-        try await gkMatch.saveCurrentTurn(withMatch: data)
-        return newMatch
+        return (p1, p2)
+    }
+
+    /// Pure Game Center outcome for one participant of a COMPLETED match:
+    /// the local participant wins iff its slot is the winning slot, the
+    /// remote participant gets the opposite, and a tie (or a match that
+    /// somehow isn't decided) is `.tied` for everyone.
+    static func participantOutcome(
+        for match: Match,
+        localSlot: PlayerSlot?,
+        isLocalParticipant: Bool
+    ) -> GKTurnBasedMatch.Outcome {
+        let winningSlot: PlayerSlot?
+        switch match.outcome {
+        case .player1Won: winningSlot = .one
+        case .player2Won: winningSlot = .two
+        case .tiedAwaitingShootOff, .inProgress: winningSlot = nil
+        }
+        guard let winningSlot else { return .tied }
+        let localWon = localSlot == winningSlot
+        if isLocalParticipant {
+            return localWon ? .won : .lost
+        }
+        // Remote participant — they're in the opposite slot from the
+        // local user. If we won, they lost, and vice versa.
+        return localWon ? .lost : .won
     }
 
     /// Hand control to the opponent. If the match is now complete (one
@@ -228,29 +271,13 @@ final class GameCenterManager: ObservableObject {
             // player2.id, just on slot-vs-localId.
             let localId = GKLocalPlayer.local.gamePlayerID
             let localSlot = match.localPlayerSlot(matching: localId)
-            let winningSlot: PlayerSlot?
-            switch match.outcome {
-            case .player1Won: winningSlot = .one
-            case .player2Won: winningSlot = .two
-            case .tiedAwaitingShootOff, .inProgress: winningSlot = nil
-            }
             for participant in gkMatch.participants {
                 guard let pid = participant.player?.gamePlayerID else { continue }
-                let isLocal = pid == localId
-                let outcome: GKTurnBasedMatch.Outcome
-                if let winningSlot {
-                    if isLocal {
-                        outcome = (localSlot == winningSlot) ? .won : .lost
-                    } else {
-                        // Remote participant — they're in the opposite
-                        // slot from the local user. If we won, they
-                        // lost, and vice versa.
-                        outcome = (localSlot == winningSlot) ? .lost : .won
-                    }
-                } else {
-                    outcome = .tied
-                }
-                participant.matchOutcome = outcome
+                participant.matchOutcome = Self.participantOutcome(
+                    for: match,
+                    localSlot: localSlot,
+                    isLocalParticipant: pid == localId
+                )
             }
             try await gkMatch.endMatchInTurn(withMatch: data)
             return
@@ -415,13 +442,8 @@ final class GameCenterManager: ObservableObject {
         // counts for tiebreaks, so clamp per-shot value to 10 here so
         // a string of Xs can't push the basis-point total above
         // 10 000.
-        let total = shots.count
-        if total > 0 {
-            let totalScore = shots.reduce(0) { $0 + min(10, $1.score) }
-            let maxPossible = total * 10
-            let basisPoints = (totalScore * 10_000) / maxPossible
-            let clamped = min(10_000, max(0, basisPoints))
-            await submit(clamped, to: Self.accuracyLeaderboardID)
+        if let basisPoints = Self.accuracyBasisPoints(for: shots) {
+            await submit(basisPoints, to: Self.accuracyLeaderboardID)
         }
 
         // Season high — best-score board, just push this match's total.
@@ -434,6 +456,18 @@ final class GameCenterManager: ObservableObject {
         if wasLocalWin {
             await submitWin()
         }
+    }
+
+    /// Accuracy board value in basis points: per-shot score clamped to 10
+    /// (the 11 X / 15-point bottle only break ties), summed, over the
+    /// 10-per-shot maximum. Nil when there are no shots (nothing to post).
+    static func accuracyBasisPoints(for shots: [Shot]) -> Int? {
+        let total = shots.count
+        guard total > 0 else { return nil }
+        let totalScore = shots.reduce(0) { $0 + min(10, $1.score) }
+        let maxPossible = total * 10
+        let basisPoints = (totalScore * 10_000) / maxPossible
+        return min(10_000, max(0, basisPoints))
     }
 
     /// Submit a completed SOLO round's full-round total to the universal

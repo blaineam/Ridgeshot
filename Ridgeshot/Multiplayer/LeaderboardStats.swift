@@ -57,9 +57,14 @@ struct LeaderboardStats {
     /// Average score per shot, ×100 so a value like "742" reads as 7.42
     /// average score per shot. Returns 0 if no shots have been taken.
     static var averageScoreTimes100: Int {
-        let shots = totalShots
+        averageScoreTimes100(in: .standard)
+    }
+
+    /// `averageScoreTimes100` read from a specific store (test seam).
+    static func averageScoreTimes100(in defaults: UserDefaults) -> Int {
+        let shots = defaults.integer(forKey: totalShotsKey)
         guard shots > 0 else { return 0 }
-        return (totalScore * 100) / shots
+        return (defaults.integer(forKey: totalScoreKey) * 100) / shots
     }
 
     /// Minimum shots required before the average leaderboard is submitted.
@@ -75,8 +80,12 @@ struct LeaderboardStats {
     /// caller (GameCenterManager.submitLeaderboardsForMatch) can fire them
     /// off in one place.
     @discardableResult
-    static func recordMatch(_ match: Match, wasLocalWin: Bool?, localPlayerId: String) -> Submission {
-        let defaults = UserDefaults.standard
+    static func recordMatch(
+        _ match: Match,
+        wasLocalWin: Bool?,
+        localPlayerId: String,
+        defaults: UserDefaults = .standard
+    ) -> Submission {
         let localSlot = match.localPlayerSlot(matching: localPlayerId)
 
         // Per-shot tallies — only count shots the LOCAL player took.
@@ -128,7 +137,7 @@ struct LeaderboardStats {
             bestMatchScore: defaults.integer(forKey: bestMatchScoreKey),
             totalBullseyes: defaults.integer(forKey: totalBullseyesKey),
             bestStreak: defaults.integer(forKey: bestStreakKey),
-            averageScoreTimes100: averageScoreTimes100,
+            averageScoreTimes100: averageScoreTimes100(in: defaults),
             totalShotsAfter: defaults.integer(forKey: totalShotsKey)
         )
     }

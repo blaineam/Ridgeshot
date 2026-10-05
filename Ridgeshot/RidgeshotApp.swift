@@ -40,7 +40,7 @@ struct RidgeshotApp: App {
                 // origin so GameView's post-shot flow bounces back to
                 // Messages.
                 .onOpenURL { url in
-                    handleDeepLink(url)
+                    session.handleDeepLink(url)
                 }
                 // Open the turn-event gate only while ACTIVE. `.inactive`
                 // and `.background` both defer Game Center turn handling
@@ -51,19 +51,5 @@ struct RidgeshotApp: App {
                     session.setScenePhaseActive(newPhase == .active)
                 }
         }
-    }
-
-    private func handleDeepLink(_ url: URL) {
-        guard url.scheme == "ridgeshot" else { return }
-        guard url.host == "match" else { return }
-        // Route through MatchPayloadCodec so both compressed (current)
-        // and legacy raw-JSON-base64 payloads decode. The codec handles
-        // either format transparently.
-        guard let comps = URLComponents(url: url, resolvingAgainstBaseURL: false),
-              let payload = comps.queryItems?.first(where: { $0.name == "payload" })?.value,
-              let match = MatchPayloadCodec.decode(payload) else {
-            return
-        }
-        session.enterIMessageMatch(match)
     }
 }
