@@ -9,15 +9,28 @@ final class GameSessionRoutingTests: AgeGateIsolatedTestCase {
 
     nonisolated(unsafe) private var bests: ScratchDefaults!
     nonisolated(unsafe) private var mock: MockAgeRangeRequester!
+    /// GameSession persists `preferredTargetMode` straight to
+    /// UserDefaults.standard — i.e. the test HOST app's real preference.
+    /// Snapshot and restore it so a test that sets `.animalsOnly` can't leak
+    /// into later tests or the simulator's installed app.
+    nonisolated(unsafe) private var savedTargetMode: Any?
+    nonisolated private static let targetModeKey = "ridgeshot.preferredTargetMode"
 
     override func setUp() {
         super.setUp()
+        savedTargetMode = UserDefaults.standard.object(forKey: Self.targetModeKey)
+        UserDefaults.standard.removeObject(forKey: Self.targetModeKey)
         bests = ScratchDefaults()
         mock = MockAgeRangeRequester(outcome: .verifiedAdult)
     }
 
     override func tearDown() {
         bests.tearDown()
+        if let savedTargetMode {
+            UserDefaults.standard.set(savedTargetMode, forKey: Self.targetModeKey)
+        } else {
+            UserDefaults.standard.removeObject(forKey: Self.targetModeKey)
+        }
         super.tearDown()
     }
 
