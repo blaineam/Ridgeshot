@@ -264,15 +264,18 @@ private struct MessagesLandingView: View {
                 .font(.system(size: 11, weight: .heavy, design: .rounded))
                 .tracking(3)
                 .foregroundStyle(.white.opacity(0.7))
+                .accessibilityIdentifier("im.status")
 
             HStack(spacing: 18) {
                 ScoreCell(name: local.localName,
+                          identifier: "im.score.local",
                           score: local.localScore,
                           isLeading: local.localScore >= local.opponentScore)
                 Text("vs")
                     .font(.system(size: 14, weight: .heavy, design: .rounded))
                     .foregroundStyle(.white.opacity(0.55))
                 ScoreCell(name: local.opponentName,
+                          identifier: "im.score.opponent",
                           score: local.opponentScore,
                           isLeading: local.opponentScore > local.localScore)
             }
@@ -280,6 +283,7 @@ private struct MessagesLandingView: View {
             Text("End \(match.endIndex + 1)/\(match.format.endsCount) • \(match.format.displayName)")
                 .font(.caption2)
                 .foregroundStyle(.white.opacity(0.6))
+                .accessibilityIdentifier("im.endInfo")
 
             // Pass-of-play gate. When we know the viewer's slot we can
             // make a structurally correct decision: it's the local
@@ -306,6 +310,7 @@ private struct MessagesLandingView: View {
                     Text("Waiting for \(opponentName(for: match))")
                         .font(.system(size: 13, weight: .heavy, design: .rounded))
                         .foregroundStyle(.white.opacity(0.85))
+                        .accessibilityIdentifier("im.waiting")
                 }
                 .padding(.horizontal, 18)
                 .padding(.vertical, 12)
@@ -327,7 +332,7 @@ private struct MessagesLandingView: View {
                 // SFX, opponent replays, the lot — there's nothing the
                 // main app does for a turn that the bubble doesn't, and
                 // surfacing two CTAs just diluted the obvious action.
-                AccentButton(title: "Take my turn", icon: "scope") {
+                AccentButton(title: "Take my turn", identifier: "im.takeTurn", icon: "scope") {
                     onAction(.takeTurn(match))
                 }
                 .padding(.top, 4)
@@ -347,6 +352,7 @@ private struct MessagesLandingView: View {
                 .font(.system(size: 12, weight: .heavy, design: .rounded))
                 .foregroundStyle(.white.opacity(0.85))
                 .multilineTextAlignment(.leading)
+                .accessibilityIdentifier("im.animalsBlocked")
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 12)
@@ -431,6 +437,7 @@ private struct MessagesLandingView: View {
                 .font(.system(size: 11, weight: .heavy, design: .rounded))
                 .tracking(3)
                 .foregroundStyle(.white.opacity(0.7))
+                .accessibilityIdentifier("im.status")
 
             if let winnerBanner {
                 Text(winnerBanner)
@@ -442,25 +449,29 @@ private struct MessagesLandingView: View {
                         startPoint: .top, endPoint: .bottom
                     ))
                     .shadow(color: Color(red: 0.78, green: 0.58, blue: 0.28).opacity(0.5), radius: 10)
+                    .accessibilityIdentifier("im.winner")
             } else {
                 Text("Sudden death")
                     .font(.system(size: 22, weight: .black, design: .rounded))
                     .foregroundStyle(.white)
+                    .accessibilityIdentifier("im.winner")
             }
 
             HStack(spacing: 18) {
                 ScoreCell(name: local.localName,
+                          identifier: "im.score.local",
                           score: local.localScore,
                           isLeading: localWon)
                 Text("vs")
                     .font(.system(size: 14, weight: .heavy, design: .rounded))
                     .foregroundStyle(.white.opacity(0.55))
                 ScoreCell(name: local.opponentName,
+                          identifier: "im.score.opponent",
                           score: local.opponentScore,
                           isLeading: opponentWon)
             }
 
-            AccentButton(title: "Rematch", icon: "arrow.triangle.2.circlepath") {
+            AccentButton(title: "Rematch", identifier: "im.rematch", icon: "arrow.triangle.2.circlepath") {
                 onAction(.rematch(match))
             }
             .padding(.top, 4)
@@ -479,15 +490,18 @@ private struct MessagesLandingView: View {
                 .font(.system(size: 11, weight: .heavy, design: .rounded))
                 .tracking(3)
                 .foregroundStyle(.white.opacity(0.7))
+                .accessibilityIdentifier("im.status")
 
             HStack(spacing: 18) {
                 ScoreCell(name: local.localName,
+                          identifier: "im.score.local",
                           score: local.localScore,
                           isLeading: local.localScore >= local.opponentScore)
                 Text("vs")
                     .font(.system(size: 14, weight: .heavy, design: .rounded))
                     .foregroundStyle(.white.opacity(0.55))
                 ScoreCell(name: local.opponentName,
+                          identifier: "im.score.opponent",
                           score: local.opponentScore,
                           isLeading: local.opponentScore > local.localScore)
             }
@@ -495,8 +509,9 @@ private struct MessagesLandingView: View {
             Text("End \(match.endIndex + 1)/\(match.format.endsCount) • \(match.format.displayName)")
                 .font(.caption2)
                 .foregroundStyle(.white.opacity(0.6))
+                .accessibilityIdentifier("im.endInfo")
 
-            AccentButton(title: "Send turn", icon: "paperplane.fill") {
+            AccentButton(title: "Send turn", identifier: "im.sendTurn", icon: "paperplane.fill") {
                 onAction(.sendPendingTurn(match))
             }
             .padding(.top, 4)
@@ -511,12 +526,15 @@ private struct MessagesLandingView: View {
                 .font(.system(size: 11, weight: .heavy, design: .rounded))
                 .tracking(3)
                 .foregroundStyle(.white.opacity(0.7))
+                .accessibilityIdentifier("im.status")
 
             HStack(spacing: 6) {
                 ForEach(MatchFormat.allCases, id: \.self) { f in
                     FormatPill(format: f, isSelected: format == f) {
                         format = f
                     }
+                    .accessibilityIdentifier("im.format.\(f.rawValue)")
+                    .accessibilityAddTraits(format == f ? .isSelected : [])
                 }
             }
 
@@ -540,10 +558,12 @@ private struct MessagesLandingView: View {
                     TargetModePill(mode: mode, isSelected: targetMode == mode) {
                         targetMode = mode
                     }
+                    .accessibilityIdentifier("im.target.\(mode.rawValue)")
+                    .accessibilityAddTraits(targetMode == mode ? .isSelected : [])
                 }
             }
 
-            AccentButton(title: "Send challenge", icon: "paperplane.fill") {
+            AccentButton(title: "Send challenge", identifier: "im.sendChallenge", icon: "paperplane.fill") {
                 onAction(.createMatch(format, targetMode))
             }
             .padding(.top, 2)
@@ -555,6 +575,8 @@ private struct MessagesLandingView: View {
 
 private struct ScoreCell: View {
     let name: String
+    /// XCUITest handle for the score (no visual effect).
+    let identifier: String
     let score: Int
     let isLeading: Bool
     private let brass = Color(red: 0.78, green: 0.58, blue: 0.28)
@@ -568,6 +590,7 @@ private struct ScoreCell: View {
                 .font(.system(size: 30, weight: .black, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(isLeading ? brass : .white)
+                .accessibilityIdentifier(identifier)
         }
         .frame(minWidth: 64)
     }
@@ -656,6 +679,8 @@ private struct TargetModePill: View {
 
 private struct AccentButton: View {
     let title: LocalizedStringKey
+    /// XCUITest handle (no visual effect).
+    let identifier: String
     let icon: String
     let action: () -> Void
     private let brass = Color(red: 0.78, green: 0.58, blue: 0.28)
@@ -681,6 +706,7 @@ private struct AccentButton: View {
             .clipShape(Capsule())
             .shadow(color: brass.opacity(0.5), radius: 10)
         }
+        .accessibilityIdentifier(identifier)
     }
 }
 

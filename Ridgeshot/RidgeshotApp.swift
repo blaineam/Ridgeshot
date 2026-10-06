@@ -16,6 +16,18 @@ struct RidgeshotApp: App {
     /// audio from the background) and flushed on the next activation.
     @Environment(\.scenePhase) private var scenePhase
 
+    init() {
+        #if DEBUG
+        // XCUITest launch (`-UITestMode`): wipe persisted state and swap in
+        // the stub age requester BEFORE any StateObject reads UserDefaults.
+        // See UITestMode.swift. Compiled out of Release.
+        if UITestMode.isActive {
+            UITestMode.prepareLaunch()
+            _session = StateObject(wrappedValue: GameSession(ageGate: UITestMode.makeAgeGateService()))
+        }
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()

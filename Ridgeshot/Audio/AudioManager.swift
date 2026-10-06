@@ -235,6 +235,9 @@ final class AudioManager: ObservableObject {
 
     func startAmbient() {
         guard musicEnabled else { return }
+        #if DEBUG
+        if UITestMode.isActive { return }   // UI tests run silent
+        #endif
         // Never start the audio unit from the background — defer to the
         // next didBecomeActive (scene-phase audio gate).
         guard isAppActive else {
@@ -393,6 +396,9 @@ final class AudioManager: ObservableObject {
         // (replay sounds audibly leaking from the background preceded
         // the reported crash).
         guard isAppActive else { return }
+        #if DEBUG
+        if UITestMode.isActive { return }   // UI tests run silent
+        #endif
         if !engine.isRunning {
             do { try engine.start() } catch { return }
         }

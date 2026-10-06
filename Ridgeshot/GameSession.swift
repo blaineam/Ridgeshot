@@ -162,6 +162,14 @@ final class GameSession: ObservableObject {
     }
 
     func bootstrap() async {
+        #if DEBUG
+        // XCUITest launch: no Game Center auth, no turn listener — straight
+        // to the requested deterministic route (GameSession+UITestMode.swift).
+        if UITestMode.isActive {
+            applyUITestLaunch()
+            return
+        }
+        #endif
         // Screenshot-mode short circuit. The Tools/capture_screenshots.sh
         // script launches the app with `-ridgeshotScreenshotRoute <name>` so
         // we can fly directly to a specific screen for an App Store

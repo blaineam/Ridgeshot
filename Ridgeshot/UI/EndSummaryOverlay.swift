@@ -10,14 +10,16 @@ struct EndSummaryOverlay: View {
             Color.black.opacity(0.65).ignoresSafeArea()
             VStack(spacing: 16) {
                 Text("End \(match.endIndex) complete").font(.title3.bold())
+                    .accessibilityIdentifier("endSummary.title")
                 HStack(spacing: 32) {
-                    PlayerTotal(label: match.player1.displayName, value: match.score(for: .one))
+                    PlayerTotal(label: match.player1.displayName, value: match.score(for: .one), identifier: "endSummary.p1")
                     // Solo rounds have no second shooter — single total.
                     if !match.isSolo {
-                        PlayerTotal(label: match.player2.displayName, value: match.score(for: .two))
+                        PlayerTotal(label: match.player2.displayName, value: match.score(for: .two), identifier: "endSummary.p2")
                     }
                 }
                 Button("Next end") { onContinue() }
+                    .accessibilityIdentifier("endSummary.next")
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
             }
@@ -34,11 +36,14 @@ struct EndSummaryOverlay: View {
 private struct PlayerTotal: View {
     let label: String
     let value: Int
+    /// XCUITest handle for the total (no visual effect).
+    let identifier: String
     var body: some View {
         VStack {
             Text(label).font(.caption)
             Text("\(value)").font(.system(size: 38, weight: .black, design: .rounded))
                 .monospacedDigit()
+                .accessibilityIdentifier(identifier)
         }
     }
 }

@@ -20,13 +20,14 @@ struct ResultsView: View {
                 .multilineTextAlignment(.center)
                 .foregroundStyle(LinearGradient(colors: [.yellow, .orange], startPoint: .top, endPoint: .bottom))
                 .shadow(color: .orange.opacity(0.4), radius: 18)
+                .accessibilityIdentifier("results.headline")
 
             if match.isSolo {
                 // Solo summary: one score column + personal-best line.
                 // `.player1Won` just means "round complete" here — no
                 // WINNER badge, the comparison is against your own best.
                 VStack(spacing: 10) {
-                    ScoreColumn(player: match.player1, score: match.score(for: .one), isWinner: false)
+                    ScoreColumn(player: match.player1, score: match.score(for: .one), isWinner: false, slotID: "p1")
                     if let solo = session.lastSoloResult {
                         if solo.isNewBest {
                             Text("NEW PERSONAL BEST")
@@ -37,10 +38,12 @@ struct ResultsView: View {
                                 .foregroundStyle(.black)
                                 .background(Color.yellow)
                                 .clipShape(Capsule())
+                                .accessibilityIdentifier("results.newBest")
                         } else {
                             Text("Personal best: \(solo.best)")
                                 .font(.subheadline.bold())
                                 .foregroundStyle(.white.opacity(0.75))
+                                .accessibilityIdentifier("results.personalBest")
                         }
                     }
                     // Jump to the universal solo board this round just
@@ -57,12 +60,13 @@ struct ResultsView: View {
                         }
                         .buttonStyle(.bordered)
                         .tint(.yellow)
+                        .accessibilityIdentifier("results.viewLeaderboard")
                     }
                 }
             } else {
                 HStack(spacing: 40) {
-                    ScoreColumn(player: match.player1, score: match.score(for: .one), isWinner: match.outcome == .player1Won)
-                    ScoreColumn(player: match.player2, score: match.score(for: .two), isWinner: match.outcome == .player2Won)
+                    ScoreColumn(player: match.player1, score: match.score(for: .one), isWinner: match.outcome == .player1Won, slotID: "p1")
+                    ScoreColumn(player: match.player2, score: match.score(for: .two), isWinner: match.outcome == .player2Won, slotID: "p2")
                 }
             }
 
@@ -119,6 +123,7 @@ struct ResultsView: View {
                         .padding(.vertical, 10)
                 }
                 .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("results.rematch")
 
                 Button("Main menu") {
                     // **Instant navigation, no curtain.** Rematch needs
@@ -137,6 +142,7 @@ struct ResultsView: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.large)
+                .accessibilityIdentifier("results.mainMenu")
             }
             .padding(.horizontal, 32)
             Spacer().frame(height: 24)
@@ -206,6 +212,8 @@ private struct ScoreColumn: View {
     let player: Player
     let score: Int
     let isWinner: Bool
+    /// "p1" / "p2" — XCUITest identifier prefix (no visual effect).
+    let slotID: String
 
     /// Player's chosen tracer / bullet-hole colour, used to tint
     /// their name + avatar so the results panel reads
@@ -235,6 +243,7 @@ private struct ScoreColumn: View {
                 .font(.system(size: 44, weight: .black, design: .rounded))
                 .foregroundStyle(playerTint)
                 .shadow(color: isWinner ? .yellow.opacity(0.55) : .clear, radius: 14)
+                .accessibilityIdentifier("results.\(slotID).score")
             if isWinner {
                 Text("WINNER")
                     .font(.system(size: 10, weight: .heavy, design: .rounded))
@@ -245,6 +254,7 @@ private struct ScoreColumn: View {
                     .background(Color.yellow)
                     .clipShape(Capsule())
                     .padding(.top, 2)
+                    .accessibilityIdentifier("results.\(slotID).winner")
             }
         }
     }
@@ -258,6 +268,7 @@ private struct EndRow: View {
         let p2Shots = shotScores(for: .two)
         HStack {
             Text("End \(end + 1)").font(.caption.monospaced()).frame(width: 54, alignment: .leading)
+                .accessibilityIdentifier("results.end.\(end + 1)")
             HStack(spacing: 4) {
                 ForEach(p1Shots.indices, id: \.self) { i in
                     Text("\(p1Shots[i])").font(.caption2.monospaced())

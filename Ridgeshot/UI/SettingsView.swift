@@ -24,13 +24,17 @@ struct SettingsView: View {
                         }
                     }
                     .pickerStyle(.segmented)
+                    .accessibilityIdentifier("settings.units")
                 }
                 Section("Sound") {
                     Toggle("Music", isOn: $audio.musicEnabled)
+                        .accessibilityIdentifier("settings.music")
                     Toggle("Sound effects", isOn: $audio.sfxEnabled)
+                        .accessibilityIdentifier("settings.sfx")
                 }
                 Section("Feel") {
                     Toggle("Haptics", isOn: $haptics.enabled)
+                        .accessibilityIdentifier("settings.haptics")
                 }
                 Section {
                     // Custom NavigationLink picker so every colour
@@ -55,6 +59,7 @@ struct SettingsView: View {
                                 .foregroundStyle(.secondary)
                         }
                     }
+                    .accessibilityIdentifier("settings.bulletTrail")
                 } header: {
                     Text("Cinematic")
                 } footer: {
@@ -86,6 +91,7 @@ struct SettingsView: View {
                             }
                         }
                         .disabled(ageCheckRunning)
+                        .accessibilityIdentifier("settings.ageVerification")
                     } header: {
                         Text("Age Verification")
                     } footer: {
@@ -99,6 +105,7 @@ struct SettingsView: View {
                         haptics.uiSelect()
                         dismiss()
                     }
+                    .accessibilityIdentifier("settings.replayTutorial")
                 }
                 // Was a hand-rolled About block with `ridgeshot.app/support` and
                 // `ridgeshot.app/privacy` — neither host serves those paths, so
@@ -114,6 +121,7 @@ struct SettingsView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }
+                        .accessibilityIdentifier("settings.done")
                 }
             }
             // Post-verification feedback. Success needs no alert (the row
@@ -169,6 +177,8 @@ private struct BulletTrailColorPickerList: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("trail.\(c.rawValue)")
+                .accessibilityAddTraits(selection == c.rawValue ? .isSelected : [])
             }
         }
         .navigationTitle("Bullet trail")

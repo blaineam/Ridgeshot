@@ -58,6 +58,7 @@ struct LeaderboardView: View {
                             .background(Color.black.opacity(0.55), in: Capsule())
                         }
                         .foregroundStyle(.white)
+                        .accessibilityIdentifier("leaderboard.back")
                         .padding(.leading, 12)
                         .padding(.top, 8)
                     }
@@ -74,6 +75,7 @@ struct LeaderboardView: View {
             Text("Sign in to Game Center")
                 .font(.title2.bold())
                 .foregroundStyle(.white)
+                .accessibilityIdentifier("leaderboard.signIn.title")
             Text("Your wins won't appear on the global leaderboard until you sign in. Open the Game Center app and sign in, then come back.")
                 .font(.footnote)
                 .foregroundStyle(.white.opacity(0.7))
@@ -100,6 +102,7 @@ struct LeaderboardView: View {
             .buttonStyle(.borderedProminent)
             .padding(.horizontal, 60)
             .disabled(attemptingAuth)
+            .accessibilityIdentifier("leaderboard.tryAgain")
             Spacer()
         }
     }

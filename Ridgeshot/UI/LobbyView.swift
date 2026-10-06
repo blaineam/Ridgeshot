@@ -69,6 +69,7 @@ struct LobbyView: View {
                 .foregroundStyle(.orange)
             Text("Sign in to Game Center")
                 .font(.title2.bold())
+                .accessibilityIdentifier("lobby.signIn.title")
             Text("Open the Game Center app to sign in, then come back.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -76,6 +77,7 @@ struct LobbyView: View {
                 .padding(.horizontal, 40)
             Button("Back to Menu") { session.route = .menu }
                 .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("lobby.backToMenu")
         }
         .padding(40)
     }

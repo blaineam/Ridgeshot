@@ -115,6 +115,7 @@ private struct AimIndicator: View {
                 .font(.caption2.bold())
                 .foregroundColor(.white)
                 .shadow(color: .black, radius: 1)
+                .accessibilityIdentifier("game.aimIndicator")
         }
         .frame(width: 220, height: 18)
     }

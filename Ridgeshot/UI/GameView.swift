@@ -228,6 +228,7 @@ struct GameView: View {
                             .clipShape(Circle())
                             .foregroundStyle(.white)
                     }
+                    .accessibilityIdentifier("game.close")
                     .padding(.leading, 12)
                     .padding(.top, 4)
                     Spacer()
@@ -354,13 +355,20 @@ struct GameView: View {
         // Screenshot captures hold the scope picture indefinitely with a
         // near-still reticle, so a slow simulator can't miss the window and
         // capture the post-shot lane view instead.
+        let baseConfig: ShotConfig = session.screenshotAutoScope
+            ? ShotConfig(holdToOverheld: 600, baseSwayRadiusMeters: 0, swayGrowthPerSecond: 0)
+            : .default
+        #if DEBUG
+        // UI tests: sway-free, never auto-releases (UITestMode.swift).
+        let config = UITestMode.isActive ? UITestMode.shotConfig : baseConfig
+        #else
+        let config = baseConfig
+        #endif
         let engine = ShotEngine(
             station: station,
             endIndex: match.endIndex,
             shotIndex: match.shotIndex,
-            config: session.screenshotAutoScope
-                ? ShotConfig(holdToOverheld: 600, baseSwayRadiusMeters: 0, swayGrowthPerSecond: 0)
-                : .default
+            config: config
         )
         shotEngine = engine
         lastShot = nil
@@ -391,9 +399,15 @@ struct GameView: View {
         // right distance/target/wind, then swaps back to the
         // current-turn station before the player aims.
         let oppSlot = match.currentShooter.opponent
+        #if DEBUG
+        // UI tests opt in to the cinematic per test (`-UITestReplay YES`).
+        let suppressReplay = session.isScreenshotMode || (UITestMode.isActive && !UITestMode.replayEnabled)
+        #else
+        let suppressReplay = session.isScreenshotMode
+        #endif
         if let candidate = match.shotsByPlayer[oppSlot]?.last,
            !replayedShotIDs.contains(candidate.id),
-           !session.isScreenshotMode {
+           !suppressReplay {
             replayShot = candidate
         } else {
             replayShot = nil
@@ -698,6 +712,7 @@ struct ScorePopupView: View {
     var body: some View {
         VStack {
             Text(popup.label)
+                .accessibilityIdentifier("game.scorePopup")
                 .font(.system(size: popup.isMax ? 140 : 96, weight: .black, design: .rounded))
                 .foregroundStyle(popup.color)
                 .shadow(color: popup.color.opacity(0.7), radius: popup.isMax ? 36 : 18)
@@ -753,6 +768,7 @@ struct LoadingSplash: View {
                     .font(.system(size: 13, weight: .heavy, design: .rounded))
                     .tracking(5)
                     .foregroundStyle(.white.opacity(0.75))
+                    .accessibilityIdentifier("game.loading")
             }
         }
         .onAppear {
@@ -900,6 +916,7 @@ struct OpponentReplayBanner: View {
                     Text("WATCHING — Controls locked")
                         .font(.system(size: 13, weight: .heavy, design: .rounded))
                         .tracking(1.5)
+                        .accessibilityIdentifier("game.replayBanner")
                 }
                 .foregroundStyle(.white)
                 .padding(.horizontal, 22)
@@ -949,6 +966,7 @@ struct WaitingForOpponentOverlay: View {
                     Text(opponentName)
                         .font(.system(size: 28, weight: .black, design: .rounded))
                         .foregroundStyle(.white)
+                        .accessibilityIdentifier("waiting.opponent")
                     Text("is taking their turn")
                         .font(.system(size: 15, weight: .medium, design: .rounded))
                         .foregroundStyle(.white.opacity(0.7))
@@ -971,6 +989,7 @@ struct WaitingForOpponentOverlay: View {
                     .clipShape(Capsule())
                     .overlay(Capsule().stroke(Color.white.opacity(0.25), lineWidth: 1))
                 }
+                .accessibilityIdentifier("waiting.backToMenu")
                 .padding(.top, 10)
             }
             .padding(40)
@@ -998,6 +1017,7 @@ struct IMessageReturnOverlay: View {
                     .font(.system(size: 13, weight: .heavy, design: .rounded))
                     .tracking(5)
                     .foregroundStyle(.white.opacity(0.7))
+                    .accessibilityIdentifier("imessageReturn.title")
 
                 Image(systemName: "paperplane.fill")
                     .font(.system(size: 56, weight: .bold))
@@ -1031,6 +1051,7 @@ struct IMessageReturnOverlay: View {
                     .clipShape(Capsule())
                     .shadow(color: brass.opacity(0.55), radius: 14)
                 }
+                .accessibilityIdentifier("imessageReturn.openMessages")
                 .padding(.top, 6)
             }
             .padding(40)
@@ -1090,6 +1111,7 @@ struct HandoffOverlay: View {
                     Text(player.displayName)
                         .font(.system(size: 30, weight: .black, design: .rounded))
                         .foregroundStyle(.white)
+                        .accessibilityIdentifier("handoff.player")
                     Text("is up next")
                         .font(.system(size: 16, weight: .medium, design: .rounded))
                         .foregroundStyle(.white.opacity(0.7))
@@ -1114,6 +1136,7 @@ struct HandoffOverlay: View {
                     .clipShape(Capsule())
                     .shadow(color: Color(red: 0.78, green: 0.95, blue: 0.20).opacity(0.6), radius: 16)
                 }
+                .accessibilityIdentifier("handoff.ready")
                 .padding(.top, 8)
             }
             .padding(40)

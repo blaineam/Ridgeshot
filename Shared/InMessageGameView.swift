@@ -174,6 +174,7 @@ private struct Content: View {
                             .clipShape(Circle())
                             .foregroundStyle(.white)
                     }
+                    .accessibilityIdentifier("im.game.abort")
                     .padding(.trailing, 12)
                     .padding(.top, 6)
                 }
@@ -356,6 +357,7 @@ private struct Content: View {
                 )
                 Spacer()
                 Text("END \(match.endIndex + 1)/\(match.format.endsCount) · SHOT \(match.shotIndex + 1)/\(match.format.shotsPerEnd)")
+                    .accessibilityIdentifier("im.game.hud")
                     .font(.system(size: 10, weight: .heavy, design: .rounded))
                     .tracking(1.3)
                     .foregroundStyle(.white)
@@ -564,6 +566,7 @@ private struct IMLoadingSplash: View {
                         .rotationEffect(.degrees(spin ? 360 : 0))
                 }
                 Text("LOADING RANGE")
+                    .accessibilityIdentifier("im.game.loading")
                     .font(.system(size: 11, weight: .heavy, design: .rounded))
                     .tracking(4)
                     .foregroundStyle(.white.opacity(0.75))

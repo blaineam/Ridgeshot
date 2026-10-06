@@ -82,6 +82,10 @@ final class GameCenterManager: ObservableObject {
     init() {}
 
     func authenticate() async {
+        #if DEBUG
+        // UI tests never touch GameKit: the app always reads as signed out.
+        if UITestMode.isActive { return }
+        #endif
         // Fast path: already authenticated. Don't touch the auth handler — just sync
         // state and return. Avoids the whole continuation dance + any double-resume risk.
         if GKLocalPlayer.local.isAuthenticated {

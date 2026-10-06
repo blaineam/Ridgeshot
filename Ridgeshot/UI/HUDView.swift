@@ -24,7 +24,8 @@ struct HUDView: View {
                 PlayerScoreChip(
                     player: match.player1,
                     score: match.score(for: .one),
-                    isShooter: match.currentShooter == .one
+                    isShooter: match.currentShooter == .one,
+                    slotID: "p1"
                 )
                 Spacer()
                 EndPill(endIndex: match.endIndex, format: match.format,
@@ -36,7 +37,8 @@ struct HUDView: View {
                 PlayerScoreChip(
                     player: match.player2,
                     score: match.score(for: .two),
-                    isShooter: !match.isSolo && match.currentShooter == .two
+                    isShooter: !match.isSolo && match.currentShooter == .two,
+                    slotID: "p2"
                 )
                 .opacity(match.isSolo ? 0 : 1)
                 .accessibilityHidden(match.isSolo)
@@ -61,6 +63,8 @@ private struct PlayerScoreChip: View {
     let player: Player
     let score: Int
     let isShooter: Bool
+    /// "p1" / "p2" — XCUITest identifier prefix (no visual effect).
+    let slotID: String
     @Environment(\.horizontalSizeClass) private var hSizeClass
     private var isWide: Bool { hSizeClass == .regular }
 
@@ -89,10 +93,12 @@ private struct PlayerScoreChip: View {
                 .font((isWide ? Font.subheadline : Font.footnote).bold())
                 .lineLimit(1)
                 .foregroundStyle(playerTint)
+                .accessibilityIdentifier("hud.\(slotID).name")
             Text("\(score)")
                 .font(.system(size: isWide ? 38 : 28, weight: .black, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(.white)
+                .accessibilityIdentifier("hud.\(slotID).score")
         }
         .padding(.vertical, isWide ? 14 : 10)
         .padding(.horizontal, isWide ? 12 : 8)
@@ -128,9 +134,11 @@ private struct EndPill: View {
             Text("END \(endIndex + 1)/\(format.endsCount)")
                 .font((isWide ? Font.subheadline : Font.footnote).bold())
                 .kerning(0.5)
+                .accessibilityIdentifier("hud.end")
             Text("Shot \(shotIndex + 1)/\(format.shotsPerEnd)")
                 .font((isWide ? Font.footnote : Font.caption).monospacedDigit())
                 .foregroundStyle(.secondary)
+                .accessibilityIdentifier("hud.shot")
         }
         .padding(.horizontal, isWide ? 22 : 16)
         .padding(.vertical, isWide ? 14 : 10)
@@ -155,12 +163,14 @@ private struct StationInfoCard: View {
         VStack(alignment: .leading, spacing: isWide ? 8 : 6) {
             Label {
                 Text(station.target.displayName).font((isWide ? Font.subheadline : Font.footnote).bold())
+                    .accessibilityIdentifier("hud.station.target")
             } icon: {
                 Image(systemName: iconName(for: station.target)).foregroundStyle(brass)
             }
             Text(units.formatDistance(meters: station.distanceMeters))
                 .font(.system(size: isWide ? 30 : 22, weight: .heavy, design: .rounded))
                 .monospacedDigit()
+                .accessibilityIdentifier("hud.station.distance")
             HStack(spacing: 6) {
                 Image(systemName: timeIcon(for: station.timeOfDay))
                     .foregroundStyle(.secondary)
@@ -262,12 +272,14 @@ private struct WindReadout: View {
                     .opacity(isCalm ? 0.4 : 1)
                 Text(units.formatWindSpeed(metersPerSecond: total))
                     .font(.system(size: isWide ? 30 : 22, weight: .heavy, design: .rounded).monospacedDigit())
+                    .accessibilityIdentifier("hud.wind")
             }
             Text(directionLabel)
                 .font((isWide ? Font.caption : Font.caption2).bold())
                 .foregroundStyle(.secondary)
             Text(units.windSpeedUnitLabel)
                 .font(isWide ? .caption : .caption2)
+                .accessibilityIdentifier("hud.wind.unit")
                 .foregroundStyle(.tertiary)
         }
         .padding(isWide ? 16 : 12)
