@@ -203,7 +203,7 @@ struct GameView: View {
             }
 
             if showTutorial, let engine = shotEngine {
-                TutorialOverlay(stage: engine.stage, onDismiss: {
+                TutorialOverlay(engine: engine, onDismiss: {
                     session.completeTutorial()
                     showTutorial = false
                 })

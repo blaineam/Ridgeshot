@@ -5,7 +5,11 @@ import RidgeshotCore
 /// Auto-advances based on observed draw stage. Player can Skip at any time.
 struct TutorialOverlay: View {
 
-    let stage: ShotStage
+    /// Observed directly: GameView holds the engine in @State without
+    /// subscribing to it, so a plain `stage` value passed down from
+    /// GameView's body went stale the moment the player pressed — the
+    /// coachmarks never auto-advanced as the rifle came up.
+    @ObservedObject var engine: ShotEngine
     let onDismiss: () -> Void
 
     @State private var step: TutorialStep = .welcome
@@ -31,7 +35,7 @@ struct TutorialOverlay: View {
             }
         }
         .transition(.opacity)
-        .onChange(of: stage) { _, newStage in
+        .onChange(of: engine.stage) { _, newStage in
             // Auto-advance when player accomplishes the current step.
             switch (step, newStage) {
             case (.aim, .raising):
