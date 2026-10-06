@@ -53,7 +53,7 @@ struct MarksmanSceneView: UIViewRepresentable {
     }
 
     func makeUIView(context: Context) -> SCNView {
-        let view = SCNView()
+        let view = RangeSCNView()
         view.scene = context.coordinator.scene
         view.allowsCameraControl = false
         view.backgroundColor = .black
@@ -554,4 +554,28 @@ struct MarksmanSceneView: UIViewRepresentable {
             }
         }
     }
+}
+
+/// SCNView with the 3D scene kept out of the accessibility tree.
+///
+/// SceneKit's accessibility support exposes EVERY SCNNode (thousands here:
+/// grass, trees, ridgelines) as an element, and each element's frame is a
+/// `projectPoint` that takes the scene lock the render thread holds for a
+/// whole frame. An accessibility walk of the range (VoiceOver, Switch
+/// Control, an XCUITest query) therefore queued main behind thousands of
+/// frames — the app froze for minutes mid-shot. The nodes mean nothing to
+/// assistive tech; the HUD, aim prompt and overlays are the accessible
+/// surface. (`accessibilityElementsHidden` alone isn't honoured by the
+/// SceneKit element provider, so the children are cut off here.)
+final class RangeSCNView: SCNView {
+    override var accessibilityElementsHidden: Bool {
+        get { true }
+        set { }
+    }
+    override var accessibilityElements: [Any]? {
+        get { [] }
+        set { }
+    }
+    override func accessibilityElementCount() -> Int { 0 }
+    override func accessibilityElement(at index: Int) -> Any? { nil }
 }
