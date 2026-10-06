@@ -19,7 +19,18 @@
 // GameSession routing + deep links, Game Center seeding — is covered by
 // `app` (RidgeshotTests, 90 tests on an iPhone simulator).
 //
+// `ui-iphone` / `ui-ipad` run the XCUITest suites (RidgeshotUITests scheme:
+// the app's RidgeshotUITests + the iMessage UI via the test-only
+// RidgeshotMessagesUIHost) through the DEBUG-only `-UITestMode` launch path.
+//
 // `root` defaults to this file's directory (the Ridgeshot repo).
+
+// Persistent DerivedData per suite. NOT /tmp: it's wiped on every reboot,
+// which turns the first post-reboot run into a full rebuild (and Soren's
+// default is /tmp/soren-dd-<project>-<suite>). Outside iCloud, under the
+// normal DerivedData root.
+const DD = (suite) => `${process.env.HOME}/Library/Developer/Xcode/DerivedData/soren-ridgeshot-${suite}`;
+
 export default {
   name: 'Ridgeshot',
   suites: {
@@ -80,6 +91,7 @@ export default {
       project: 'Ridgeshot.xcodeproj',
       scheme: 'Ridgeshot',
       destination: 'generic/platform=iOS Simulator',
+      derivedDataPath: DD('ios'),
       description: 'iOS build gate (Ridgeshot scheme — also builds RidgeshotMessages)',
     },
 
@@ -94,14 +106,56 @@ export default {
       project: 'Ridgeshot.xcodeproj',
       scheme: 'Ridgeshot',
       platform: 'ios',
-      destination: 'platform=iOS Simulator,name=iPhone 17 Pro',
+      // OS=latest: several runtimes ship an "iPhone 17 Pro"; a bare name
+      // lets xcodebuild pick (and boot) an older-runtime twin.
+      destination: 'platform=iOS Simulator,name=iPhone 17 Pro,OS=latest',
       xcodegen: true,
-      derivedDataPath: '/tmp/soren-dd-ridgeshot-app',
+      derivedDataPath: DD('app'),
       // xcodebuild otherwise runs `simctl diagnose` after the run, which
       // timed out at 600 s on a loaded host and made a 20 s suite take 10 min.
       extraArgs: ['-collect-test-diagnostics', 'never'],
       description: 'App + Shared/ unit tests (codec, anti-tamper, age gate, routing, Game Center seeding)',
       tags: ['regression'],
+    },
+
+    // ── XCUITests, iPhone. Every screen and key flow: menu pickers + age
+    //    gate, Settings (units, toggles, trail picker, replay tutorial, the
+    //    age-verification row via a stub requester), tutorial coachmarks,
+    //    live shots (HUD, handoff, opponent replay, end summary, online
+    //    waiting, iMessage return, deep links incl. the age-gated one),
+    //    results (1v1 / sudden death / solo PB), signed-out Game Center
+    //    lobby + leaderboard; plus the iMessage landing states and the
+    //    in-bubble game through the test-only RidgeshotMessagesUIHost.
+    //    The app runs in the DEBUG-only `-UITestMode` (wiped defaults, no
+    //    Game Center, silent, sway-free rifle) — Release is untouched.
+    //    Serial: UI tests share one simulator and SceneKit is heavy.
+    'ui-iphone': {
+      type: 'xcodebuild-test',
+      project: 'Ridgeshot.xcodeproj',
+      scheme: 'RidgeshotUITests',
+      platform: 'ios',
+      destination: 'platform=iOS Simulator,name=iPhone 17 Pro,OS=latest',
+      xcodegen: true,
+      derivedDataPath: DD('ui-iphone'),
+      extraArgs: ['-collect-test-diagnostics', 'never', '-parallel-testing-enabled', 'NO'],
+      description: 'XCUITest on iPhone: menu/settings/tutorial/gameplay/results/online fallbacks + iMessage landing & in-bubble game',
+      tags: ['ui', 'regression'],
+    },
+
+    // ── Same suite on iPad (same universal binary), which also runs the
+    //    iPadLayoutUITests (centred / width-capped columns, form sheet)
+    //    that skip on iPhone.
+    'ui-ipad': {
+      type: 'xcodebuild-test',
+      project: 'Ridgeshot.xcodeproj',
+      scheme: 'RidgeshotUITests',
+      platform: 'ios',
+      destination: 'platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=latest',
+      xcodegen: true,
+      derivedDataPath: DD('ui-ipad'),
+      extraArgs: ['-collect-test-diagnostics', 'never', '-parallel-testing-enabled', 'NO'],
+      description: 'XCUITest on iPad: the iPhone suite + iPad layout checks',
+      tags: ['ui', 'regression'],
     },
 
     // ── Localization gate: every key in the app, extension and
@@ -121,5 +175,5 @@ export default {
   migration: ['core', 'app'],
 
   // Suites whose green is the release gate.
-  release: { requireGreen: ['core', 'coverage', 'ios', 'app', 'l10n'] },
+  release: { requireGreen: ['core', 'coverage', 'ios', 'app', 'ui-iphone', 'ui-ipad', 'l10n'] },
 };

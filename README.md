@@ -106,6 +106,9 @@ Ridgeshot/
 │   │   └── Game/                      # BulletPhysics, WindModel, AnimalPath, Scoring
 │   └── Tests/RidgeshotCoreTests/      # `swift test` — domain rules, 108 cases
 ├── RidgeshotTests/                   # Hosted XCTest bundle: app + Shared/ logic
+├── RidgeshotUITests/                 # XCUITests for the app (DEBUG -UITestMode)
+├── RidgeshotMessagesUIHost/          # Test-only host for the iMessage UI
+├── RidgeshotMessagesUITests/         # XCUITests for the iMessage landing + in-bubble game
 ├── RidgeshotMessages/                # iMessage extension target
 │   ├── MessagesViewController.swift
 │   ├── MessagesLandingViewController.swift
@@ -211,7 +214,16 @@ Suites are declared in `soren.config.mjs` and run with Soren
 | `coverage` | `scripts/coverage-check.sh` — the same suite with a line-coverage ratchet |
 | `ios` | compile gate for the app + iMessage extension (generic simulator) |
 | `app` | `RidgeshotTests` on an iPhone simulator — payload codec, iMessage anti-tamper, age-gate service/store, GameSession routing + deep links, Game Center seeding |
+| `ui-iphone` / `ui-ipad` | `RidgeshotUITests` scheme on iPhone 17 Pro / iPad Pro 13" — every screen and flow (menu, Settings, tutorial, live shots and their overlays, results, signed-out Game Center fallbacks, iPad layout) plus the iMessage landing states and in-bubble shot via the test-only `RidgeshotMessagesUIHost` |
 | `l10n` | `scripts/l10n-check.sh` — every catalog key translated into all 8 languages with matching format specifiers |
+
+The UI tests launch the app with `-UITestMode` (DEBUG builds only — see
+`Ridgeshot/UITestMode.swift`): defaults wiped, Game Center signed out,
+audio off, a sway-free rifle, a stub age-range requester, and fixed-seed
+routes (`-UITestRoute game-solo`, `results`, `deeplink-animals`, …).
+Xcode suites keep their DerivedData under
+`~/Library/Developer/Xcode/DerivedData/soren-ridgeshot-<suite>` so it
+survives a reboot.
 
 ## Capabilities Required
 
