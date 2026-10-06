@@ -109,9 +109,12 @@ struct ContentView: View {
         ) {
             if session.ageGate.canRequestVerification {
                 Button("Verify Age") {
+                    // Capture now: dismissing the alert clears
+                    // `blockedAnimalMatch` before verification returns.
+                    let blocked = session.blockedAnimalMatch
                     Task {
                         if await session.ageGate.requestAdultVerification() {
-                            session.retryBlockedAnimalMatch()
+                            session.retryBlockedAnimalMatch(blocked)
                         }
                     }
                 }

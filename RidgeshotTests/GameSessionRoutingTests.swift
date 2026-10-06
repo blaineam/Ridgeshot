@@ -77,6 +77,27 @@ final class GameSessionRoutingTests: AgeGateIsolatedTestCase {
         XCTAssertNil(s.blockedAnimalMatch)
     }
 
+    /// The alert's "Verify Age" button dismisses the alert, whose binding
+    /// clears `blockedAnimalMatch` before verification finishes. The match
+    /// captured at tap time must still re-enter (it used to be dropped).
+    func testRetryWithCapturedMatchAfterAlertDismissalReenters() async {
+        let s = session(adult: false)
+        let animal = Fixtures.match(targetMode: .animalsOnly)
+        s.enterIMessageMatch(animal)
+        let captured = s.blockedAnimalMatch
+        XCTAssertNotNil(captured)
+        s.blockedAnimalMatch = nil   // alert dismissed
+
+        AgeGateStore.saveStatus(.undetermined)
+        mock.outcome = .verifiedAdult
+        let verified = await s.ageGate.requestAdultVerification()
+        XCTAssertTrue(verified)
+        s.retryBlockedAnimalMatch(captured)
+        XCTAssertEqual(routedMatch(s), animal)
+        XCTAssertEqual(s.matchOrigin, .iMessage)
+        XCTAssertNil(s.blockedAnimalMatch)
+    }
+
     func testRetryBlockedMatchAfterVerificationReentersThroughIMessage() async {
         let s = session(adult: false)
         let animal = Fixtures.match(targetMode: .animalsOnly)
