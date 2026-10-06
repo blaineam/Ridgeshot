@@ -140,6 +140,70 @@ targets:
     dependencies:
       - target: Ridgeshot
 
+  # XCUITest suite for the app (menu, settings, tutorial, gameplay overlays,
+  # results, signed-out Game Center fallbacks, iPad layout). Drives the
+  # DEBUG-only `-UITestMode` launch path (Ridgeshot/UITestMode.swift).
+  RidgeshotUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: RidgeshotUITests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.ridgeshot.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+        TEST_TARGET_NAME: Ridgeshot
+    dependencies:
+      - target: Ridgeshot
+
+  # TEST-ONLY host for the iMessage extension's UI. The shipping extension
+  # only runs inside the system Messages app, so this app compiles the same
+  # landing + in-bubble game sources and hosts them with synthetic matches
+  # (see RidgeshotMessagesUIHost/MessagesUIHostApp.swift). Not in the
+  # Ridgeshot scheme or the archive.
+  RidgeshotMessagesUIHost:
+    type: application
+    platform: iOS
+    sources:
+      - path: RidgeshotMessagesUIHost
+      - path: RidgeshotMessages/MessagesLandingViewController.swift
+      - path: Shared
+      - path: Ridgeshot/Game
+      - path: Ridgeshot/UI/MarksmanSceneView.swift
+      - path: Ridgeshot/UI/ReticleView.swift
+      - path: Ridgeshot/UI/RifleControlOverlay.swift
+      - path: Ridgeshot/Audio/SFXGenerator.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.ridgeshot.messagesuihost
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+    dependencies:
+      - package: RidgeshotCore
+        product: RidgeshotCore
+    postCompileScripts:
+      - name: Strip xattrs (codesign workaround)
+        basedOnDependencyAnalysis: false
+        script: |
+          find "$CODESIGNING_FOLDER_PATH" -exec xattr -c {} + 2>/dev/null
+          true
+
+  RidgeshotMessagesUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: RidgeshotMessagesUITests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.ridgeshot.messagesuitests
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+        TEST_TARGET_NAME: RidgeshotMessagesUIHost
+    dependencies:
+      - target: RidgeshotMessagesUIHost
+
 schemes:
   Ridgeshot:
     build:
@@ -157,3 +221,22 @@ schemes:
       config: Debug
     archive:
       config: Release
+
+  # XCUITests (Soren `ui-iphone` / `ui-ipad`). Kept out of the `Ridgeshot`
+  # scheme so the unit gate stays fast and the archive is untouched.
+  RidgeshotUITests:
+    build:
+      targets:
+        Ridgeshot: [test]
+        RidgeshotMessagesUIHost: [test]
+    test:
+      config: Debug
+      gatherCoverageData: true
+      coverageTargets:
+        - Ridgeshot
+        - RidgeshotMessagesUIHost
+      targets:
+        - name: RidgeshotUITests
+          parallelizable: false
+        - name: RidgeshotMessagesUITests
+          parallelizable: false
