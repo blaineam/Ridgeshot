@@ -5,6 +5,16 @@ All notable changes to Ridgeshot will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Close button crowding the score card in-game.** The X in the top-left
+  overlapped the "You" score chip on the gameplay HUD (most visible on the
+  iPhone Duo opened panel). The HUD top row now has a 56pt leading inset
+  (12pt margin + 32pt button + 12pt gap) on every layout; the trailing inset
+  is unchanged so controls stay clear of the Duo status column.
+
 ## [1.3.3] — 2026-09-23
 
 ### Fixed
