@@ -11,9 +11,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Close button crowding the score card in-game.** The X in the top-left
   overlapped the "You" score chip on the gameplay HUD (most visible on the
-  iPhone Duo opened panel). The HUD top row now has a 56pt leading inset
-  (12pt margin + 32pt button + 12pt gap) on every layout; the trailing inset
-  is unchanged so controls stay clear of the Duo status column.
+  iPhone Duo opened panel). The HUD top row now leaves room for the button
+  plus a 12pt gap on every layout; the trailing inset is unchanged so controls
+  stay clear of the Duo status column.
+- **Close button clipped by the rounded screen corner.** On wide canvases
+  (iPhone Duo panels, iPad) the X now sits 28pt in / 24pt down instead of
+  12 / 4, so it is fully inside the visible screen.
+- **Main menu is no longer a scrolling single column on wide canvases.** When
+  the view is at least 1.25x wider than tall, 600pt+ wide and 400pt+ tall
+  (iPhone Duo opened, iPad landscape) the title, tagline and target/format
+  pickers sit on the left and the play buttons on the right. Phones, portrait
+  and the folded Duo cover keep the stacked layout.
 
 ## [1.3.3] — 2026-09-23
 

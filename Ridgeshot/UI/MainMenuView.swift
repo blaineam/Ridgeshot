@@ -37,9 +37,15 @@ struct MainMenuView: View {
 
             // Small resizable windows (iPadOS) can be shorter than the menu's
             // fixed content — fall back to scrolling instead of clipping.
-            ViewThatFits(in: .vertical) {
-                menuStack(spaced: true)
-                ScrollView(showsIndicators: false) { menuStack(spaced: false) }
+            GeometryReader { geo in
+                if PlayLayout.isWide(geo.size) {
+                    wideMenu
+                } else {
+                    ViewThatFits(in: .vertical) {
+                        menuStack(spaced: true)
+                        ScrollView(showsIndicators: false) { menuStack(spaced: false) }
+                    }
+                }
             }
         }
         .onAppear {
@@ -53,6 +59,30 @@ struct MainMenuView: View {
         }
     }
 
+    /// Two-column layout for wide canvases (iPhone Duo opened panel, iPad
+    /// landscape): brand + selectors on the left, primary actions on the
+    /// right. Decided by `PlayLayout.isWide` from the size the view is given.
+    private var wideMenu: some View {
+        VStack(spacing: 0) {
+            topBar
+            Spacer(minLength: 8)
+            HStack(alignment: .center, spacing: 32) {
+                VStack(spacing: 22) {
+                    titleBlock(twoColumn: true)
+                    selectors
+                }
+                .frame(maxWidth: .infinity)
+                actions
+                    .frame(maxWidth: 380)
+                    .frame(maxWidth: .infinity)
+                    .opacity(buttonsAppeared ? 1 : 0)
+            }
+            .padding(.horizontal, 36)
+            Spacer(minLength: 8)
+            footer
+        }
+    }
+
     /// `spaced: true` centers with Spacers (normal full-size layout);
     /// `spaced: false` is the compact scrolling variant where Spacers would
     /// collapse anyway — fixed spacing keeps it tidy.
@@ -60,7 +90,7 @@ struct MainMenuView: View {
         VStack(spacing: spaced ? 0 : 16) {
             topBar
             if spaced { Spacer(minLength: 12) }
-            titleBlock
+            titleBlock(twoColumn: false)
             if spaced { Spacer(minLength: 24) }
             controls
                 .opacity(buttonsAppeared ? 1 : 0)
@@ -170,14 +200,14 @@ struct MainMenuView: View {
         }
     }
 
-    private var titleBlock: some View {
+    private func titleBlock(twoColumn: Bool) -> some View {
         // Title: bigger on iPad, comfortably sized on iPhone so 9 letters
         // + kerning + horizontal padding never trip a line wrap. Belt-
         // and-suspenders: lineLimit(1) + minimumScaleFactor so any
         // smaller-than-default device (mini, Dynamic Type bumps) still
         // renders the title on a single line.
-        let titleSize: CGFloat = isWide ? 104 : 56
-        let titleKerning: CGFloat = isWide ? 12 : 6
+        let titleSize: CGFloat = (isWide && !twoColumn) ? 104 : 56
+        let titleKerning: CGFloat = (isWide && !twoColumn) ? 12 : 6
         return VStack(spacing: 10) {
             ZStack {
                 Text("RIDGESHOT")
@@ -227,6 +257,17 @@ struct MainMenuView: View {
 
     private var controls: some View {
         VStack(spacing: 14) {
+            selectors
+            actions
+        }
+        .padding(.horizontal, 28)
+        // iPad cap — without this the menu buttons stretch ~1000pt wide.
+        .iPadCenteredColumn()
+    }
+
+    /// Target + format pickers (left column on wide canvases).
+    private var selectors: some View {
+        VStack(spacing: 14) {
             // Target picker — pulled out of Settings so the user can
             // pick which target kind they want for each new match
             // without diving into a separate screen. Mode selection
@@ -237,7 +278,12 @@ struct MainMenuView: View {
             TargetModePicker(selection: $session.preferredTargetMode, accent: brass)
             FormatPicker(selection: $selectedFormat, accent: brass)
                 .padding(.bottom, 4)
+        }
+    }
 
+    /// Primary action buttons (right column on wide canvases).
+    private var actions: some View {
+        VStack(spacing: 14) {
             MenuButton(
                 title: "Solo round",
                 identifier: "menu.solo",
@@ -281,9 +327,6 @@ struct MainMenuView: View {
                 session.route = .leaderboard
             }
         }
-        .padding(.horizontal, 28)
-        // iPad cap — without this the menu buttons stretch ~1000pt wide.
-        .iPadCenteredColumn()
     }
 
     private var footer: some View {

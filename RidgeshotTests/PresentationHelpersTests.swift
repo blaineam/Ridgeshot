@@ -183,3 +183,36 @@ final class PresentationHelpersTests: XCTestCase {
         XCTAssertEqual(MatchPayloadCodec.decode(encoded), stub)
     }
 }
+
+// MARK: - PlayLayout (wide-canvas decision + close-button insets)
+
+final class PlayLayoutTests: XCTestCase {
+    func testWideCanvasesUseTwoColumns() {
+        // iPhone Duo opened inner panel, iPad landscape (11" / 13"), iPad mini landscape.
+        for size in [CGSize(width: 951, height: 669), CGSize(width: 1194, height: 834),
+                     CGSize(width: 1366, height: 1024), CGSize(width: 1133, height: 744)] {
+            XCTAssertTrue(PlayLayout.isWide(size), "\(size)")
+        }
+    }
+
+    func testPhonesPortraitAndFoldedCoverStayStacked() {
+        // iPhone portrait/landscape, iPad portrait, Duo folded cover, near-square split view.
+        for size in [CGSize(width: 393, height: 852), CGSize(width: 852, height: 393),
+                     CGSize(width: 834, height: 1194), CGSize(width: 466, height: 678),
+                     CGSize(width: 700, height: 600)] {
+            XCTAssertFalse(PlayLayout.isWide(size), "\(size)")
+        }
+    }
+
+    func testCloseButtonInsetAndHUDClearance() {
+        let phone = CGSize(width: 393, height: 852)
+        let duo = CGSize(width: 951, height: 669)
+        XCTAssertEqual(PlayLayout.closeLeading(phone), 12)
+        XCTAssertGreaterThan(PlayLayout.closeLeading(duo), PlayLayout.closeLeading(phone))
+        XCTAssertGreaterThan(PlayLayout.closeTop(duo), PlayLayout.closeTop(phone))
+        for size in [phone, duo] {
+            XCTAssertEqual(PlayLayout.hudLeading(size),
+                           PlayLayout.closeLeading(size) + 32 + 12)
+        }
+    }
+}

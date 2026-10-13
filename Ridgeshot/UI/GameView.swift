@@ -210,6 +210,7 @@ struct GameView: View {
             }
 
             // Back button - small corner exit
+            GeometryReader { geo in
             VStack {
                 HStack {
                     Button {
@@ -229,11 +230,12 @@ struct GameView: View {
                             .foregroundStyle(.white)
                     }
                     .accessibilityIdentifier("game.close")
-                    .padding(.leading, 12)
-                    .padding(.top, 4)
+                    .padding(.leading, PlayLayout.closeLeading(geo.size))
+                    .padding(.top, PlayLayout.closeTop(geo.size))
                     Spacer()
                 }
                 Spacer()
+            }
             }
         }
         .onAppear {

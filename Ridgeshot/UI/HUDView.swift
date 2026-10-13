@@ -18,10 +18,8 @@ struct HUDView: View {
     /// like postage stamps on the iPad canvas.
     private var isWide: Bool { hSizeClass == .regular }
 
-    /// close button inset (12) + diameter (32) + gap (12).
-    static let closeButtonClearance: CGFloat = 56
-
     var body: some View {
+        GeometryReader { geo in
         VStack {
             HStack(spacing: isWide ? 22 : 14) {
                 PlayerScoreChip(
@@ -50,7 +48,7 @@ struct HUDView: View {
             // inset) plus a 12pt gap, so the X never overlaps the P1 chip.
             // Trailing stays at the original inset to keep clear of the
             // Duo status column.
-            .padding(.leading, HUDView.closeButtonClearance)
+            .padding(.leading, PlayLayout.hudLeading(geo.size))
             .padding(.trailing, isWide ? 28 : 16)
             .padding(.top, isWide ? 14 : 8)
 
@@ -63,6 +61,7 @@ struct HUDView: View {
             }
             .padding(.horizontal, isWide ? 28 : 16)
             .padding(.bottom, sightZoomed ? 4 : (isWide ? 140 : 100))
+        }
         }
     }
 }
