@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.4] - 2026-10-14
+
+Optimized for iPhone Duo.
+
+### Added
+
+- **Optimized for iPhone Duo.** Wide-canvas layouts for the opened Duo and
+  iPad landscape, plus iPhone Duo App Store screenshots in all nine listing
+  languages.
+
 ### Fixed
 
 - **Close button crowding the score card in-game.** The X in the top-left
