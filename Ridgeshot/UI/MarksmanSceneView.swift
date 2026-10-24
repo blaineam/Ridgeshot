@@ -1,5 +1,6 @@
 import SwiftUI
 import SceneKit
+import OSLog
 import simd
 import UIKit
 import RidgeshotCore
@@ -218,8 +219,9 @@ struct MarksmanSceneView: UIViewRepresentable {
             }
         }
 
-        /// Hand the SCN scene off to a background queue so the deep node-tree
-        /// release happens off-main. Called from dismantleUIView.
+        /// Hand the SCN view + scene to `SceneGraveyard`, which dismantles the
+        /// node tree in small per-frame slices instead of one long main-thread
+        /// stall. Called from dismantleUIView.
         ///
         /// SwiftUI drops the Coordinator strongly right after dismantleUIView,
         /// which used to trigger the SCNScene's recursive deinit cascade
@@ -227,19 +229,15 @@ struct MarksmanSceneView: UIViewRepresentable {
         /// the main thread — the dominant cost in the Results→Menu /
         /// Results→Rematch button-tap freeze.
         ///
-        /// Here we capture the scene refs in a bg-queue closure so the last
-        /// strong reference drops off-main. The Coordinator's own `scene`
-        /// property is niled so its deinit on main has nothing to release.
+        /// The Coordinator's own `scene` property is niled so its deinit on
+        /// main has nothing left to release.
         func releaseSceneOffMain(uiView: SCNView) {
             detachBackgroundPauseObservers()
-            let oldUIScene = uiView.scene
-            uiView.scene = nil
-            let oldOwnedScene = self.scene
+            var scenes: [SCNScene] = []
+            if let s = uiView.scene { scenes.append(s) }
+            if let s = self.scene { scenes.append(s) }
             self.scene = nil
-            DispatchQueue.global(qos: .utility).async {
-                _ = oldUIScene
-                _ = oldOwnedScene
-            }
+            SceneGraveyard.bury(view: uiView, scenes: scenes)
         }
 
         // MARK: - Background render pause
@@ -578,4 +576,90 @@ final class RangeSCNView: SCNView {
     }
     override func accessibilityElementCount() -> Int { 0 }
     override func accessibilityElement(at index: Int) -> Any? { nil }
+}
+
+// MARK: - Time-sliced scene teardown
+
+/// Tears a finished SceneKit scene down a few milliseconds per frame instead
+/// of all at once.
+///
+/// Handing the scene to a background queue (the previous approach) kept the
+/// node `deinit`s off main, but `uiView.scene = nil` and the SCNView's own
+/// dealloc still freed the renderer's per-node resources (geometry, textures,
+/// Metal buffers) synchronously on main — the 5–15 s freeze at round end.
+/// Here we park the view and scene, pause rendering, then remove the node
+/// tree leaf-first under a small per-frame time budget so the results screen
+/// stays responsive, and only drop the (now empty) scene and view at the end.
+private enum SceneGraveyard {
+    private final class Job {
+        let view: SCNView
+        let scenes: [SCNScene]
+        var stack: [SCNNode]
+        let start = CACurrentMediaTime()
+        var slices = 0
+        var removed = 0
+        var maxSliceMs = 0.0
+
+        init(view: SCNView, scenes: [SCNScene]) {
+            self.view = view
+            self.scenes = scenes
+            self.stack = scenes.flatMap { $0.rootNode.childNodes }
+        }
+    }
+
+    private static var jobs: [Job] = []
+    private static var driving = false
+    private static let sliceBudget: CFTimeInterval = 0.003
+    private static let sliceInterval: TimeInterval = 1.0 / 60.0
+    private static let log = Logger(
+        subsystem: Bundle.main.bundleIdentifier ?? "app", category: "SceneGraveyard")
+
+    /// Main thread only.
+    static func bury(view: SCNView, scenes: [SCNScene]) {
+        view.isPlaying = false
+        view.rendersContinuously = false
+        view.delegate = nil
+        view.isHidden = true
+        var seen = Set<ObjectIdentifier>()
+        let unique = scenes.filter { seen.insert(ObjectIdentifier($0)).inserted }
+        for scene in unique { scene.isPaused = true }
+        jobs.append(Job(view: view, scenes: unique))
+        guard !driving else { return }
+        driving = true
+        DispatchQueue.main.async { step() }
+    }
+
+    private static func step() {
+        guard let job = jobs.first else {
+            driving = false
+            return
+        }
+        let sliceStart = CACurrentMediaTime()
+        SCNTransaction.begin()
+        SCNTransaction.animationDuration = 0
+        while CACurrentMediaTime() - sliceStart < sliceBudget, let node = job.stack.last {
+            autoreleasepool {
+                if node.childNodes.isEmpty {
+                    job.stack.removeLast()
+                    node.removeFromParentNode()
+                    job.removed += 1
+                } else {
+                    job.stack.append(contentsOf: node.childNodes)
+                }
+            }
+        }
+        SCNTransaction.commit()
+        job.slices += 1
+        job.maxSliceMs = max(job.maxSliceMs, (CACurrentMediaTime() - sliceStart) * 1000)
+
+        if job.stack.isEmpty {
+            job.view.scene = nil
+            jobs.removeFirst()
+            log.info("scene teardown: \(job.removed) nodes, \(job.slices) slices, worst slice \(job.maxSliceMs, format: .fixed(precision: 1)) ms, total \((CACurrentMediaTime() - job.start) * 1000, format: .fixed(precision: 0)) ms")
+            // Release the empty scene and the view on separate ticks so
+            // neither dealloc lands inside a slice.
+            DispatchQueue.main.asyncAfter(deadline: .now() + sliceInterval) { _ = job.view; _ = job.scenes }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + sliceInterval) { step() }
+    }
 }

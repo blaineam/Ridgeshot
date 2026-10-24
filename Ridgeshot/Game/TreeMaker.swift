@@ -23,10 +23,34 @@ enum TreeMaker {
     }
 
     static func tree(palette: Palette, isFar: Bool) -> SCNNode {
-        // 60/40 pine vs deciduous so a forest reads as mixed.
-        Bool.random() && Bool.random() && Bool.random()
-            ? deciduous(palette: palette, isFar: isFar)
-            : pine(palette: palette, isFar: isFar)
+        pooled("tree|\(palette.foliage)|\(palette.foliageDark)|\(isFar)") {
+            // 60/40 pine vs deciduous so a forest reads as mixed.
+            Bool.random() && Bool.random() && Bool.random()
+                ? deciduous(palette: palette, isFar: isFar)
+                : pine(palette: palette, isFar: isFar)
+        }
+    }
+
+    // MARK: - Variant pool
+
+    /// A pine is hundreds of leaf cards; building ~100 plants per scene was
+    /// tens of thousands of nodes/geometries/materials — seconds of main-thread
+    /// build, thousands of draw calls, and a matching teardown stall. Instead
+    /// we build a few variants per kind, merge each into ONE geometry with
+    /// `flattenedClone()`, and hand out `clone()`s (which share that geometry).
+    private static var variantPool: [String: [SCNNode]] = [:]
+    private static let variantsPerKind = 5
+
+    private static func pooled(_ key: String, build: () -> SCNNode) -> SCNNode {
+        if variantPool.count > 24 { variantPool.removeAll() }
+        var variants = variantPool[key] ?? []
+        if variants.count < variantsPerKind {
+            let variant = build().flattenedClone()
+            variants.append(variant)
+            variantPool[key] = variants
+            return variant.clone()
+        }
+        return variants.randomElement()!.clone()
     }
 
     // MARK: - Pine (most common)
@@ -41,6 +65,12 @@ enum TreeMaker {
         let leafColorLight = palette.foliage
 
         addTrunk(to: root, height: visibleTrunkHeight, radius: trunkRadius)
+
+        // Shared materials so flattening yields one element per colour, not per card.
+        let darkMat = MaterialMaker.lambert(color: leafColor)
+        darkMat.isDoubleSided = true
+        let lightMat = MaterialMaker.lambert(color: leafColorLight)
+        lightMat.isDoubleSided = true
 
         // Layered foliage — stacked CIRCULAR LAYERS of small rectangular "leaf cards"
         // fanning out radially. Each layer narrower than the one below, forming a
@@ -66,9 +96,7 @@ enum TreeMaker {
                 let leafWidth: CGFloat = CGFloat.random(in: 0.10...0.16)
                 let leafHeight: CGFloat = CGFloat.random(in: 0.18...0.26)
                 let card = SCNPlane(width: leafWidth, height: leafHeight)
-                let mat = MaterialMaker.lambert(color: i % 4 == 0 ? leafColorLight : leafColor)
-                mat.isDoubleSided = true
-                card.materials = [mat]
+                card.materials = [i % 4 == 0 ? lightMat : darkMat]
                 let cardNode = SCNNode(geometry: card)
 
                 let lx = r * cos(angle)
@@ -90,9 +118,7 @@ enum TreeMaker {
                 let angle = Float(j) / Float(fillCount) * (2 * Float.pi)
                 let r = layerRadius * 0.30
                 let card = SCNPlane(width: 0.12, height: 0.16)
-                let mat = MaterialMaker.lambert(color: leafColor)
-                mat.isDoubleSided = true
-                card.materials = [mat]
+                card.materials = [darkMat]
                 let cardNode = SCNNode(geometry: card)
                 cardNode.position = SCNVector3(r * cos(angle), layerY, r * sin(angle))
                 cardNode.eulerAngles = SCNVector3(0, angle + Float.pi / 2, 0)
@@ -133,14 +159,15 @@ enum TreeMaker {
         canopyCenter.position = SCNVector3(0, Float(trunkHeight) + 0.4, 0)
         root.addChildNode(canopyCenter)
 
+        let darkMat = MaterialMaker.lambert(color: leafColor)
+        let lightMat = MaterialMaker.lambert(color: leafLight)
         let clumpCount = Int.random(in: 6...10)
         for i in 0..<clumpCount {
             let r = CGFloat.random(in: 0.45...0.85)
             let sphere = SCNSphere(radius: r)
             sphere.segmentCount = 8  // low-poly faceted look
             // Mix the lighter color for some clumps to add depth.
-            let color = (i % 3 == 0) ? leafLight : leafColor
-            sphere.materials = [MaterialMaker.lambert(color: color)]
+            sphere.materials = [(i % 3 == 0) ? lightMat : darkMat]
             let n = SCNNode(geometry: sphere)
             // Distribute clumps in a flattened ellipsoid.
             let theta = Float.random(in: 0...(2 * Float.pi))
@@ -178,10 +205,11 @@ enum TreeMaker {
 
     private static func addBranchStubs(to root: SCNNode, trunkHeight: CGFloat, count: Int) {
         let branchColor = UIColor(red: 0.22, green: 0.14, blue: 0.08, alpha: 1)
+        let branchMat = MaterialMaker.lambert(color: branchColor)
         for _ in 0..<count {
             let len: CGFloat = CGFloat.random(in: 0.18...0.40)
             let branch = SCNCylinder(radius: 0.018, height: len)
-            branch.materials = [MaterialMaker.lambert(color: branchColor)]
+            branch.materials = [branchMat]
             let n = SCNNode(geometry: branch)
             // Mount partway up the trunk and angle outward.
             let yMount = Float.random(in: 0.35...0.85) * Float(trunkHeight)
@@ -204,13 +232,18 @@ enum TreeMaker {
     // MARK: - Bushes
 
     static func bush(palette: Palette) -> SCNNode {
+        pooled("bush|\(palette.foliage)") { buildBush(palette: palette) }
+    }
+
+    private static func buildBush(palette: Palette) -> SCNNode {
         let root = SCNNode()
+        let mat = MaterialMaker.lambert(color: palette.foliage)
         let count = Int.random(in: 2...4)
         for _ in 0..<count {
             let radius = CGFloat.random(in: 0.18...0.36)
             let sphere = SCNSphere(radius: radius)
             sphere.segmentCount = 8
-            sphere.materials = [MaterialMaker.lambert(color: palette.foliage)]
+            sphere.materials = [mat]
             let n = SCNNode(geometry: sphere)
             n.position = SCNVector3(
                 Float.random(in: -0.25...0.25),
@@ -227,6 +260,10 @@ enum TreeMaker {
     /// Saguaro-style cactus: thick green trunk with 0-2 arm branches pointing up.
     /// Iconic enough that just spotting one tells the player "this is the desert".
     static func saguaroCactus(palette: Palette, isFar: Bool) -> SCNNode {
+        pooled("saguaro|\(isFar)") { buildSaguaro(palette: palette, isFar: isFar) }
+    }
+
+    private static func buildSaguaro(palette: Palette, isFar: Bool) -> SCNNode {
         let root = SCNNode()
         let cactusGreen = isFar
             ? UIColor(red: 0.32, green: 0.46, blue: 0.30, alpha: 1)
@@ -279,6 +316,10 @@ enum TreeMaker {
 
     /// Low, dry tumbleweed-style bush — sparse brown branches.
     static func deadBush(palette: Palette) -> SCNNode {
+        pooled("deadBush") { buildDeadBush(palette: palette) }
+    }
+
+    private static func buildDeadBush(palette: Palette) -> SCNNode {
         let root = SCNNode()
         let branchColor = UIColor(red: 0.42, green: 0.32, blue: 0.20, alpha: 1)
         let mat = MaterialMaker.lambert(color: branchColor)

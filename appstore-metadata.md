@@ -94,8 +94,7 @@ marksman,rifle,sniper,shooting,target,scope,reticle,hunt,wildlife,wind,olympic,1
 Read the wind. Trust the reticle. Place one clean shot at 600 yards. Olympic rings, walking wildlife, and full iMessage 1v1 — your move is in the bubble.
 
 ## whats_new
-Optimized for iPhone Duo. Open or folded, Ridgeshot now makes the most of the screen: on the unfolded inner display the main menu splits into two columns, with the title and match options on the left and the play buttons on the right. The same layout works on an iPad held sideways.
-• The close button in a match now sits clear of the rounded screen corners and no longer overlaps your score card.
+Faster loading. Ridgeshot's scenery now builds much more quickly, so aiming into the scope and starting a rematch no longer stall, and the end-of-round screen appears without a long freeze.
 
 ## marketing_url
 https://wemiller.com/apps/ridgeshot/

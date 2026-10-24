@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.5] - 2026-10-23
+
+Faster loading and no more freeze when a round ends.
+
+### Fixed
+
+- **Round-end freeze (5–15 s) when the 3D range is torn down.** The scene was
+  handed to a background queue to free, but `uiView.scene = nil` and the
+  SCNView's own dealloc still released the renderer's per-node resources
+  synchronously on the main thread. The finished view and scene are now parked,
+  rendering is paused, and the node tree is removed leaf-first in ~3 ms
+  slices per frame (`SceneGraveyard`), so the results screen stays responsive.
+  Teardown time and worst slice are logged under the `SceneGraveyard` category.
+
+- **Slow scope-in and slow "shoot again" load.** Every tree was built from
+  hundreds of individual leaf-card nodes, each with its own geometry and
+  material — tens of thousands of nodes per scene. That made the scenery build
+  hog the main thread (taps on the sight "jumped" seconds later), the rematch
+  load slow, and the round-end teardown expensive. Trees, bushes and desert
+  plants are now built as a few pooled variants, each merged into a single
+  mesh, and placed as clones that share that geometry. Covered by
+  `TreeMakerTests`.
+
 ## [1.3.4] - 2026-10-14
 
 Optimized for iPhone Duo.
