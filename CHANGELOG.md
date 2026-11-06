@@ -25,6 +25,13 @@ No more crash when the audio output changes while Ridgeshot is in the background
   leave the audio graph alone while it is unusable, and rebuild on the next
   sound or the next foreground. Covered by `AudioManagerTests`.
 
+- **Sound effects going silent after the audio output's sample rate changed.**
+  The pre-synthesised SFX buffers stayed at the launch-time rate, so after a
+  route change to a different rate every cached buffer failed the player's
+  format check and was dropped. The cache is now re-synthesised whenever the
+  pool reconnects at a new rate (the iMessage SFX pool too). Covered by
+  `AudioManagerTests`.
+
 ## [1.3.5] - 2026-10-23
 
 Faster loading and no more freeze when a round ends.

@@ -61,6 +61,12 @@ final class AudioManager: ObservableObject {
     /// bucketing as thwack; intensity scales body resonance.
     private var cachedFoamThud: [Int: AVAudioPCMBuffer] = [:]
 
+    /// Sample rate the cache above was synthesised at. `buildSFXPool`
+    /// re-runs the prewarm whenever the pool reconnects at a different
+    /// rate — otherwise every cached buffer would fail `playOneShot`'s
+    /// format check after a route change and the game would go silent.
+    private(set) var cachedSFXRate: Double = 0
+
     @Published var musicEnabled: Bool = true {
         didSet {
             if musicEnabled { startAmbient() } else { musicPlayer?.stop() }
@@ -115,10 +121,9 @@ final class AudioManager: ObservableObject {
             name: UIApplication.didBecomeActiveNotification,
             object: nil
         )
-        // Kick off SFX cache prewarm off-main so the first shot doesn't
-        // pay the synth cost on the main thread. See `cachedTriggerBreak`
-        // for the rationale.
-        prewarmSFXCache()
+        // The SFX cache prewarm (see `cachedTriggerBreak`) is kicked off by
+        // `buildSFXPool` above, and again whenever the pool reconnects at a
+        // different sample rate (`cachedSFXRate`).
     }
 
     @objc nonisolated private func handleDidEnterBackground(_ note: Notification) {
@@ -177,6 +182,10 @@ final class AudioManager: ObservableObject {
             }
             DispatchQueue.main.async {
                 guard let self = self else { return }
+                // A later rebuild may have reconnected the pool at another rate; that
+                // rebuild's own prewarm lands instead of this stale one.
+                guard rate == (self.sfxFormat?.sampleRate ?? rate) else { return }
+                self.cachedSFXRate = rate
                 self.cachedTriggerBreak = trigger
                 self.cachedBrassEject = brass
                 self.cachedBoltCycle = bolt
@@ -258,6 +267,8 @@ final class AudioManager: ObservableObject {
             engine.connect(p, to: mainMixer, format: format)
             sfxPlayers.append(p)
         }
+        // The cache must match the connection rate (see `cachedSFXRate`).
+        if format.sampleRate != cachedSFXRate { prewarmSFXCache() }
     }
 
     /// Build the pool if an earlier attempt found no usable output format.

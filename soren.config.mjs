@@ -106,9 +106,11 @@ export default {
       project: 'Ridgeshot.xcodeproj',
       scheme: 'Ridgeshot',
       platform: 'ios',
-      // OS=latest: several runtimes ship an "iPhone 17 Pro"; a bare name
-      // lets xcodebuild pick (and boot) an older-runtime twin.
-      destination: 'platform=iOS Simulator,name=iPhone 17 Pro,OS=latest',
+      // OS pinned: with the iOS 27.2 runtime installed, OS=latest (and a bare
+      // name) resolve to that runtime, which has no "iPhone 17 Pro" device, so
+      // xcodebuild exits 70 ("Unable to find a device") before any test runs.
+      // 27.0 is the runtime that has the device (same pin Pinline uses).
+      destination: 'platform=iOS Simulator,name=iPhone 17 Pro,OS=27.0',
       xcodegen: true,
       derivedDataPath: DD('app'),
       // xcodebuild otherwise runs `simctl diagnose` after the run, which
@@ -134,7 +136,8 @@ export default {
       project: 'Ridgeshot.xcodeproj',
       scheme: 'RidgeshotUITests',
       platform: 'ios',
-      destination: 'platform=iOS Simulator,name=iPhone 17 Pro,OS=latest',
+      // OS pinned for the same reason as `app` above.
+      destination: 'platform=iOS Simulator,name=iPhone 17 Pro,OS=27.0',
       xcodegen: true,
       derivedDataPath: DD('ui-iphone'),
       extraArgs: ['-collect-test-diagnostics', 'never', '-parallel-testing-enabled', 'NO'],
