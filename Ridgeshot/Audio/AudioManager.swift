@@ -30,8 +30,8 @@ final class AudioManager: ObservableObject {
     private var musicPlayer: ProceduralMusicPlayer?
     /// Pool of pre-attached SFX player nodes. SFX picks an idle one and
     /// schedules its buffer — no per-shot graph mutation.
-    private var sfxPlayers: [AVAudioPlayerNode] = []
-    private var sfxFormat: AVAudioFormat?
+    private(set) var sfxPlayers: [AVAudioPlayerNode] = []
+    private(set) var sfxFormat: AVAudioFormat?
     private var nextSFXIndex = 0
     private static let sfxPoolSize = 4
 
@@ -91,6 +91,11 @@ final class AudioManager: ObservableObject {
         // AirPlay route change, audio device switch. When that happens
         // the SFX pool's connection format becomes stale and the next
         // `scheduleBuffer` would throw. Rebuild on the change notification.
+        // The handler hops to the main actor, so rebuilds never interleave
+        // with each other or with SFX playback; and if the change arrives
+        // while no output hardware is available (backgrounded, mid route
+        // change) the pool stays empty until the next SFX or foreground —
+        // see `AVAudioFormat.isUsableForConnection`.
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(handleEngineConfigChange),
@@ -139,6 +144,9 @@ final class AudioManager: ObservableObject {
     /// `startAmbient` deferred to now).
     private func resumeForForeground() {
         isAppActive = true
+        // A config change that fired in the background may have found no
+        // output hardware and left the pool empty; the hardware is back now.
+        ensureSFXPool()
         if resumeAmbientOnActivate {
             resumeAmbientOnActivate = false
             startAmbient()
@@ -187,14 +195,22 @@ final class AudioManager: ObservableObject {
 
     /// Detach the existing SFX players and rebuild against the engine's
     /// current output format. Idempotent — safe to call multiple times.
+    /// If the output node reports no usable format right now, the pool is
+    /// left empty and rebuilt lazily (`ensureSFXPool`).
     private func rebuildSFXPoolAfterConfigChange() {
+        rebuildSFXPool(connecting: engine.outputNode.outputFormat(forBus: 0))
+    }
+
+    /// The config-change rebuild with the hardware format passed in, so a
+    /// test can drive it with whatever the output node might report.
+    func rebuildSFXPool(connecting format: AVAudioFormat) {
         for player in sfxPlayers {
             if player.isPlaying { player.stop() }
             engine.detach(player)
         }
         sfxPlayers.removeAll()
         sfxFormat = nil
-        buildSFXPool()
+        buildSFXPool(connecting: format)
         // The music player needs its connection format refreshed too,
         // but it stays in sync because its `scheduleBuffer` is called
         // from the same `engine.outputNode.outputFormat(forBus: 0)`
@@ -223,7 +239,18 @@ final class AudioManager: ObservableObject {
     /// graph mutation during a live session, which is what caused the
     /// crackle in the music.
     private func buildSFXPool() {
-        let format = engine.outputNode.outputFormat(forBus: 0)
+        buildSFXPool(connecting: engine.outputNode.outputFormat(forBus: 0))
+    }
+
+    /// Connects the pool with `format`. With a format the engine would
+    /// reject (0 Hz / 0 channels: no output hardware at the moment) the
+    /// pool is left empty rather than aborting the process — the crash
+    /// this guards against is described on `isUsableForConnection`.
+    func buildSFXPool(connecting format: AVAudioFormat) {
+        guard format.isUsableForConnection else {
+            sfxFormat = nil
+            return
+        }
         sfxFormat = format
         for _ in 0..<Self.sfxPoolSize {
             let p = AVAudioPlayerNode()
@@ -231,6 +258,13 @@ final class AudioManager: ObservableObject {
             engine.connect(p, to: mainMixer, format: format)
             sfxPlayers.append(p)
         }
+    }
+
+    /// Build the pool if an earlier attempt found no usable output format.
+    /// Cheap no-op while the pool exists.
+    func ensureSFXPool() {
+        guard sfxPlayers.isEmpty else { return }
+        buildSFXPool()
     }
 
     func startAmbient() {
@@ -258,7 +292,10 @@ final class AudioManager: ObservableObject {
             do { try engine.start() } catch { return }
         }
         if musicPlayer == nil {
-            musicPlayer = ProceduralMusicPlayer(engine: engine, mixer: mainMixer)
+            // nil while the output node has no usable format (see
+            // `isUsableForConnection`); the next startAmbient retries.
+            guard let player = ProceduralMusicPlayer(engine: engine, mixer: mainMixer) else { return }
+            musicPlayer = player
         }
         musicPlayer?.start()
         ambientActive = true
@@ -383,9 +420,10 @@ final class AudioManager: ObservableObject {
     /// `scheduleBuffer` because `engineSampleRate` read the live
     /// 48 kHz output rate while the player was still connected at
     /// 44.1 kHz from init. Now we read the cached rate.
-    private var sfxSampleRate: Double {
-        sfxFormat?.sampleRate
-            ?? engine.outputNode.outputFormat(forBus: 0).sampleRate
+    var sfxSampleRate: Double {
+        if let rate = sfxFormat?.sampleRate, rate > 0 { return rate }
+        let live = engine.outputNode.outputFormat(forBus: 0).sampleRate
+        return live > 0 ? live : 44_100
     }
 
     /// Pick the next player node in the pool (round-robin), stop it if it
@@ -402,6 +440,7 @@ final class AudioManager: ObservableObject {
         if !engine.isRunning {
             do { try engine.start() } catch { return }
         }
+        ensureSFXPool()
         guard !sfxPlayers.isEmpty else { return }
 
         // Belt-and-braces format check. If the buffer's format somehow

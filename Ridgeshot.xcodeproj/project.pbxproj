@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		00D66EEFD560AF38A72B1EC4 /* AudioManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD7DF02A36FCA43106604607 /* AudioManagerTests.swift */; };
 		016790B97893F06A872F589A /* CloudLayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B2ECD3500339997AB18BF1D /* CloudLayer.swift */; };
 		03140D1BCD55E3706DFA11AD /* AgeGateStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAEB14A4CAF79B429DA399AA /* AgeGateStore.swift */; };
 		03DC1464A95CB780DDEE5527 /* GameSession+UITestMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19B6426B6DB7BB76AD067ACA /* GameSession+UITestMode.swift */; };
@@ -22,6 +23,7 @@
 		13DFF850CE6339DB9B8A2536 /* MatchPayloadCodecTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F0CE6613D66E8905E79769C /* MatchPayloadCodecTests.swift */; };
 		13EDCE09CFDA125C00007A74 /* UITestMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9211A649D9D496641A002B76 /* UITestMode.swift */; };
 		14AB50CF8895AB93FC3C6AD8 /* InMessageAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89E86D0B2534896EEBF08DC7 /* InMessageAudio.swift */; };
+		1608FC66524D436BAE913511 /* AVAudioFormat+Usable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F84E6FF85EDF2F4B4D487C7 /* AVAudioFormat+Usable.swift */; };
 		218D0EAD2E0914BA28CEBE08 /* AudioManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F007834BEC99BCC1C8EA83C4 /* AudioManager.swift */; };
 		220069DEAE4BF2B0BB43C664 /* iPadAdapt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E79ED6616861D9ABF5040EF /* iPadAdapt.swift */; };
 		236EE3CCB8558D427E73E7C6 /* MenuUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 963ED7372F240A46D5CE9638 /* MenuUITests.swift */; };
@@ -86,6 +88,7 @@
 		96F77EF9CA5EBD9E34D16744 /* MatchPayloadCodec.swift in Sources */ = {isa = PBXBuildFile; fileRef = 797CC605B3A0940006BDD514 /* MatchPayloadCodec.swift */; };
 		97A9BA7D1A37824DE3CF7B8C /* CelestialMaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FBAAD299FB1D7A6F4DE5341 /* CelestialMaker.swift */; };
 		98648140543CC67B9B4A0EAB /* WeatherMaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAA8C1F78D3CC662EB924A0F /* WeatherMaker.swift */; };
+		9A214DD7E043D1A75D4B2622 /* AVAudioFormat+Usable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F84E6FF85EDF2F4B4D487C7 /* AVAudioFormat+Usable.swift */; };
 		9F2E2AB42B7F5125BF4B1F77 /* ProceduralTextures.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5847833DB4611E02420443A /* ProceduralTextures.swift */; };
 		A0691329B6E8D4D8E692C8FD /* MillerKit in Frameworks */ = {isa = PBXBuildFile; productRef = 21B07712CD4D027347FA1AED /* MillerKit */; };
 		A2D8AF29B0D0532B7062DDB2 /* TargetMover.swift in Sources */ = {isa = PBXBuildFile; fileRef = 274E6378E501310C8EE56720 /* TargetMover.swift */; };
@@ -101,6 +104,7 @@
 		B5FC80213E0AD1D908F3D6A2 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 2DEF72BA061654A8533C09A9 /* Localizable.xcstrings */; };
 		B857B48C31A7A73AA8DC823C /* GrassField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 554B2FF0E433C9B05A4145F6 /* GrassField.swift */; };
 		B857BDA5A0F5FE76707FECB9 /* MatchPayloadCodec.swift in Sources */ = {isa = PBXBuildFile; fileRef = 797CC605B3A0940006BDD514 /* MatchPayloadCodec.swift */; };
+		BD9F8E6BC699213A5AE5E4D7 /* AVAudioFormat+Usable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F84E6FF85EDF2F4B4D487C7 /* AVAudioFormat+Usable.swift */; };
 		BE932C06208B58D280251205 /* MountainMaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B149AEDFC38E505500ED826 /* MountainMaker.swift */; };
 		C09FA68DEDD3D616998955DA /* ContrastColor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BFB6A162B267B6F63339390 /* ContrastColor.swift */; };
 		C0AB9735BA45F5FC26F455C7 /* TargetMover.swift in Sources */ = {isa = PBXBuildFile; fileRef = 274E6378E501310C8EE56720 /* TargetMover.swift */; };
@@ -218,6 +222,7 @@
 		554B2FF0E433C9B05A4145F6 /* GrassField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrassField.swift; sourceTree = "<group>"; };
 		570A22EA06AA7D23D38A56A0 /* MarksmanSceneView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarksmanSceneView.swift; sourceTree = "<group>"; };
 		5AB633E422F9F93CA6207944 /* TargetGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TargetGeometry.swift; sourceTree = "<group>"; };
+		5F84E6FF85EDF2F4B4D487C7 /* AVAudioFormat+Usable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AVAudioFormat+Usable.swift"; sourceTree = "<group>"; };
 		5FDFEED0FC071E8B2CF39DF6 /* RidgeshotMessagesUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = RidgeshotMessagesUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		62F78A194D676CF7A9E01C12 /* Palette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Palette.swift; sourceTree = "<group>"; };
 		6BA2C48A599EB18AADAACD5B /* SettingsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsUITests.swift; sourceTree = "<group>"; };
@@ -254,6 +259,7 @@
 		B41DCE6190C29E63C56C9D79 /* LeaderboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LeaderboardView.swift; sourceTree = "<group>"; };
 		B8322D9B6683BA59546EAFC8 /* RidgeshotMessages.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = RidgeshotMessages.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		B94222B48F43FBDF82F41E8D /* RidgeshotCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = RidgeshotCore; path = RidgeshotCore; sourceTree = SOURCE_ROOT; };
+		BD7DF02A36FCA43106604607 /* AudioManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioManagerTests.swift; sourceTree = "<group>"; };
 		C1A49A3919B40043965BD3B4 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		C72624E05E106A36695806EC /* TutorialOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorialOverlay.swift; sourceTree = "<group>"; };
 		C82190F233717E53EBF3D12B /* MessagesUIHostApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessagesUIHostApp.swift; sourceTree = "<group>"; };
@@ -354,6 +360,7 @@
 			isa = PBXGroup;
 			children = (
 				EF8481463032BB15C3DD65A0 /* AgeGateServiceTests.swift */,
+				BD7DF02A36FCA43106604607 /* AudioManagerTests.swift */,
 				D629FA9E9F500A411EAC6AA6 /* GameCenterSeedingTests.swift */,
 				B2C9F750CF9F81E1CDCC457E /* GameSessionRoutingTests.swift */,
 				73EDF800BB081F8948E1D2BE /* IMessageMatchBridgeTests.swift */,
@@ -420,6 +427,7 @@
 			isa = PBXGroup;
 			children = (
 				AAEB14A4CAF79B429DA399AA /* AgeGateStore.swift */,
+				5F84E6FF85EDF2F4B4D487C7 /* AVAudioFormat+Usable.swift */,
 				6BFB6A162B267B6F63339390 /* ContrastColor.swift */,
 				D4C16193F4E86908E53FFADD /* DeviceScreenCorner.swift */,
 				8FB873E98AFE0C9D5A3F05AD /* IMessageMatchBridge.swift */,
@@ -816,6 +824,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				BD9F8E6BC699213A5AE5E4D7 /* AVAudioFormat+Usable.swift in Sources */,
 				11E493F22212BEF8C62C8789 /* AgeGateService.swift in Sources */,
 				D318AF35FE67DB31AA8CFA9D /* AgeGateStore.swift in Sources */,
 				218D0EAD2E0914BA28CEBE08 /* AudioManager.swift in Sources */,
@@ -872,6 +881,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				1608FC66524D436BAE913511 /* AVAudioFormat+Usable.swift in Sources */,
 				E2ED8445F976E63D156EDBD1 /* AgeGateStore.swift in Sources */,
 				DDDDE811C11A4B1E140D89B9 /* BulletTrailColor.swift in Sources */,
 				6FF85D7AD02E61BF2893AD59 /* CelestialMaker.swift in Sources */,
@@ -908,6 +918,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B2973E4E3331B7F29FD85273 /* AgeGateServiceTests.swift in Sources */,
+				00D66EEFD560AF38A72B1EC4 /* AudioManagerTests.swift in Sources */,
 				7A5705B398C8CB86CC5C90A5 /* GameCenterSeedingTests.swift in Sources */,
 				E28816CF9F717FF727004F4C /* GameSessionRoutingTests.swift in Sources */,
 				2CD33CF5AEA86B8C6E8FEEC4 /* IMessageMatchBridgeTests.swift in Sources */,
@@ -923,6 +934,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				9A214DD7E043D1A75D4B2622 /* AVAudioFormat+Usable.swift in Sources */,
 				03140D1BCD55E3706DFA11AD /* AgeGateStore.swift in Sources */,
 				2A14D56B3E771518B95428B5 /* BulletTrailColor.swift in Sources */,
 				0DF1A472F98D6D985E27E9C8 /* CelestialMaker.swift in Sources */,
@@ -1093,7 +1105,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 57;
+				CURRENT_PROJECT_VERSION = 58;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -1109,7 +1121,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.3.5;
+				MARKETING_VERSION = 1.3.6;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1176,7 +1188,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 57;
+				CURRENT_PROJECT_VERSION = 58;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -1198,7 +1210,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.3.5;
+				MARKETING_VERSION = 1.3.6;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

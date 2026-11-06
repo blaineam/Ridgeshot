@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.6] - 2026-11-06
+
+No more crash when the audio output changes while Ridgeshot is in the background.
+
+### Fixed
+
+- **Crash on an audio configuration change with no output hardware.**
+  An App Store crash report for 1.3.5 (iPad, iOS 27.0.1, app in the background). When the audio engine's
+  configuration changed while the app was backgrounded or mid route change
+  (headphones, AirPlay, a display with audio), the output node reported a
+  0 Hz / 0-channel format and the SFX player pool was reconnected with it —
+  `AVAudioEngine.connect` raises an uncatchable
+  `IsFormatSampleRateAndChannelCountValid` exception on such a format, so the
+  app aborted. The SFX pool, the procedural music player and the iMessage SFX
+  pool now check the format first (`AVAudioFormat.isUsableForConnection`),
+  leave the audio graph alone while it is unusable, and rebuild on the next
+  sound or the next foreground. Covered by `AudioManagerTests`.
+
 ## [1.3.5] - 2026-10-23
 
 Faster loading and no more freeze when a round ends.

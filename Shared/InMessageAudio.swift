@@ -72,8 +72,17 @@ final class InMessageAudio {
         }
     }
 
+    /// Leaves the pool empty when the output node reports no usable
+    /// format (no output hardware right now); `scheduleOneShot` retries.
+    /// Connecting with that format would abort the extension — see
+    /// `AVAudioFormat.isUsableForConnection`.
     private func buildPool() {
+        guard players.isEmpty else { return }
         let format = engine.outputNode.outputFormat(forBus: 0)
+        guard format.isUsableForConnection else {
+            sfxFormat = nil
+            return
+        }
         sfxFormat = format
         for _ in 0..<Self.poolSize {
             let p = AVAudioPlayerNode()
@@ -84,7 +93,8 @@ final class InMessageAudio {
     }
 
     private func prewarmCache() {
-        let rate = sfxFormat?.sampleRate ?? engine.outputNode.outputFormat(forBus: 0).sampleRate
+        let live = engine.outputNode.outputFormat(forBus: 0).sampleRate
+        let rate = sfxFormat?.sampleRate ?? (live > 0 ? live : 44_100)
         DispatchQueue.global(qos: .utility).async { [weak self] in
             let trigger = SFXGenerator.triggerBreak(sampleRate: rate)
             let brass   = SFXGenerator.brassEject(sampleRate: rate)
@@ -153,6 +163,7 @@ final class InMessageAudio {
         if !engine.isRunning {
             do { try engine.start() } catch { return }
         }
+        buildPool()   // no-op once built; retries after an unusable format
         guard !players.isEmpty else { return }
         // Belt-and-braces format check (same defence as AudioManager).
         if let want = sfxFormat,
