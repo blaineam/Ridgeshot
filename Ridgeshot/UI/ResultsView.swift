@@ -97,6 +97,12 @@ struct ResultsView: View {
             Spacer()
 
             VStack(spacing: 12) {
+                if session.matchOrigin == .crossPlay && !(session.crossPlay?.lobby.isHost ?? false) {
+                    Text("Waiting for the host to start a rematch…")
+                        .font(.footnote)
+                        .foregroundStyle(.white.opacity(0.7))
+                        .accessibilityIdentifier("results.waitingHost")
+                } else {
                 Button {
                     // 1. Raise the ContentView-level fade IMMEDIATELY so
                     //    the user sees a curtain go up the moment they
@@ -124,6 +130,7 @@ struct ResultsView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .accessibilityIdentifier("results.rematch")
+                }
 
                 Button("Main menu") {
                     // **Instant navigation, no curtain.** Rematch needs

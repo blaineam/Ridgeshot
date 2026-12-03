@@ -60,6 +60,9 @@ struct ContentView: View {
             case .lobby(let format):
                 LobbyView(format: format)
                     .transition(.identity)
+            case .friends(let format):
+                CrossPlayView(format: format)
+                    .transition(.identity)
             case .leaderboard:
                 LeaderboardView()
                     .transition(.identity)
@@ -151,6 +154,7 @@ struct ContentView: View {
         switch session.route {
         case .menu: return "menu"
         case .lobby: return "lobby"
+        case .friends: return "friends"
         case .leaderboard: return "leaderboard"
         case .game: return "game"
         case .results: return "results"

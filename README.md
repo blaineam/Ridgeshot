@@ -59,6 +59,7 @@ shooting that actually take practice:
 | Domain logic | `RidgeshotCore` — pure-Swift package: `Match`, `Shot`, `BulletPhysics`, `WindModel`, `Scoring`, `AnimalPath` |
 | Audio | `AVAudioEngine` with a procedural ambient bed + a pre-attached SFX node pool (no graph mutations during play) |
 | Online | GameKit (`GKTurnBasedMatch`, `GKLocalPlayerListener`) — one shot per turn |
+| Play with friends | TetherKit relay lobby (link / QR); iOS or web opponent; shots verified by re-simulating a recorded script (`RidgeshotCore/ShotSim`) |
 | iMessage | Messages extension hosts the full SceneKit gameplay inline; App Group bridges the turn payload back |
 | Haptics | `UINotificationFeedbackGenerator` on trigger break, recoil, and impact |
 | Project | XcodeGen (`project.yml`) — regenerable; entitlements + Info.plist tracked in-repo |

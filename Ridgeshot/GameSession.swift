@@ -11,6 +11,8 @@ final class GameSession: ObservableObject {
     enum Route: Equatable {
         case menu
         case lobby(MatchFormat)
+        /// "Play with friends": the invite-by-link lobby (TetherKit relay).
+        case friends(MatchFormat)
         case leaderboard
         case game(Match)
         case results(Match)
@@ -29,6 +31,9 @@ final class GameSession: ObservableObject {
         case local
         case gameCenter
         case iMessage
+        /// Invite-by-link match over the Tether relay (iOS or web opponent).
+        /// Post-shot flow mirrors `.gameCenter`; shots travel as re-simulatable scripts.
+        case crossPlay
     }
 
     @Published var route: Route = .menu
@@ -50,6 +55,10 @@ final class GameSession: ObservableObject {
     /// Origin of the currently-active match. Reset to `.local` whenever the
     /// user lands back on the main menu.
     @Published var matchOrigin: MatchOrigin = .local
+
+    /// The live invite-by-link session (lobby + relay channel). Non-nil from
+    /// "Play with friends" until the player leaves.
+    @Published var crossPlay: CrossPlayModel?
 
     /// True when the screenshot capture wants the next shot to auto-drive
     /// the engine into the scope-picture (.holding) state. GameView reads
@@ -322,7 +331,7 @@ final class GameSession: ObservableObject {
                 currentGKMatch = nil
                 route = .game(blocked.match)
             }
-        case .local:
+        case .local, .crossPlay:
             matchOrigin = .local
             route = .game(blocked.match)
         }
@@ -391,7 +400,7 @@ final class GameSession: ObservableObject {
             case .player2Won: wasLocalWin = match.player2.id == localId
             default:          wasLocalWin = false
             }
-        case .local, .iMessage:
+        case .local, .iMessage, .crossPlay:
             wasLocalWin = false
         }
         let localSlot = match.localPlayerSlot(matching: localId)
@@ -422,7 +431,43 @@ final class GameSession: ObservableObject {
         }
     }
 
+    // MARK: - Play with friends (invite by link)
+
+    /// Open the invite-by-link lobby. The host's menu picks (format, target mode) seed the match.
+    func openFriends(format: MatchFormat) {
+        let model = CrossPlayModel(
+            displayName: gameCenter.localPlayer?.displayName ?? String(localized: "Player"),
+            localPlayer: localPlayer,
+            format: format,
+            targetMode: effectiveTargetMode,
+            isAdultVerified: { [weak self] in self?.ageGate.isAdultVerified ?? false })
+        model.onMatchStarted = { [weak self] m in
+            guard let self else { return }
+            self.matchOrigin = .crossPlay
+            self.currentGKMatch = nil
+            self.lastSoloResult = nil
+            self.route = .game(m)
+            DispatchQueue.main.async {
+                withAnimation(.easeOut(duration: 0.20)) { self.routeTransitionFading = false }
+            }
+        }
+        model.onMatchUpdated = { [weak self] m in
+            guard let self, self.matchOrigin == .crossPlay else { return }
+            if m.isComplete { self.finishMatch(m) } else { self.route = .game(m) }
+        }
+        crossPlay = model
+        route = .friends(format)
+    }
+
+    /// Tear down the relay session (leaving the lobby, a finished match, or returning to the menu).
+    func closeCrossPlay() {
+        guard let model = crossPlay else { return }
+        crossPlay = nil
+        Task { await model.leave() }
+    }
+
     func returnToMenu() {
+        closeCrossPlay()
         matchOrigin = .local
         currentGKMatch = nil
         route = .menu
@@ -439,6 +484,11 @@ final class GameSession: ObservableObject {
     }
 
     func rematch(from match: Match) {
+        if matchOrigin == .crossPlay {
+            // Only the host can seed a new cross-play match; guests get its `start`.
+            crossPlay?.hostRematch()
+            return
+        }
         // Preserve the original match's targetMode so a rematch always uses
         // the same target style (changing it mid-series would be jarring) —
         // unless the age gate forbids animal targets, in which case the
@@ -524,7 +574,11 @@ final class GameSession: ObservableObject {
     /// match origin is `.gameCenter` and the match isn't yet complete.
     /// Returns once GameKit has accepted the turn so the caller can
     /// transition to a "Waiting for opponent" state.
-    func submitOnlineTurn(_ match: Match) async {
+    func submitOnlineTurn(_ match: Match, shot: Shot? = nil, script: [ShotSegment] = []) async {
+        if matchOrigin == .crossPlay {
+            if let shot { crossPlay?.sendShot(shot, script: script, resulting: match) }
+            return
+        }
         guard let gk = currentGKMatch else { return }
         do {
             try await gameCenter.endTurn(gk, match: match)

@@ -170,7 +170,8 @@ struct GameView: View {
             // via GKLocalPlayerListener → handleGameCenterTurnEvent and
             // bump the route's match value, which clears this state.
             if isOnlineMatch && !isLocalTurn && !match.isComplete && shotEngine != nil {
-                WaitingForOpponentOverlay(opponentName: opponentName) {
+                WaitingForOpponentOverlay(opponentName: opponentName,
+                                          live: session.matchOrigin == .crossPlay) {
                     // "Back to menu" — user can leave the waiting screen
                     // without losing the match; it stays alive in Game
                     // Center and they'll be notified when their opponent
@@ -181,6 +182,11 @@ struct GameView: View {
                     }
                 }
                 .transition(.opacity)
+            }
+
+            // Invite-by-link status (opponent left, connection lost, shot rejected).
+            if session.matchOrigin == .crossPlay, let model = session.crossPlay {
+                CrossPlayNoticeBanner(model: model) { session.returnToMenu() }
             }
 
             // iMessage post-turn handoff — local player completed their
@@ -295,7 +301,7 @@ struct GameView: View {
     /// post-shot flow (call `endTurn` instead of `setupNextShot`) and
     /// the "Waiting for opponent" overlay.
     private var isOnlineMatch: Bool {
-        session.matchOrigin == .gameCenter
+        session.matchOrigin == .gameCenter || session.matchOrigin == .crossPlay
     }
 
     /// True when this match was opened from an iMessage bubble. After an
@@ -310,7 +316,8 @@ struct GameView: View {
     /// Falls back to `session.localPlayer.id` if Game Center isn't
     /// authenticated — keeps pass-and-play matches working.
     private var localPlayerId: String {
-        session.gameCenter.localPlayer?.id ?? session.localPlayer.id
+        if session.matchOrigin == .crossPlay, let id = session.crossPlay?.localPlayerId { return id }
+        return session.gameCenter.localPlayer?.id ?? session.localPlayer.id
     }
 
     /// True iff it's the local player's turn to shoot. Always true for
@@ -370,7 +377,9 @@ struct GameView: View {
             station: station,
             endIndex: match.endIndex,
             shotIndex: match.shotIndex,
-            config: config
+            config: config,
+            // Cross-play shots run on the pure fixed-step sim so the opponent can re-simulate them.
+            deterministicSeed: session.matchOrigin == .crossPlay ? ShotNet.shotSeed(for: match) : nil
         )
         shotEngine = engine
         lastShot = nil
@@ -532,6 +541,7 @@ struct GameView: View {
             await session.gameCenter.submitShot(landedShot)
         }
 
+        let recordedScript = shotEngine?.recordedScript ?? []
         let endBefore = match.endIndex
         match = MatchEngine.recordShot(shot, in: match)
         let endChanged = match.endIndex > endBefore
@@ -602,7 +612,7 @@ struct GameView: View {
                 if isOnlineMatch {
                     let finalMatch = match
                     Task { @MainActor in
-                        await session.submitOnlineTurn(finalMatch)
+                        await session.submitOnlineTurn(finalMatch, shot: landedShot, script: recordedScript)
                         session.finishMatch(finalMatch)
                     }
                 } else if isIMessageMatch {
@@ -628,7 +638,11 @@ struct GameView: View {
                 // back to .game(updatedMatch).
                 let landedMatch = match
                 Task { @MainActor in
-                    await session.submitOnlineTurn(landedMatch)
+                    await session.submitOnlineTurn(landedMatch, shot: landedShot, script: recordedScript)
+                    // Live (invite-by-link) match: keep the engine so the
+                    // "Waiting for opponent" overlay shows instead of the
+                    // loading splash; the opponent's shot re-seeds it.
+                    if session.matchOrigin == .crossPlay { return }
                     // Drop the in-flight engine. The "Waiting for
                     // opponent" overlay shows because !isLocalTurn.
                     displayLink?.invalidate()
@@ -945,6 +959,9 @@ struct OpponentReplayBanner: View {
 /// turn again.
 struct WaitingForOpponentOverlay: View {
     let opponentName: String
+    /// Live (invite-by-link) matches resume the moment the opponent fires and
+    /// can't be left and resumed later, so the copy differs.
+    var live: Bool = false
     let onBackToMenu: () -> Void
 
     private let brass = Color(red: 0.78, green: 0.95, blue: 0.20)
@@ -972,7 +989,8 @@ struct WaitingForOpponentOverlay: View {
                     Text("is taking their turn")
                         .font(.system(size: 15, weight: .medium, design: .rounded))
                         .foregroundStyle(.white.opacity(0.7))
-                    Text("You'll be notified when it's your shot.")
+                    Text(live ? "Your turn starts the moment they fire."
+                              : "You'll be notified when it's your shot.")
                         .font(.caption)
                         .foregroundStyle(.white.opacity(0.55))
                         .padding(.top, 6)
@@ -981,7 +999,7 @@ struct WaitingForOpponentOverlay: View {
                 Button(action: onBackToMenu) {
                     HStack(spacing: 8) {
                         Image(systemName: "chevron.left")
-                        Text("Back to menu")
+                        Text(live ? "Leave match" : "Back to menu")
                     }
                     .font(.system(size: 16, weight: .heavy, design: .rounded))
                     .foregroundStyle(.white)

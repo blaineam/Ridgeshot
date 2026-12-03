@@ -318,6 +318,17 @@ struct MainMenuView: View {
                 session.route = .lobby(selectedFormat)
             }
             MenuButton(
+                title: "Play with friends",
+                identifier: "menu.friends",
+                systemImage: "link",
+                accent: brass
+            ) {
+                // Invite by link: a friend on iOS or in any browser (Android
+                // included) joins over the Tether relay. Needs a network.
+                haptics.uiSelect()
+                session.openFriends(format: selectedFormat)
+            }
+            MenuButton(
                 title: "Leaderboard",
                 identifier: "menu.leaderboard",
                 systemImage: "trophy.fill",

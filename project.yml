@@ -32,6 +32,9 @@ packages:
     from: "1.1.0"
   RidgeshotCore:
     path: RidgeshotCore
+  # Cross-play lobby client (relay + LobbyView). Local path: lives in the Tether repo.
+  TetherKit:
+    path: ../Tether/swift/TetherKit
 
 targets:
   Ridgeshot:
@@ -54,6 +57,7 @@ targets:
         SUPPORTS_MACCATALYST: NO
     dependencies:
       - package: MillerKit
+      - package: TetherKit
       - package: RidgeshotCore
         product: RidgeshotCore
       - target: RidgeshotMessages

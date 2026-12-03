@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Play with friends (invite by link).** A new main-menu entry hosts a turn-based
+  match a friend joins from a link or QR code — on another iPhone/iPad or in any
+  web browser (Android included, no install). Matches run over the free Tether
+  relay (`TetherKit` Swift package, local path `../Tether/swift/TetherKit`) and
+  reuse the normal 3D match UI. Game Center and iMessage matches are untouched.
+  - Fair play without a server: cross-play shots run on a pure fixed-step shot
+    simulation (`RidgeshotCore/ShotSim`, bit-identical to the Rust
+    `shooter-core` the web page runs). Each shot is sent with its recorded input
+    script; the opponent re-simulates it and ignores anything that doesn't match.
+  - A dropped opponent or connection shows a clear banner; the rest of the app
+    stays fully offline-capable (the entry shows an offline screen with no network).
+  - Localized in all nine languages.
+  - Tests: golden vectors replayed bit-for-bit against the Rust core
+    (`ShotSimGoldenTests`), the deterministic engine mode, the wire format and the
+    shot-verification guards (`CrossPlayTests`).
+
 ## [1.3.6] - 2026-11-06
 
 No more crash when the audio output changes while Ridgeshot is in the background.
