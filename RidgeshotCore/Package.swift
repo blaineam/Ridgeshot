@@ -17,7 +17,8 @@ let package = Package(
         .testTarget(
             name: "RidgeshotCoreTests",
             dependencies: ["RidgeshotCore"],
-            path: "Tests/RidgeshotCoreTests"
+            path: "Tests/RidgeshotCoreTests",
+            resources: [.copy("Resources/shooter-golden.json")]
         )
     ]
 )

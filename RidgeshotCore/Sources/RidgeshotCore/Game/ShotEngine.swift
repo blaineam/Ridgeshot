@@ -34,12 +34,31 @@ public final class ShotEngine: ObservableObject {
     private var aimProgress: Double = 0
     private var lastTick: Date?
 
+    // MARK: Deterministic (cross-play) mode
+    //
+    // With a `deterministicSeed` the engine does not integrate sway / aim lag
+    // itself. It feeds the pure fixed-step `ShotSim` (shared bit-for-bit with the
+    // Rust core the web client runs) and mirrors its state into the same published
+    // properties, so SwiftUI / SceneKit are unchanged. Every input is recorded as
+    // a run-length `ShotSegment` script the opponent re-simulates to verify the Shot.
+    private var sim: ShotSim?
+    private let deterministicSeed: UInt64?
+    private var accumulator: Double = 0
+    private var simSteps = 0
+    private var sampledAim: SIMD2<Double> = .zero
+    private var pendingAction = 0
+    /// The recorded input script of the in-flight / completed shot (deterministic mode only).
+    public private(set) var recordedScript: [ShotSegment] = []
+    public var isDeterministic: Bool { deterministicSeed != nil }
+
     public init(
         station: ShotStation,
         endIndex: Int,
         shotIndex: Int,
-        config: ShotConfig = .default
+        config: ShotConfig = .default,
+        deterministicSeed: UInt64? = nil
     ) {
+        self.deterministicSeed = deterministicSeed
         self.station = station
         self.endIndex = endIndex
         self.shotIndex = shotIndex
@@ -55,6 +74,15 @@ public final class ShotEngine: ObservableObject {
 
     public func beginAim() {
         guard case .idle = stage else { return }
+        if let seed = deterministicSeed {
+            sim = ShotSim(station: station, endIndex: endIndex, shotIndex: shotIndex, seed: seed)
+            accumulator = 0; simSteps = 0; sampledAim = .zero; pendingAction = 1
+            recordedScript = []
+            holdSeconds = 0
+            stage = .raising(power: 0)
+            lastTick = Date()
+            return
+        }
         aimProgress = 0
         holdSeconds = 0
         sway.reset(forDistanceMeters: station.distanceMeters)
@@ -74,6 +102,7 @@ public final class ShotEngine: ObservableObject {
     @discardableResult
     public func fire() -> Shot? {
         defer { lastTick = nil }
+        if deterministicSeed != nil { return fireDeterministic() }
         switch stage {
         case .holding, .overheld:
             let shot = finalizeShot()
@@ -89,6 +118,7 @@ public final class ShotEngine: ObservableObject {
 
     /// Drive the simulation forward — called from a CADisplayLink or Timer.
     public func tick() {
+        if deterministicSeed != nil { tickDeterministic(); return }
         let now = Date()
         guard let last = lastTick else { lastTick = now; return }
         let dt = now.timeIntervalSince(last)
@@ -143,6 +173,64 @@ public final class ShotEngine: ObservableObject {
             x: aimAdjust.x + dx * k,
             y: aimAdjust.y + dy * k
         )
+    }
+
+    // MARK: - Deterministic stepping
+
+    private func tickDeterministic() {
+        let now = Date()
+        guard let last = lastTick else { lastTick = now; return }
+        accumulator = min(accumulator + now.timeIntervalSince(last), 0.25)
+        lastTick = now
+        guard sim != nil else { return }
+        while accumulator >= ShotNet.dt, completedShot == nil, sim != nil {
+            accumulator -= ShotNet.dt
+            stepSim(action: pendingAction)
+            pendingAction = 0
+        }
+    }
+
+    private func fireDeterministic() -> Shot? {
+        guard let s = sim else { return nil }
+        switch s.stage {
+        case .holding, .overheld:
+            stepSim(action: 2)
+            return completedShot
+        default:
+            // Released while still shouldering (or before the first step): no shot.
+            sim = nil; recordedScript = []; pendingAction = 0
+            stage = .idle
+            return nil
+        }
+    }
+
+    /// One fixed step: sample aim at 20 Hz (1 mm), record the segment, advance the sim, mirror state.
+    private func stepSim(action: Int) {
+        guard let s = sim else { return }
+        if simSteps % 3 == 0 {
+            sampledAim = SIMD2(ShotNet.quantise(aimAdjustTarget.x), ShotNet.quantise(aimAdjustTarget.y))
+        }
+        simSteps += 1
+        let aid = chosenHoldoverYards ?? 0
+        if action == 0, var l = recordedScript.last, l.action == 0, l.ax == sampledAim.x, l.ay == sampledAim.y, l.aid == aid {
+            l.n += 1
+            recordedScript[recordedScript.count - 1] = l
+        } else {
+            recordedScript.append(ShotSegment(n: 1, ax: sampledAim.x, ay: sampledAim.y, action: action, aid: aid))
+        }
+        s.step(ax: sampledAim.x, ay: sampledAim.y, action: action, aid: aid)
+        holdSeconds = s.hold
+        sightOffset = SIMD2(s.sight.x, s.sight.y)
+        aimAdjust = SIMD2(s.aimAdjust.x, s.aimAdjust.y)
+        switch s.stage {
+        case .idle: stage = .idle
+        case .raising: stage = .raising(power: s.raisePower)
+        case .holding: stage = .holding(holdSeconds: s.hold)
+        case .overheld: stage = .overheld
+        case .fired:
+            stage = .fired
+            completedShot = s.shot
+        }
     }
 
     // MARK: - Resolution
