@@ -1,0 +1,564 @@
+{
+ "targets": [
+  {
+   "key": "iphone-6.9",
+   "device": "${DEVICE_IPHONE_6_9}",
+   "boot": true,
+   "systemLanguage": true,
+   "baseArgs": "-AppleLanguages ({lang}) -AppleLocale {locale}",
+   "guard": {
+    "appName": "Ridgeshot",
+    "allow": "09:41",
+    "island": true
+   },
+   "app": "com.blainemiller.ridgeshot",
+   "locales": "${HANK_APP_LOCALES}",
+   "base": ${HANK_APP_BASE},
+   "afterLanguage": [
+    {
+     "do": "launch",
+     "app": "com.blainemiller.ridgeshot -ridgeshotScreenshotRoute menu"
+    },
+    {
+     "do": "wait",
+     "ms": 8000
+    }
+   ],
+   "scenes": [
+    {
+     "name": "menu",
+     "settleMs": 6000,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.blainemiller.ridgeshot -ridgeshotScreenshotRoute menu {locale_args}"
+      }
+     ]
+    },
+    {
+     "name": "scope-aim",
+     "settleMs": 9000,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.blainemiller.ridgeshot -ridgeshotScreenshotRoute scope-aim {locale_args}"
+      }
+     ]
+    },
+    {
+     "name": "gameplay-olympic",
+     "settleMs": 9000,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.blainemiller.ridgeshot -ridgeshotScreenshotRoute game-olympic {locale_args}"
+      }
+     ]
+    },
+    {
+     "name": "gameplay-animals",
+     "settleMs": 9000,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.blainemiller.ridgeshot -ridgeshotScreenshotRoute game-animals {locale_args}"
+      }
+     ]
+    },
+    {
+     "name": "results",
+     "settleMs": 6000,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.blainemiller.ridgeshot -ridgeshotScreenshotRoute results {locale_args}"
+      }
+     ]
+    }
+   ],
+   "content": true
+  },
+  {
+   "key": "imessage-iphone",
+   "device": "${DEVICE_IPHONE_6_9}",
+   "boot": true,
+   "systemLanguage": true,
+   "baseArgs": "-AppleLanguages ({lang}) -AppleLocale {locale}",
+   "guard": {
+    "appName": "Ridgeshot",
+    "allow": "09:41",
+    "island": true
+   },
+   "app": "com.blainemiller.ridgeshot",
+   "locales": "${HANK_IM_LOCALES}",
+   "base": ${HANK_IM_BASE},
+   "scenes": [
+    {
+     "name": "new-challenge",
+     "seed": [
+      {
+       "domain": "com.blainemiller.ridgeshot.messages",
+       "key": "ridgeshotIMessageScreenshotMode",
+       "kind": "string",
+       "value": "new-challenge"
+      }
+     ],
+     "settleMs": 10000,
+     "pickLargest": {
+      "windowS": 16,
+      "intervalS": 2
+     },
+     "steps": [
+      {
+       "do": "terminate",
+       "app": "com.blainemiller.ridgeshot"
+      }
+     ],
+     "background": {
+      "cmd": [
+       "xcodebuild",
+       "test-without-building",
+       "-project",
+       "${RIDGESHOT_HARNESS_PROJECT}",
+       "-scheme",
+       "RidgeshotShotHarness",
+       "-destination",
+       "platform=iOS Simulator,id={udid}",
+       "-only-testing:RidgeshotShotUITests/IMessageCaptureUITests/testOpenRidgeshotInMessages",
+       "-derivedDataPath",
+       "${RIDGESHOT_HARNESS_DD}",
+       "CODE_SIGNING_ALLOWED=NO"
+      ],
+      "ready": "RIDGESHOT-OPENED",
+      "timeoutS": 150
+     }
+    },
+    {
+     "name": "take-turn",
+     "seed": [
+      {
+       "domain": "com.blainemiller.ridgeshot.messages",
+       "key": "ridgeshotIMessageScreenshotMode",
+       "kind": "string",
+       "value": "landing-take-turn"
+      }
+     ],
+     "settleMs": 10000,
+     "pickLargest": {
+      "windowS": 16,
+      "intervalS": 2
+     },
+     "steps": [
+      {
+       "do": "terminate",
+       "app": "com.blainemiller.ridgeshot"
+      }
+     ],
+     "background": {
+      "cmd": [
+       "xcodebuild",
+       "test-without-building",
+       "-project",
+       "${RIDGESHOT_HARNESS_PROJECT}",
+       "-scheme",
+       "RidgeshotShotHarness",
+       "-destination",
+       "platform=iOS Simulator,id={udid}",
+       "-only-testing:RidgeshotShotUITests/IMessageCaptureUITests/testOpenRidgeshotInMessages",
+       "-derivedDataPath",
+       "${RIDGESHOT_HARNESS_DD}",
+       "CODE_SIGNING_ALLOWED=NO"
+      ],
+      "ready": "RIDGESHOT-OPENED",
+      "timeoutS": 150
+     }
+    },
+    {
+     "name": "gameplay",
+     "seed": [
+      {
+       "domain": "com.blainemiller.ridgeshot.messages",
+       "key": "ridgeshotIMessageScreenshotMode",
+       "kind": "string",
+       "value": "expanded-gameplay"
+      }
+     ],
+     "settleMs": 10000,
+     "pickLargest": {
+      "windowS": 16,
+      "intervalS": 2
+     },
+     "steps": [
+      {
+       "do": "terminate",
+       "app": "com.blainemiller.ridgeshot"
+      }
+     ],
+     "background": {
+      "cmd": [
+       "xcodebuild",
+       "test-without-building",
+       "-project",
+       "${RIDGESHOT_HARNESS_PROJECT}",
+       "-scheme",
+       "RidgeshotShotHarness",
+       "-destination",
+       "platform=iOS Simulator,id={udid}",
+       "-only-testing:RidgeshotShotUITests/IMessageCaptureUITests/testOpenRidgeshotInMessages",
+       "-derivedDataPath",
+       "${RIDGESHOT_HARNESS_DD}",
+       "CODE_SIGNING_ALLOWED=NO"
+      ],
+      "ready": "RIDGESHOT-OPENED",
+      "timeoutS": 150
+     }
+    },
+    {
+     "name": "game-over",
+     "seed": [
+      {
+       "domain": "com.blainemiller.ridgeshot.messages",
+       "key": "ridgeshotIMessageScreenshotMode",
+       "kind": "string",
+       "value": "game-over-bubble"
+      }
+     ],
+     "settleMs": 10000,
+     "pickLargest": {
+      "windowS": 16,
+      "intervalS": 2
+     },
+     "steps": [
+      {
+       "do": "terminate",
+       "app": "com.blainemiller.ridgeshot"
+      }
+     ],
+     "background": {
+      "cmd": [
+       "xcodebuild",
+       "test-without-building",
+       "-project",
+       "${RIDGESHOT_HARNESS_PROJECT}",
+       "-scheme",
+       "RidgeshotShotHarness",
+       "-destination",
+       "platform=iOS Simulator,id={udid}",
+       "-only-testing:RidgeshotShotUITests/IMessageCaptureUITests/testOpenRidgeshotInMessages",
+       "-derivedDataPath",
+       "${RIDGESHOT_HARNESS_DD}",
+       "CODE_SIGNING_ALLOWED=NO"
+      ],
+      "ready": "RIDGESHOT-OPENED",
+      "timeoutS": 150
+     }
+    }
+   ],
+   "content": true
+  },
+  {
+   "key": "ipad-13",
+   "device": "${DEVICE_IPAD_13}",
+   "boot": true,
+   "systemLanguage": true,
+   "baseArgs": "-AppleLanguages ({lang}) -AppleLocale {locale}",
+   "guard": {
+    "appName": "Ridgeshot",
+    "allow": "09:41"
+   },
+   "app": "com.blainemiller.ridgeshot",
+   "locales": "${HANK_APP_LOCALES}",
+   "base": ${HANK_APP_BASE},
+   "afterLanguage": [
+    {
+     "do": "launch",
+     "app": "com.blainemiller.ridgeshot -ridgeshotScreenshotRoute menu"
+    },
+    {
+     "do": "wait",
+     "ms": 8000
+    }
+   ],
+   "scenes": [
+    {
+     "name": "menu",
+     "settleMs": 6000,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.blainemiller.ridgeshot -ridgeshotScreenshotRoute menu {locale_args}"
+      }
+     ]
+    },
+    {
+     "name": "scope-aim",
+     "settleMs": 9000,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.blainemiller.ridgeshot -ridgeshotScreenshotRoute scope-aim {locale_args}"
+      }
+     ]
+    },
+    {
+     "name": "gameplay-olympic",
+     "settleMs": 9000,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.blainemiller.ridgeshot -ridgeshotScreenshotRoute game-olympic {locale_args}"
+      }
+     ]
+    },
+    {
+     "name": "gameplay-animals",
+     "settleMs": 9000,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.blainemiller.ridgeshot -ridgeshotScreenshotRoute game-animals {locale_args}"
+      }
+     ]
+    },
+    {
+     "name": "results",
+     "settleMs": 6000,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.blainemiller.ridgeshot -ridgeshotScreenshotRoute results {locale_args}"
+      }
+     ]
+    }
+   ],
+   "guardLocales": false,
+   "content": true
+  },
+  {
+   "key": "imessage-ipad",
+   "device": "${DEVICE_IPAD_13}",
+   "boot": true,
+   "systemLanguage": true,
+   "baseArgs": "-AppleLanguages ({lang}) -AppleLocale {locale}",
+   "guard": false,
+   "app": "com.blainemiller.ridgeshot",
+   "locales": "${HANK_IM_LOCALES}",
+   "base": ${HANK_IM_BASE},
+   "scenes": [
+    {
+     "name": "new-challenge",
+     "seed": [
+      {
+       "domain": "com.blainemiller.ridgeshot.messages",
+       "key": "ridgeshotIMessageScreenshotMode",
+       "kind": "string",
+       "value": "new-challenge"
+      }
+     ],
+     "settleMs": 10000,
+     "pickLargest": {
+      "windowS": 16,
+      "intervalS": 2
+     },
+     "steps": [
+      {
+       "do": "terminate",
+       "app": "com.blainemiller.ridgeshot"
+      }
+     ],
+     "background": {
+      "cmd": [
+       "xcodebuild",
+       "test-without-building",
+       "-project",
+       "${RIDGESHOT_HARNESS_PROJECT}",
+       "-scheme",
+       "RidgeshotShotHarness",
+       "-destination",
+       "platform=iOS Simulator,id={udid}",
+       "-only-testing:RidgeshotShotUITests/IMessageCaptureUITests/testOpenRidgeshotInMessages",
+       "-derivedDataPath",
+       "${RIDGESHOT_HARNESS_DD}",
+       "CODE_SIGNING_ALLOWED=NO"
+      ],
+      "ready": "RIDGESHOT-OPENED",
+      "timeoutS": 150
+     }
+    },
+    {
+     "name": "take-turn",
+     "seed": [
+      {
+       "domain": "com.blainemiller.ridgeshot.messages",
+       "key": "ridgeshotIMessageScreenshotMode",
+       "kind": "string",
+       "value": "landing-take-turn"
+      }
+     ],
+     "settleMs": 10000,
+     "pickLargest": {
+      "windowS": 16,
+      "intervalS": 2
+     },
+     "steps": [
+      {
+       "do": "terminate",
+       "app": "com.blainemiller.ridgeshot"
+      }
+     ],
+     "background": {
+      "cmd": [
+       "xcodebuild",
+       "test-without-building",
+       "-project",
+       "${RIDGESHOT_HARNESS_PROJECT}",
+       "-scheme",
+       "RidgeshotShotHarness",
+       "-destination",
+       "platform=iOS Simulator,id={udid}",
+       "-only-testing:RidgeshotShotUITests/IMessageCaptureUITests/testOpenRidgeshotInMessages",
+       "-derivedDataPath",
+       "${RIDGESHOT_HARNESS_DD}",
+       "CODE_SIGNING_ALLOWED=NO"
+      ],
+      "ready": "RIDGESHOT-OPENED",
+      "timeoutS": 150
+     }
+    },
+    {
+     "name": "gameplay",
+     "seed": [
+      {
+       "domain": "com.blainemiller.ridgeshot.messages",
+       "key": "ridgeshotIMessageScreenshotMode",
+       "kind": "string",
+       "value": "expanded-gameplay"
+      }
+     ],
+     "settleMs": 10000,
+     "pickLargest": {
+      "windowS": 16,
+      "intervalS": 2
+     },
+     "steps": [
+      {
+       "do": "terminate",
+       "app": "com.blainemiller.ridgeshot"
+      }
+     ],
+     "background": {
+      "cmd": [
+       "xcodebuild",
+       "test-without-building",
+       "-project",
+       "${RIDGESHOT_HARNESS_PROJECT}",
+       "-scheme",
+       "RidgeshotShotHarness",
+       "-destination",
+       "platform=iOS Simulator,id={udid}",
+       "-only-testing:RidgeshotShotUITests/IMessageCaptureUITests/testOpenRidgeshotInMessages",
+       "-derivedDataPath",
+       "${RIDGESHOT_HARNESS_DD}",
+       "CODE_SIGNING_ALLOWED=NO"
+      ],
+      "ready": "RIDGESHOT-OPENED",
+      "timeoutS": 150
+     }
+    },
+    {
+     "name": "game-over",
+     "seed": [
+      {
+       "domain": "com.blainemiller.ridgeshot.messages",
+       "key": "ridgeshotIMessageScreenshotMode",
+       "kind": "string",
+       "value": "game-over-bubble"
+      }
+     ],
+     "settleMs": 10000,
+     "pickLargest": {
+      "windowS": 16,
+      "intervalS": 2
+     },
+     "steps": [
+      {
+       "do": "terminate",
+       "app": "com.blainemiller.ridgeshot"
+      }
+     ],
+     "background": {
+      "cmd": [
+       "xcodebuild",
+       "test-without-building",
+       "-project",
+       "${RIDGESHOT_HARNESS_PROJECT}",
+       "-scheme",
+       "RidgeshotShotHarness",
+       "-destination",
+       "platform=iOS Simulator,id={udid}",
+       "-only-testing:RidgeshotShotUITests/IMessageCaptureUITests/testOpenRidgeshotInMessages",
+       "-derivedDataPath",
+       "${RIDGESHOT_HARNESS_DD}",
+       "CODE_SIGNING_ALLOWED=NO"
+      ],
+      "ready": "RIDGESHOT-OPENED",
+      "timeoutS": 150
+     }
+    }
+   ],
+   "content": true
+  }
+ ],
+ "scenes": [
+  {
+   "name": "menu",
+   "settleMs": 6000,
+   "steps": [
+    {
+     "do": "launch",
+     "app": "com.blainemiller.ridgeshot -ridgeshotScreenshotRoute menu {locale_args}"
+    }
+   ]
+  },
+  {
+   "name": "scope-aim",
+   "settleMs": 9000,
+   "steps": [
+    {
+     "do": "launch",
+     "app": "com.blainemiller.ridgeshot -ridgeshotScreenshotRoute scope-aim {locale_args}"
+    }
+   ]
+  },
+  {
+   "name": "gameplay-olympic",
+   "settleMs": 9000,
+   "steps": [
+    {
+     "do": "launch",
+     "app": "com.blainemiller.ridgeshot -ridgeshotScreenshotRoute game-olympic {locale_args}"
+    }
+   ]
+  },
+  {
+   "name": "gameplay-animals",
+   "settleMs": 9000,
+   "steps": [
+    {
+     "do": "launch",
+     "app": "com.blainemiller.ridgeshot -ridgeshotScreenshotRoute game-animals {locale_args}"
+    }
+   ]
+  },
+  {
+   "name": "results",
+   "settleMs": 6000,
+   "steps": [
+    {
+     "do": "launch",
+     "app": "com.blainemiller.ridgeshot -ridgeshotScreenshotRoute results {locale_args}"
+    }
+   ]
+  }
+ ]
+}

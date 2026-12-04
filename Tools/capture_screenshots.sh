@@ -42,7 +42,7 @@ source "$SHARED/screenshots/capture-lib.sh"
 BUNDLE_ID="com.blainemiller.ridgeshot"
 EXT_BUNDLE="com.blainemiller.ridgeshot.messages"
 STUB_KEY="ridgeshotIMessageScreenshotMode"
-OUT="$ROOT/screenshots"
+OUT="${SHOTS_OUT:-$ROOT/screenshots}"
 WORK="${RIDGESHOT_SHOT_WORK:-${TMPDIR:-/tmp}/ridgeshot-shots}"   # outside iCloud
 APP_DD="$WORK/dd-app"
 HARNESS_DIR="$ROOT/Tools/iMessageHarness"
