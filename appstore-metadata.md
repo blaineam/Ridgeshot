@@ -94,7 +94,7 @@ marksman,rifle,sniper,shooting,target,scope,reticle,hunt,wildlife,wind,olympic,1
 Read the wind. Trust the reticle. Place one clean shot at 600 yards. Olympic rings, walking wildlife, and full iMessage 1v1 — your move is in the bubble.
 
 ## whats_new
-Fixed a crash that could happen when the audio output changed — for example plugging in headphones or switching to AirPlay — while Ridgeshot was in the background. Sound effects and music now wait for the audio hardware to come back instead of stopping the app.
+New: Play with friends. Choose Play with friends from the main menu, then share the invite link or QR code. Your friend taps it and joins your turn-based match right away, with no account needed, using the same 3D range you already know. If the connection drops you will see a clear banner. Game Center and iMessage matches work just like before.
 
 ## marketing_url
 https://wemiller.com/apps/ridgeshot/
