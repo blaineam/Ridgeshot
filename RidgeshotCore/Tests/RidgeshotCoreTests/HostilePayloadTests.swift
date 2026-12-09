@@ -48,4 +48,35 @@ final class HostilePayloadTests: XCTestCase {
     func testOlympicScoreNaNDoesNotTrap() {
         XCTAssertEqual(Scoring.olympicScore(hitRadiusMeters: .nan), 0)
     }
+
+    // MARK: Pass 3 (second auditor)
+
+    private func shot(target: TargetKind, wind: Wind = Wind(headingRadians: 0, speedMetersPerSecond: 1)) -> Shot {
+        let st = ShotStation(distanceMeters: 200, target: target, wind: wind, sceneTheme: .alpineMeadow)
+        return Shot(endIndex: 0, shotIndex: 0, station: st, chosenHoldoverYards: 200,
+                    aimOffset: AimOffset(xMeters: 0, yMeters: 0), hitPoint: HitPoint(xMeters: 0, yMeters: 0),
+                    score: 10, holdSeconds: 1)
+    }
+
+    private func decodeMatch(mode: TargetMode, shot: Shot) throws -> Match {
+        var m = Match(format: .quickfire, player1: .localGuest, player2: .localChallenger, targetMode: mode)
+        m.shotsByPlayer[.one] = [shot]
+        return try JSONDecoder().decode(Match.self, from: JSONEncoder().encode(m))
+    }
+
+    func testAnimalShotInNonAnimalMatchIsRejected() {
+        XCTAssertThrowsError(try decodeMatch(mode: .olympic, shot: shot(target: .foamWhitetail)))
+        XCTAssertThrowsError(try decodeMatch(mode: .steelOnly, shot: shot(target: .foamBoar)))
+        XCTAssertNoThrow(try decodeMatch(mode: .olympic, shot: shot(target: .olympic)))
+        XCTAssertNoThrow(try decodeMatch(mode: .animalsOnly, shot: shot(target: .foamTurkey)))
+    }
+
+    func testAbsurdWindInShotIsRejected() {
+        XCTAssertThrowsError(try decodeMatch(mode: .olympic,
+            shot: shot(target: .olympic, wind: Wind(headingRadians: 0, speedMetersPerSecond: 1e300))))
+        XCTAssertThrowsError(try decodeMatch(mode: .olympic,
+            shot: shot(target: .olympic, wind: Wind(headingRadians: 1e300, speedMetersPerSecond: 1))))
+        XCTAssertNoThrow(try decodeMatch(mode: .olympic,
+            shot: shot(target: .olympic, wind: Wind(headingRadians: .pi / 2, speedMetersPerSecond: 5))))
+    }
 }

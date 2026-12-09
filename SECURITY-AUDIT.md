@@ -14,6 +14,8 @@
 | 4 | Medium | Leaderboards | Opponent-authored payload could carry forged local-player shots (score, distance) that feed Game Center season/accuracy boards; shot scores/geometry/counts now bounded |
 | 5 | Medium | Codec | `MatchPayloadCodec` had no input or output size limits (LZFSE 8x expansion on arbitrary link data); capped |
 | 6 | Low | Decode | Unbounded player/id strings and relay JSON text; truncated/capped. `Scoring.olympicScore` NaN trap guarded |
+| 7 | Medium | Age gate | Second audit: opponent-shot replay swaps the scene to the shot's own `station.target`; a Match with a non-animal mode (passes `ContentGate.isMatchPlayable`) could carry an animal-target shot and show 3D animals to a non-verified user. `Match` decode now rejects it. Legacy in-flight matches in the dropped "standard" mixed mode that recorded animal shots no longer decode (acceptable) |
+| 8 | Low | Decode | Second audit: shot `station.wind` was unbounded (1e308 speed/heading reached `BulletPhysics.trajectory` and SceneKit); now finite and bounded in `Shot.isWithinBounds` |
 
 Regression tests: `RidgeshotCore/Tests/RidgeshotCoreTests/HostilePayloadTests.swift` (not yet run).
 
@@ -29,3 +31,4 @@ See `knox.config.mjs` acceptedRisks (no payload authentication, legacy raw-JSON 
 | Date | Commit | Passes | Result |
 |------|--------|--------|--------|
 | 2026-12-09 | see branch sec-audit-2026-12 | 2 | fixes applied, unbuilt |
+| 2026-12-09 | second independent audit, same branch | 2 | findings 7-8 fixed; `swift test` in RidgeshotCore green (121 tests); app targets unbuilt |

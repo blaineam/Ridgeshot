@@ -75,6 +75,11 @@ extension Shot {
               (0...100_000).contains(endIndex), (0...100_000).contains(shotIndex),
               station.distanceMeters.isFinite, (0...5_000).contains(station.distanceMeters),
               holdSeconds.isFinite, (0...10_000).contains(holdSeconds) else { return false }
+        // Wind feeds BulletPhysics.trajectory / the replay scene (Float casts, SceneKit
+        // actions), so a forged 1e308 speed or heading must not get that far.
+        guard station.wind.headingRadians.isFinite, abs(station.wind.headingRadians) <= 1_000,
+              station.wind.speedMetersPerSecond.isFinite, abs(station.wind.speedMetersPerSecond) <= 100
+        else { return false }
         for v in [aimOffset.xMeters, aimOffset.yMeters, hitPoint.xMeters, hitPoint.yMeters] {
             guard v.isFinite, abs(v) <= 100_000 else { return false }
         }

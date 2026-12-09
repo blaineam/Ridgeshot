@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   indices, shot counts, scores and geometry and bounds string lengths; shot-script wire decoding and
   replay are bounded; payload size is capped before base64/LZFSE work. Opponent-forged scores can no
   longer exceed legal ranges before reaching leaderboard submission.
+- Closed an age-gate bypass in hostile match data: a payload marked Olympic/Steel/Bottle could carry
+  a recorded opponent shot at an animal target, and the opponent-shot replay swaps the scene to that
+  shot's station, so a non-verified user could be shown 3D animal targets. `Match` decode now rejects
+  animal-target shots in a non-animal match. Shot wind speed/heading is also range-checked (a forged
+  1e308 wind fed the replay trajectory and SceneKit).
 
 ## [1.3.7]
 
