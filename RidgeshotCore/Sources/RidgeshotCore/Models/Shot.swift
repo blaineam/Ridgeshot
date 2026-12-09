@@ -64,3 +64,20 @@ public struct HitPoint: Codable, Sendable, Equatable {
     }
     public var radiusMeters: Double { (xMeters * xMeters + yMeters * yMeters).squareRoot() }
 }
+
+extension Shot {
+    /// Range check for a shot decoded from an untrusted payload: bounded score
+    /// and finite, sane geometry. Keeps a forged payload from inflating a
+    /// leaderboard value or feeding NaN/huge doubles into later Int conversions.
+    var isWithinBounds: Bool {
+        guard (0...15).contains(score),
+              (-100_000...100_000).contains(chosenHoldoverYards),
+              (0...100_000).contains(endIndex), (0...100_000).contains(shotIndex),
+              station.distanceMeters.isFinite, (0...5_000).contains(station.distanceMeters),
+              holdSeconds.isFinite, (0...10_000).contains(holdSeconds) else { return false }
+        for v in [aimOffset.xMeters, aimOffset.yMeters, hitPoint.xMeters, hitPoint.yMeters] {
+            guard v.isFinite, abs(v) <= 100_000 else { return false }
+        }
+        return true
+    }
+}

@@ -16,6 +16,9 @@ enum ShooterMsg: GameMessage, Equatable {
     case rematch
     case unknown(String)
 
+    /// Largest Match / Shot JSON text accepted from a peer.
+    static let maxJSONTextBytes = 256 * 1024
+
     private enum K: String, CodingKey { case k, t, name, game, match, script, shot }
 
     init(from d: Decoder) throws {
@@ -23,10 +26,19 @@ enum ShooterMsg: GameMessage, Equatable {
         guard try c.decode(String.self, forKey: .k) == "shooter" else { self = .unknown("?"); return }
         switch try c.decode(String.self, forKey: .t) {
         case "hello": self = .hello(name: try c.decodeIfPresent(String.self, forKey: .name) ?? "")
-        case "start": self = .start(game: try c.decode(String.self, forKey: .game), match: try c.decode(String.self, forKey: .match))
+        case "start":
+            let game = try c.decode(String.self, forKey: .game)
+            let match = try c.decode(String.self, forKey: .match)
+            guard game.utf8.count <= 64, match.utf8.count <= Self.maxJSONTextBytes else { self = .unknown("oversize"); return }
+            self = .start(game: game, match: match)
         case "shot":
             let raw = try c.decodeIfPresent([[Double]].self, forKey: .script) ?? []
-            self = .shot(script: raw.compactMap(ShotSegment.init(wire:)), shot: try c.decode(String.self, forKey: .shot))
+            let shot = try c.decode(String.self, forKey: .shot)
+            // Peer-controlled: bound the script and shot text before any replay work.
+            guard raw.count <= ShotSegment.maxSegments, shot.utf8.count <= Self.maxJSONTextBytes else {
+                self = .unknown("oversize"); return
+            }
+            self = .shot(script: raw.compactMap(ShotSegment.init(wire:)), shot: shot)
         case "rematch": self = .rematch
         case let other: self = .unknown(other)
         }

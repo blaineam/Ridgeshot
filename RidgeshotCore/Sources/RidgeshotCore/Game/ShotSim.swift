@@ -26,8 +26,20 @@ public struct ShotSegment: Codable, Sendable, Equatable {
 
     /// Wire form used by the web client: `[n, ax, ay, action, aid]`.
     public var wireArray: [Double] { [Double(n), ax, ay, Double(action), Double(aid)] }
+    /// Largest tick count one segment (and the whole script) may carry.
+    public static let maxTicks = 36_000          // 10 minutes at 60 Hz
+    /// Largest number of segments accepted from the wire.
+    public static let maxSegments = 20_000
+
+    /// Wire-decode. Peer-supplied doubles never reach `Int(_:)` unchecked
+    /// (`Int(1e300)` / `Int(.nan)` trap), and out-of-range values drop the
+    /// segment so the replay mismatches and the shot is rejected.
     public init?(wire a: [Double]) {
-        guard a.count == 5 else { return nil }
+        guard a.count == 5, a.allSatisfy(\.isFinite),
+              (0...Double(Self.maxTicks)).contains(a[0]),
+              (0...2).contains(a[3]),
+              abs(a[4]) <= 100_000,
+              abs(a[1]) <= 1_000, abs(a[2]) <= 1_000 else { return nil }
         self.init(n: Int(a[0]), ax: a[1], ay: a[2], action: Int(a[3]), aid: Int(a[4]))
     }
 }
@@ -105,8 +117,15 @@ public enum ShotNet {
     public static func replay(station: ShotStation, endIndex: Int, shotIndex: Int,
                               seed: UInt64, script: [ShotSegment]) -> Shot? {
         let sim = ShotSim(station: station, endIndex: endIndex, shotIndex: shotIndex, seed: seed)
+        // Untrusted script: bound total work (a huge `n` with no begin action
+        // would otherwise spin forever) and reject non-finite / absurd aim.
+        guard script.count <= ShotSegment.maxSegments else { return nil }
+        var budget = ShotSegment.maxTicks
         outer: for seg in script {
             guard seg.n > 0 else { continue }
+            guard seg.ax.isFinite, seg.ay.isFinite, abs(seg.ax) <= 1_000, abs(seg.ay) <= 1_000 else { return nil }
+            guard seg.n <= budget else { return nil }
+            budget -= seg.n
             for i in 0..<seg.n {
                 sim.step(ax: seg.ax, ay: seg.ay, action: i == 0 ? seg.action : 0, aid: seg.aid)
                 if sim.stage == .fired { break outer }

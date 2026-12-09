@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Hardened decoding of hostile match data (iMessage bubble, `ridgeshot://` link, Game Center
+  match data, cross-play relay). A crafted payload could crash the app (integer overflow or
+  out-of-range index from `endIndex`/`shotIndex`, `Int()` of a huge or NaN double in a cross-play
+  shot script) or hang it (a shot script with a giant tick count). `Match` decode now range-checks
+  indices, shot counts, scores and geometry and bounds string lengths; shot-script wire decoding and
+  replay are bounded; payload size is capped before base64/LZFSE work. Opponent-forged scores can no
+  longer exceed legal ranges before reaching leaderboard submission.
+
 ### Added
 
 - **Play with friends (invite by link).** A new main-menu entry hosts a turn-based
