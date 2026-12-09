@@ -5,7 +5,7 @@ All notable changes to Ridgeshot will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.3.8] - 2026-12-09
 
 ### Security
 
@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   indices, shot counts, scores and geometry and bounds string lengths; shot-script wire decoding and
   replay are bounded; payload size is capped before base64/LZFSE work. Opponent-forged scores can no
   longer exceed legal ranges before reaching leaderboard submission.
+
+## [1.3.7]
 
 ### Added
 
