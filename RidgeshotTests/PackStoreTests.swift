@@ -151,12 +151,11 @@ final class PackStoreTests: XCTestCase {
     }
 }
 
-@MainActor
 final class RangeSelectionTests: AgeGateIsolatedTestCase {
-    private var snapshot: SharedKeysSnapshot!
-    private var packDefaults: ScratchDefaults!
-    private var savedRange: Any?
-    private static let rangeKey = "ridgeshot.preferredRange"
+    nonisolated(unsafe) private var snapshot: SharedKeysSnapshot!
+    nonisolated(unsafe) private var packDefaults: ScratchDefaults!
+    nonisolated(unsafe) private var savedRange: Any?
+    nonisolated private static let rangeKey = "ridgeshot.preferredRange"
 
     override func setUp() {
         super.setUp()
@@ -172,7 +171,7 @@ final class RangeSelectionTests: AgeGateIsolatedTestCase {
         super.tearDown()
     }
 
-    private func session(adult: Bool, unlocked: Set<PackID>) -> GameSession {
+    @MainActor private func session(adult: Bool, unlocked: Set<PackID>) -> GameSession {
         AgeGateStore.saveStatus(adult ? .adultVerified : .notAdult)
         let s = GameSession(ageGate: AgeGateService(requester: MockAgeRangeRequester()),
                             soloBests: SoloPersonalBests(defaults: packDefaults.defaults, keyPrefix: "test.solo"))
@@ -183,9 +182,9 @@ final class RangeSelectionTests: AgeGateIsolatedTestCase {
         return s
     }
 
-    private func routed(_ s: GameSession) -> Match? { if case .game(let m) = s.route { return m }; return nil }
+    @MainActor private func routed(_ s: GameSession) -> Match? { if case .game(let m) = s.route { return m }; return nil }
 
-    func testLockedRangeIsNeverUsedButTheChoiceIsKept() {
+    @MainActor func testLockedRangeIsNeverUsedButTheChoiceIsKept() {
         let s = session(adult: true, unlocked: [])
         s.preferredRange = .ladder
         XCTAssertNil(s.effectiveRange)
@@ -194,7 +193,7 @@ final class RangeSelectionTests: AgeGateIsolatedTestCase {
         XCTAssertNil(routed(s)?.rangePack)
     }
 
-    func testUnlockedRangeSeedsTheMatch() {
+    @MainActor func testUnlockedRangeSeedsTheMatch() {
         let s = session(adult: true, unlocked: [.ladder])
         s.preferredRange = .ladder
         s.startSoloMatch(format: .quickfire)
@@ -203,19 +202,19 @@ final class RangeSelectionTests: AgeGateIsolatedTestCase {
         XCTAssertEqual(routed(s)?.rangePack, "ladder")
     }
 
-    func testIncomingRangeMatchPlaysWithoutOwningThePack() {
+    @MainActor func testIncomingRangeMatchPlaysWithoutOwningThePack() {
         let s = session(adult: true, unlocked: [])
         s.enterIMessageMatch(Match(format: .quickfire, player1: .localGuest, player2: .localChallenger, rangePack: "crosswind"))
         XCTAssertEqual(routed(s)?.rangePack, "crosswind", "a joiner must never be gated")
     }
 
-    func testRematchKeepsTheRangeOnlyForAnOwner() {
+    @MainActor func testRematchKeepsTheRangeOnlyForAnOwner() {
         let m = Match(format: .quickfire, player1: .localGuest, player2: .localChallenger, rangePack: "ladder")
         XCTAssertEqual(session(adult: true, unlocked: [.ladder]).rangeForNewMatch(from: m), "ladder")
         XCTAssertNil(session(adult: true, unlocked: []).rangeForNewMatch(from: m))
     }
 
-    func testRangeSoloRoundKeepsALocalBestAndSkipsTheBoards() {
+    @MainActor func testRangeSoloRoundKeepsALocalBestAndSkipsTheBoards() {
         let s = session(adult: true, unlocked: [.ladder])
         var m = Match(format: .quickfire, player1: .localGuest, player2: .soloGhost, rangePack: "ladder")
         m.outcome = .player1Won
@@ -228,7 +227,7 @@ final class RangeSelectionTests: AgeGateIsolatedTestCase {
         XCTAssertEqual(s.route, .results(m))
     }
 
-    func testLockedTracerFallsBackToAmberWithoutLosingTheChoice() {
+    @MainActor func testLockedTracerFallsBackToAmberWithoutLosingTheChoice() {
         SharedDefaults.resolved.set("teal", forKey: "bulletTrailColor")
         XCTAssertEqual(BulletTrailColor.current(), .amber)
         XCTAssertEqual(SharedDefaults.resolved.string(forKey: "bulletTrailColor"), "teal")
@@ -238,7 +237,7 @@ final class RangeSelectionTests: AgeGateIsolatedTestCase {
         XCTAssertEqual(BulletTrailColor.current(), .amber, "only the Tracers pack unlocks tracers")
     }
 
-    func testOpponentNeverReceivesPaidTracers() {
+    @MainActor func testOpponentNeverReceivesPaidTracers() {
         SharedDefaults.resolved.set("amber", forKey: "bulletTrailColor")
         for _ in 0..<300 {
             var p1 = Player.localGuest
@@ -249,7 +248,7 @@ final class RangeSelectionTests: AgeGateIsolatedTestCase {
         XCTAssertEqual(Set(BulletTrailColor.freeCases.map(\.rawValue)), Set(GearCatalog.freeTracers))
     }
 
-    func testStockFinishAppliesOnlyWhenOwned() {
+    @MainActor func testStockFinishAppliesOnlyWhenOwned() {
         SharedDefaults.resolved.set("gold", forKey: RifleFinish.key)
         var p = Player.localGuest
         let standard = p.rifleColorHex

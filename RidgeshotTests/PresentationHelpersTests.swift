@@ -41,7 +41,7 @@ final class PresentationHelpersTests: XCTestCase {
     }
 
     func testRawValuesArePinnedStorageKeys() {
-        XCTAssertEqual(BulletTrailColor.allCases.map(\.rawValue), ["amber", "green", "red", "white", "blue"])
+        XCTAssertEqual(BulletTrailColor.allCases.map(\.rawValue), ["amber", "green", "red", "white", "blue", "orange", "teal", "pink", "gold", "cyan"])
     }
 
     // MARK: - Units
