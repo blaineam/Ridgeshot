@@ -20,7 +20,8 @@ final class PresentationHelpersTests: XCTestCase {
     func testDifferentFromCanReachEveryOtherColour() {
         var seen = Set<BulletTrailColor>()
         for _ in 0..<400 { seen.insert(BulletTrailColor.differentFrom(.amber)) }
-        XCTAssertEqual(seen, Set(BulletTrailColor.allCases).subtracting([.amber]))
+        // Random opponent colours are always free ones: a paid tracer is never handed out.
+        XCTAssertEqual(seen, Set(BulletTrailColor.freeCases).subtracting([.amber]))
     }
 
     func testStampDistinctColoursEvenWhenBothStartEqual() {

@@ -24,6 +24,18 @@
              game too.
            * Pending-outgoing-turn payload bridge — see
              Shared/IMessageMatchBridge.swift. -->
+    <!-- Optional packs. The Player Won subscription entitlement is shared
+         between the Miller games through this keychain access group (Apple's
+         own signed transaction, re-verified by every app). The key-value
+         store carries the one-time free pack pick to the player's other
+         devices. The iCloud key-value capability must be enabled on the
+         com.blainemiller.ridgeshot App ID (automatic signing adds it). -->
+    <key>keychain-access-groups</key>
+    <array>
+        <string>$(AppIdentifierPrefix)com.blainemiller.suite</string>
+    </array>
+    <key>com.apple.developer.ubiquity-kvstore-identifier</key>
+    <string>$(TeamIdentifierPrefix)$(CFBundleIdentifier)</string>
     <key>com.apple.security.application-groups</key>
     <array>
         <string>group.com.blainemiller.ridgeshot</string>

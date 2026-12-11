@@ -122,13 +122,16 @@ final class CrossPlayModel: ObservableObject {
     // MARK: host actions
 
     /// Host taps Start (or Play again): seed a fresh match and tell everyone.
+    /// The range pack for each game this host creates (nil = free random range).
+    var rangeProvider: () -> String? = { nil }
+
     func hostStart() {
         guard lobby.isHost, lobby.isConnected else { return }
         var p1 = Player(id: "tether.one", displayName: lobby.displayName,
                         rifleColorHex: localTemplate.rifleColorHex, trailColorRaw: localTemplate.trailColorRaw)
         var p2 = Player(id: "tether.two", displayName: guestName ?? lobby.guests.first?.name ?? String(localized: "Friend"))
         BulletTrailColor.stampDistinctColors(p1: &p1, p2: &p2)
-        let m = Match(format: format, player1: p1, player2: p2, targetMode: targetMode)
+        let m = Match(format: format, player1: p1, player2: p2, targetMode: targetMode, rangePack: rangeProvider())
         mySlot = .one
         beginMatch(m)
         sendMatch(m)

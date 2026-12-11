@@ -59,6 +59,11 @@ public struct Match: Codable, Sendable, Equatable, Identifiable {
     /// Stored on the match itself (not as a local preference) so both clients
     /// in an online match agree on what they're shooting at.
     public var targetMode: TargetMode
+    /// Slug of the curated range pack this match is shot on (`PackID` raw
+    /// value), or nil for the free random range. Stored on the match so every
+    /// client builds the identical stations, and so a joiner plays it without
+    /// owning the pack: only the player who CREATES the match needs it.
+    public var rangePack: String?
     /// iMessage participant UUID of whoever originated the match (the
     /// sender of the first bubble). Stamped by the iMessage extension
     /// when `.createMatch` fires, then carried in every subsequent
@@ -76,7 +81,8 @@ public struct Match: Codable, Sendable, Equatable, Identifiable {
         player2: Player,
         targetMode: TargetMode = .olympic,
         rangeSeed: UInt64 = .random(in: .min ... .max),
-        iMessageOriginatorId: String? = nil
+        iMessageOriginatorId: String? = nil,
+        rangePack: String? = nil
     ) {
         self.id = id
         self.format = format
@@ -90,6 +96,7 @@ public struct Match: Codable, Sendable, Equatable, Identifiable {
         self.rangeSeed = rangeSeed
         self.targetMode = targetMode
         self.iMessageOriginatorId = iMessageOriginatorId
+        self.rangePack = rangePack
     }
 
     // Custom Codable to keep older JSON payloads (no targetMode) decodable —
@@ -101,7 +108,7 @@ public struct Match: Codable, Sendable, Equatable, Identifiable {
     private enum CodingKeys: String, CodingKey {
         case id, format, player1, player2, endIndex, shotIndex
         case currentShooter, shotsByPlayer, outcome, rangeSeed, targetMode
-        case iMessageOriginatorId
+        case iMessageOriginatorId, rangePack
     }
 
     public init(from decoder: Decoder) throws {
@@ -132,6 +139,8 @@ public struct Match: Codable, Sendable, Equatable, Identifiable {
         // every Game Center match and on iMessage bubbles from earlier
         // builds; those fall back to other slot-resolution paths.
         self.iMessageOriginatorId = try c.decodeIfPresent(String.self, forKey: .iMessageOriginatorId)
+        // Optional: absent on every match from a build before range packs.
+        self.rangePack = try c.decodeIfPresent(String.self, forKey: .rangePack)
     }
 
     public func player(at slot: PlayerSlot) -> Player {
@@ -188,6 +197,13 @@ public struct Match: Codable, Sendable, Equatable, Identifiable {
     public var isSolo: Bool {
         player2.id == Player.soloGhost.id
     }
+
+    /// Ranges from a pack change distances and wind, so their scores are not
+    /// comparable with the free random range. They never feed the Game Center
+    /// boards or the cumulative stats that roll up to them; each range keeps
+    /// its own local personal best instead. (Owner rule: nothing paid may
+    /// become an edge on a ranked board.)
+    public var countsForGlobalBoards: Bool { rangePack == nil }
 }
 
 public enum PlayerSlot: String, Codable, Sendable, CaseIterable {

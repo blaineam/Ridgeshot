@@ -536,9 +536,13 @@ struct GameView: View {
         // the match origin is `.gameCenter`. Pass-and-play counts BOTH
         // shooters as the local player (same device, same Game Center
         // identity), which is the right behaviour for these boards too.
+        // Pack ranges fix distance and wind, so their shots never reach the
+        // boards (see `Match.countsForGlobalBoards`).
         let landedShot = shot
-        Task { @MainActor in
-            await session.gameCenter.submitShot(landedShot)
+        if match.countsForGlobalBoards {
+            Task { @MainActor in
+                await session.gameCenter.submitShot(landedShot)
+            }
         }
 
         let recordedScript = shotEngine?.recordedScript ?? []

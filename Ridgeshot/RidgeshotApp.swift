@@ -40,6 +40,15 @@ struct RidgeshotApp: App {
                 .environmentObject(units)
                 .preferredColorScheme(.dark)
                 .task {
+                    #if DEBUG
+                    if !UITestMode.isActive {
+                        PackStore.shared.attachPlayerWon(PlayerWonEntitlement.make())
+                        PackStore.shared.start()
+                    }
+                    #else
+                    PackStore.shared.attachPlayerWon(PlayerWonEntitlement.make())
+                    PackStore.shared.start()
+                    #endif
                     MainThreadWatchdog.start()
                     await session.bootstrap()
                     audio.startAmbient()
@@ -61,6 +70,11 @@ struct RidgeshotApp: App {
                 // background-replay crash).
                 .onChange(of: scenePhase) { _, newPhase in
                     session.setScenePhaseActive(newPhase == .active)
+                    #if DEBUG
+                    if newPhase == .active, !UITestMode.isActive { Task { await PackStore.shared.refresh() } }
+                    #else
+                    if newPhase == .active { Task { await PackStore.shared.refresh() } }
+                    #endif
                 }
         }
     }

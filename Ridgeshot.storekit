@@ -1,0 +1,102 @@
+{
+  "identifier": "R1DG35H0",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "1.99",
+      "familyShareable": true,
+      "internalID": "RS_STOCKS",
+      "localizations": [
+        {
+          "description": "Five rifle stock finishes",
+          "displayName": "Rifle Stocks",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.blainemiller.ridgeshot.pack.stocks",
+      "referenceName": "Rifle Stocks",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "1.99",
+      "familyShareable": true,
+      "internalID": "RS_TRACERS",
+      "localizations": [
+        {
+          "description": "Five more tracer colours",
+          "displayName": "Tracers",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.blainemiller.ridgeshot.pack.tracers",
+      "referenceName": "Tracers",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "1.99",
+      "familyShareable": true,
+      "internalID": "RS_LADDER",
+      "localizations": [
+        {
+          "description": "Eight calm shots from 100 to 800 yards",
+          "displayName": "Distance Ladder",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.blainemiller.ridgeshot.pack.ladder",
+      "referenceName": "Distance Ladder",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "1.99",
+      "familyShareable": true,
+      "internalID": "RS_CROSSWIND",
+      "localizations": [
+        {
+          "description": "One distance, swinging wind",
+          "displayName": "Crosswind Course",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.blainemiller.ridgeshot.pack.crosswind",
+      "referenceName": "Crosswind Course",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "1.99",
+      "familyShareable": true,
+      "internalID": "RS_STEELRUN",
+      "localizations": [
+        {
+          "description": "Steel plates from 200 to 700 yards",
+          "displayName": "Steel Run",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.blainemiller.ridgeshot.pack.steelrun",
+      "referenceName": "Steel Run",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "1.99",
+      "familyShareable": true,
+      "internalID": "RS_NIGHTFALL",
+      "localizations": [
+        {
+          "description": "A range after dark",
+          "displayName": "Nightfall",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.blainemiller.ridgeshot.pack.nightfall",
+      "referenceName": "Nightfall",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {},
+  "subscriptionGroups": [],
+  "version": {
+    "major": 4,
+    "minor": 0
+  }
+}

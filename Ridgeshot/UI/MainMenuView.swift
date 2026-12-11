@@ -11,6 +11,8 @@ struct MainMenuView: View {
     @Environment(\.horizontalSizeClass) private var hSizeClass
     @State private var selectedFormat: MatchFormat = .classic
     @State private var showSettings = false
+    @State private var showPacks = false
+    @ObservedObject private var packs = PackStore.shared
     // Default to `true` so the title and buttons render at their final state
     // on first appear — NO animate-in. The animate-in transition was holding
     // ResultsView in the view tree for an extra 500ms during the Menu route
@@ -56,6 +58,10 @@ struct MainMenuView: View {
         .sheet(isPresented: $showSettings) {
             SettingsView()
                 .presentationDetents([.medium, .large])
+        }
+        .sheet(isPresented: $showPacks) {
+            PackSheet(isPresented: $showPacks)
+                .environmentObject(session.ageGate)
         }
     }
 
@@ -276,6 +282,9 @@ struct MainMenuView: View {
             // visible-and-changeable at the moment of choosing how to
             // play.
             TargetModePicker(selection: $session.preferredTargetMode, accent: brass)
+            RangePicker(selection: Binding(get: { session.effectiveRange }, set: { session.preferredRange = $0 }),
+                        unlocked: packs.unlocked, accent: brass,
+                        onLocked: { showPacks = true })
             FormatPicker(selection: $selectedFormat, accent: brass)
                 .padding(.bottom, 4)
         }
@@ -607,6 +616,75 @@ private struct TargetModePicker: View {
         case .steelOnly:   return "circle.hexagongrid.fill"
         case .bottleBlast: return "wineglass.fill"
         }
+    }
+}
+
+/// Range picker: the free random range plus the curated range packs. A
+/// locked range stays visible with a lock and opens the pack sheet; it never
+/// blocks anything else. Only the player who STARTS a match needs the pack.
+private struct RangePicker: View {
+    @Binding var selection: PackID?
+    let unlocked: Set<PackID>
+    let accent: Color
+    let onLocked: () -> Void
+    @EnvironmentObject private var haptics: HapticsManager
+    @EnvironmentObject private var ageGate: AgeGateService
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("RANGE")
+                    .font(.caption2.bold())
+                    .tracking(2)
+                    .foregroundStyle(.white.opacity(0.55))
+                Spacer()
+                Button("Packs") { haptics.uiTick(); onLocked() }
+                    .font(.caption.bold())
+                    .foregroundStyle(accent)
+                    .accessibilityIdentifier("menu.packs")
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    chip(title: Text("Random"), symbol: "dice", isSelected: selection == nil, id: "menu.range.random") {
+                        selection = nil
+                    }
+                    ForEach(ContentGate.allowedRangePacks(isAdultVerified: ageGate.isAdultVerified), id: \.self) { pack in
+                        let isOpen = unlocked.contains(pack)
+                        chip(title: Text(pack.title), symbol: isOpen ? pack.symbol : "lock.fill",
+                             isSelected: selection == pack, id: "menu.range.\(pack.rawValue)") {
+                            if isOpen { selection = pack } else { onLocked() }
+                        }
+                    }
+                }
+                .padding(.horizontal, 4)
+            }
+            .frame(height: 52)
+            Text("Applies to Solo round, Pass-and-play and Play with friends. Scores on pack ranges stay on this device.")
+                .font(.caption2)
+                .foregroundStyle(.white.opacity(0.5))
+        }
+    }
+
+    private func chip(title: Text, symbol: String, isSelected: Bool, id: String, action: @escaping () -> Void) -> some View {
+        Button {
+            haptics.uiTick()
+            action()
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: symbol).font(.callout.bold())
+                title.font(.subheadline.bold())
+            }
+            .padding(.horizontal, 18)
+            .frame(height: 40)
+            .background(isSelected
+                        ? AnyShapeStyle(LinearGradient(colors: [accent, accent.opacity(0.7)], startPoint: .leading, endPoint: .trailing))
+                        : AnyShapeStyle(Color.white.opacity(0.08)))
+            .foregroundColor(isSelected ? .black : .white)
+            .clipShape(Capsule())
+            .overlay(Capsule().stroke(isSelected ? accent : .clear, lineWidth: 1.5))
+        }
+        .accessibilityIdentifier(id)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 

@@ -138,6 +138,46 @@ final class GameSession: ObservableObject {
         ContentGate.sanitizedTargetMode(preferredTargetMode, isAdultVerified: ageGate.isAdultVerified)
     }
 
+    /// The curated range the player picked for NEW matches, or nil for the
+    /// free random range. Only used when the pack is unlocked and any age
+    /// gate allows it (`effectiveRange`); the saved pick is never rewritten
+    /// when a pack locks, so it comes back with the pack.
+    @Published var preferredRange: PackID? {
+        didSet {
+            if let preferredRange {
+                UserDefaults.standard.set(preferredRange.rawValue, forKey: Self.rangeKey)
+            } else {
+                UserDefaults.standard.removeObject(forKey: Self.rangeKey)
+            }
+        }
+    }
+    private static let rangeKey = "ridgeshot.preferredRange"
+
+    /// Pack source the range check reads; injectable for tests.
+    var packStore: PackStore = .shared
+
+    /// Range pack every NEW match started here uses: the saved pick, run
+    /// through the age gate and the pack check. Only the player who CREATES
+    /// a match needs the pack; incoming matches never call this.
+    var effectiveRange: PackID? {
+        let allowed = ContentGate.sanitizedRange(preferredRange, isAdultVerified: ageGate.isAdultVerified)
+        guard PackAccess.canStartMatch(onRange: allowed, unlocked: packStore.unlocked) else { return nil }
+        return allowed
+    }
+
+    /// Local bests for curated ranges, one per pack and format.
+    static func rangeBests(for slug: String) -> SoloPersonalBests {
+        SoloPersonalBests(keyPrefix: "ridgeshot.rangeBest.\(slug)")
+    }
+
+    /// The range a rematch may keep: the old one when it is still allowed for
+    /// the local player, else the free random range.
+    func rangeForNewMatch(from match: Match) -> String? {
+        let pack = match.rangePack.flatMap(PackID.init(rawValue:))
+        let allowed = ContentGate.sanitizedRange(pack, isAdultVerified: ageGate.isAdultVerified)
+        return PackAccess.canStartMatch(onRange: allowed, unlocked: packStore.unlocked) ? allowed?.rawValue : nil
+    }
+
     init(
         ageGate: AgeGateService? = nil,
         soloBests: SoloPersonalBests = SoloPersonalBests(keyPrefix: "ridgeshot.solo.personalBest")
@@ -158,6 +198,7 @@ final class GameSession: ObservableObject {
         // holds) must not survive into a non-verified session.
         self.preferredTargetMode = ContentGate.sanitizedTargetMode(
             stored, isAdultVerified: self.ageGate.isAdultVerified)
+        self.preferredRange = UserDefaults.standard.string(forKey: Self.rangeKey).flatMap(PackID.init(rawValue:))
     }
 
     func completeTutorial() {
@@ -226,7 +267,8 @@ final class GameSession: ObservableObject {
             format: format,
             player1: p1,
             player2: p2,
-            targetMode: effectiveTargetMode
+            targetMode: effectiveTargetMode,
+            rangePack: effectiveRange?.rawValue
         )
         matchOrigin = .local
         currentGKMatch = nil
@@ -241,11 +283,13 @@ final class GameSession: ObservableObject {
     func startSoloMatch(format: MatchFormat) {
         var p1 = localPlayer
         p1.trailColorRaw = BulletTrailColor.current().rawValue
+        RifleFinish.stamp(&p1)
         let match = Match(
             format: format,
             player1: p1,
             player2: .soloGhost,
-            targetMode: effectiveTargetMode
+            targetMode: effectiveTargetMode,
+            rangePack: effectiveRange?.rawValue
         )
         matchOrigin = .local
         currentGKMatch = nil
@@ -350,6 +394,28 @@ final class GameSession: ObservableObject {
         // threshold-capped 1v1 totals) and wins stays online-only. The
         // per-shot boards (longest shot, ten-ring count) already fired
         // from GameView as each shot landed.
+        // A curated range pack (distances and wind are fixed, so scores are
+        // not comparable with the free random range) never touches Game
+        // Center or the cumulative stats that roll up to it. A solo round
+        // keeps a local best for that range; everything else just ends.
+        if !match.countsForGlobalBoards {
+            if match.isSolo, let slug = match.rangePack {
+                let bests = Self.rangeBests(for: slug)
+                let score = match.score(for: .one)
+                let isNewBest = bests.record(score: score, format: match.format, targetMode: .olympic)
+                lastSoloResult = SoloResult(score: score,
+                                            best: bests.best(format: match.format, targetMode: .olympic) ?? score,
+                                            isNewBest: isNewBest)
+            } else {
+                lastSoloResult = nil
+            }
+            route = .results(match)
+            DispatchQueue.main.async {
+                withAnimation(.easeOut(duration: 0.20)) { self.routeTransitionFading = false }
+            }
+            return
+        }
+
         if match.isSolo {
             let score = match.score(for: .one)
             let isNewBest = soloBests.record(
@@ -441,6 +507,8 @@ final class GameSession: ObservableObject {
             format: format,
             targetMode: effectiveTargetMode,
             isAdultVerified: { [weak self] in self?.ageGate.isAdultVerified ?? false })
+        // Evaluated at every host start (including rematches): the host needs the pack, a guest never does.
+        model.rangeProvider = { [weak self] in self?.effectiveRange?.rawValue }
         model.onMatchStarted = { [weak self] m in
             guard let self else { return }
             self.matchOrigin = .crossPlay
@@ -499,7 +567,10 @@ final class GameSession: ObservableObject {
             player1: match.player1,
             player2: match.player2,
             targetMode: ContentGate.sanitizedTargetMode(
-                match.targetMode, isAdultVerified: ageGate.isAdultVerified)
+                match.targetMode, isAdultVerified: ageGate.isAdultVerified),
+            // Same range if the pack is still unlocked here; the rematch is a
+            // NEW game, so the creator needs the pack (never a joiner).
+            rangePack: rangeForNewMatch(from: match)
         )
         // Rematch is always a local match — pulling the opponent back into
         // a fresh online series requires another lobby trip.

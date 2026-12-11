@@ -226,6 +226,10 @@ Xcode suites keep their DerivedData under
 `~/Library/Developer/Xcode/DerivedData/soren-ridgeshot-<suite>` so it
 survives a reboot.
 
+## Optional Packs
+
+The core game is free. Optional one-time packs (gear looks and curated ranges, $1.99 each, one free pick, unlocked by Player Won) are documented in [docs/PACKS.md](docs/PACKS.md).
+
 ## Capabilities Required
 
 Both targets need these enabled in **Signing & Capabilities** — `xcodegen`

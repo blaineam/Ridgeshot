@@ -13,6 +13,8 @@ import RidgeshotCore
 /// UserDefaults key (`bulletTrailColor`).
 enum BulletTrailColor: String, CaseIterable, Identifiable {
     case amber, green, red, white, blue
+    // Tracers pack (optional one-time purchase). See RidgeshotCore/GearCatalog.
+    case orange, teal, pink, gold, cyan
 
     var id: String { rawValue }
 
@@ -23,6 +25,11 @@ enum BulletTrailColor: String, CaseIterable, Identifiable {
         case .red:   return String(localized: "Red")
         case .white: return String(localized: "White")
         case .blue:  return String(localized: "Blue")
+        case .orange: return String(localized: "Orange")
+        case .teal:   return String(localized: "Teal")
+        case .pink:   return String(localized: "Pink")
+        case .gold:   return String(localized: "Gold")
+        case .cyan:   return String(localized: "Cyan")
         }
     }
 
@@ -33,6 +40,11 @@ enum BulletTrailColor: String, CaseIterable, Identifiable {
         case .red:   return Color(red: 1.0, green: 0.25, blue: 0.20)
         case .white: return Color.white
         case .blue:  return Color(red: 0.30, green: 0.55, blue: 1.0)
+        case .orange: return Color(red: 1.0, green: 0.45, blue: 0.10)
+        case .teal:   return Color(red: 0.10, green: 0.75, blue: 0.68)
+        case .pink:   return Color(red: 1.0, green: 0.45, blue: 0.75)
+        case .gold:   return Color(red: 0.95, green: 0.80, blue: 0.25)
+        case .cyan:   return Color(red: 0.28, green: 0.86, blue: 1.0)
         }
     }
 
@@ -43,6 +55,11 @@ enum BulletTrailColor: String, CaseIterable, Identifiable {
         case .red:   return UIColor(red: 1.0, green: 0.25, blue: 0.20, alpha: 0.85)
         case .white: return UIColor.white.withAlphaComponent(0.85)
         case .blue:  return UIColor(red: 0.30, green: 0.55, blue: 1.0, alpha: 0.85)
+        case .orange: return UIColor(red: 1.0, green: 0.45, blue: 0.10, alpha: 0.85)
+        case .teal:   return UIColor(red: 0.10, green: 0.75, blue: 0.68, alpha: 0.85)
+        case .pink:   return UIColor(red: 1.0, green: 0.45, blue: 0.75, alpha: 0.85)
+        case .gold:   return UIColor(red: 0.95, green: 0.80, blue: 0.25, alpha: 0.85)
+        case .cyan:   return UIColor(red: 0.28, green: 0.86, blue: 1.0, alpha: 0.85)
         }
     }
 
@@ -53,8 +70,21 @@ enum BulletTrailColor: String, CaseIterable, Identifiable {
     /// way through SceneKit.
     static func current() -> BulletTrailColor {
         let raw = SharedDefaults.resolved.string(forKey: "bulletTrailColor") ?? "amber"
-        return BulletTrailColor(rawValue: raw) ?? .amber
+        // A saved paid colour falls back to amber while the pack is locked
+        // (refund, lapsed subscription); the saved choice itself is kept.
+        let effective = GearCatalog.effectiveTracer(saved: raw, unlocked: unlockedPacks)
+        return BulletTrailColor(rawValue: effective) ?? .amber
     }
+
+    /// True for the colours that need the Tracers pack.
+    var isPaid: Bool { GearCatalog.isPaid(tracer: rawValue) }
+
+    /// The colours that were in the app before packs: free for everyone.
+    static var freeCases: [BulletTrailColor] { allCases.filter { !$0.isPaid } }
+
+    /// Cached unlock set written by `PackStore` (App Group defaults, so the
+    /// iMessage extension reads it too); readable without StoreKit.
+    static var unlockedPacks: Set<PackID> { PackUnlockCache(defaults: SharedDefaults.resolved).unlocked }
 
     /// Pick a color that contrasts with `other`. Used when assigning the
     /// challenger's trail at match-creation time — if both players
@@ -72,7 +102,8 @@ enum BulletTrailColor: String, CaseIterable, Identifiable {
     /// performed at seed time only, then persisted into the Match
     /// payload, so both devices observe the same value in the bubble.
     static func differentFrom(_ other: BulletTrailColor) -> BulletTrailColor {
-        let alternatives = BulletTrailColor.allCases.filter { $0 != other }
+        // Free colours only: an opponent must never receive paid gear.
+        let alternatives = BulletTrailColor.freeCases.filter { $0 != other }
         return alternatives.randomElement() ?? .green
     }
 
@@ -93,6 +124,7 @@ enum BulletTrailColor: String, CaseIterable, Identifiable {
     static func stampDistinctColors(p1: inout Player, p2: inout Player) {
         let p1Color = BulletTrailColor.current()
         p1.trailColorRaw = p1Color.rawValue
+        RifleFinish.stamp(&p1)
         p2.trailColorRaw = BulletTrailColor.differentFrom(p1Color).rawValue
     }
 }
