@@ -138,10 +138,43 @@ public struct Match: Codable, Sendable, Equatable, Identifiable {
         // builds that include the originator-stamp field. Missing on
         // every Game Center match and on iMessage bubbles from earlier
         // builds; those fall back to other slot-resolution paths.
-        self.iMessageOriginatorId = try c.decodeIfPresent(String.self, forKey: .iMessageOriginatorId)
         // Optional: absent on every match from a build before range packs.
         self.rangePack = try c.decodeIfPresent(String.self, forKey: .rangePack)
+        let originator = try c.decodeIfPresent(String.self, forKey: .iMessageOriginatorId)
+        self.iMessageOriginatorId = (originator?.count ?? 0) <= Self.maxIdLength ? originator : nil
+
+        // Hostile-payload bounds. A Match arrives from the network (iMessage
+        // bubble, ridgeshot:// link, Game Center matchData, cross-play relay),
+        // so every field that later feeds an array index, an Int multiply or a
+        // leaderboard submission is range-checked here. An out-of-range value
+        // makes the whole payload undecodable instead of trapping later.
+        let ctx = DecodingError.Context(codingPath: decoder.codingPath,
+                                        debugDescription: "Match field out of range")
+        let total = format.endsCount * format.shotsPerEnd
+        guard (0...(format.endsCount + Self.maxExtraEnds)).contains(endIndex),
+              (0..<format.shotsPerEnd).contains(shotIndex) else {
+            throw DecodingError.dataCorrupted(ctx)
+        }
+        for list in shotsByPlayer.values {
+            guard list.count <= total + Self.maxExtraShots else { throw DecodingError.dataCorrupted(ctx) }
+            for shot in list where !shot.isWithinBounds { throw DecodingError.dataCorrupted(ctx) }
+            // Age gate: the opponent's last shot is replayed by swapping the scene to
+            // the SHOT's station, so a payload whose mode is not an animal mode (and
+            // so passes ContentGate.isMatchPlayable) must not smuggle in an animal
+            // target through a recorded shot.
+            if !targetMode.containsAnimalTargets {
+                for shot in list where shot.station.target.isAnimal { throw DecodingError.dataCorrupted(ctx) }
+            }
+        }
+        guard shotsByPlayer.count <= PlayerSlot.allCases.count else { throw DecodingError.dataCorrupted(ctx) }
     }
+
+    /// Longest accepted player / originator id.
+    static let maxIdLength = 256
+    /// Sudden-death ends allowed beyond the format's own ends.
+    static let maxExtraEnds = 20
+    /// Sudden-death shots allowed beyond the format's own shots, per player.
+    static let maxExtraShots = 20
 
     public func player(at slot: PlayerSlot) -> Player {
         slot == .one ? player1 : player2

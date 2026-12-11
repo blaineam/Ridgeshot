@@ -43,11 +43,17 @@ public struct Player: Codable, Sendable, Equatable, Identifiable {
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        self.id = try c.decode(String.self, forKey: .id)
-        self.displayName = try c.decode(String.self, forKey: .displayName)
-        self.avatarSymbol = try c.decode(String.self, forKey: .avatarSymbol)
-        self.rifleColorHex = try c.decode(String.self, forKey: .rifleColorHex)
-        self.trailColorRaw = (try? c.decodeIfPresent(String.self, forKey: .trailColorRaw)) ?? "amber"
+        // Untrusted payloads: bound every string so a hostile bubble can't push
+        // megabytes through UI layout or MSMessage captions.
+        let rawId = try c.decode(String.self, forKey: .id)
+        guard rawId.count <= 256 else {
+            throw DecodingError.dataCorruptedError(forKey: .id, in: c, debugDescription: "Player id too long")
+        }
+        self.id = rawId
+        self.displayName = String(try c.decode(String.self, forKey: .displayName).prefix(64))
+        self.avatarSymbol = String(try c.decode(String.self, forKey: .avatarSymbol).prefix(64))
+        self.rifleColorHex = String(try c.decode(String.self, forKey: .rifleColorHex).prefix(16))
+        self.trailColorRaw = String(((try? c.decodeIfPresent(String.self, forKey: .trailColorRaw)) ?? "amber").prefix(32))
     }
 
     public static let localGuest = Player(

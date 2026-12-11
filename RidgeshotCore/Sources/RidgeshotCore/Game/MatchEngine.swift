@@ -20,8 +20,9 @@ public enum MatchEngine {
 
     public static func currentStation(for match: Match) -> ShotStation? {
         let stations = RangeBuilder.stations(for: match)
-        let absoluteShot = match.endIndex * match.format.shotsPerEnd + match.shotIndex
-        guard absoluteShot < stations.count else { return nil }
+        let (product, o1) = match.endIndex.multipliedReportingOverflow(by: match.format.shotsPerEnd)
+        let (absoluteShot, o2) = product.addingReportingOverflow(match.shotIndex)
+        guard !o1, !o2, absoluteShot >= 0, absoluteShot < stations.count else { return nil }
         return stations[absoluteShot]
     }
 

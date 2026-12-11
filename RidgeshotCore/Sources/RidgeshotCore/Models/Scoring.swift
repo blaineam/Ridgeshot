@@ -6,6 +6,7 @@ public enum Scoring {
     /// https://www.worldmarksman.sport/sport/equipment/targets
     public static func olympicScore(hitRadiusMeters r: Double) -> Int {
         let ringWidth = 0.061  // 12.2cm diameter rings → 6.1cm increments
+        guard !r.isNaN else { return 0 }   // Int(NaN) would trap
         if r <= ringWidth { return 10 }
         if r > 0.610 { return 0 }
         let ring = Int(r / ringWidth) + 1

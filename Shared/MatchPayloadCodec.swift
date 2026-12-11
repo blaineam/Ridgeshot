@@ -36,6 +36,11 @@ public enum MatchPayloadCodec {
     /// confused with the start of a legacy raw-JSON payload.
     private static let compressedPrefix = "z."
 
+    /// Longest encoded payload accepted (the largest real match is ~16 KB).
+    static let maxEncodedBytes = 128 * 1024
+    /// Largest decompressed JSON accepted.
+    static let maxJSONBytes = 512 * 1024
+
     /// Encode a Match into the string we drop into the URL query.
     /// Compresses when compression actually helps; otherwise falls back
     /// to raw-JSON base64 so we never make the payload larger than the
@@ -56,6 +61,9 @@ public enum MatchPayloadCodec {
     /// `Match`. Returns nil on any failure so callers can fall through
     /// to their existing "no payload" branch.
     public static func decode(_ string: String) -> Match? {
+        // The payload arrives from a ridgeshot:// link (any app or web page can
+        // fire one) or a peer's bubble. Cap the input before base64 / LZFSE work.
+        guard string.utf8.count <= maxEncodedBytes else { return nil }
         if string.hasPrefix(compressedPrefix) {
             let base64 = String(string.dropFirst(compressedPrefix.count))
             guard let compressed = Data(base64Encoded: base64),
@@ -65,7 +73,7 @@ public enum MatchPayloadCodec {
             return match
         }
         // Legacy raw JSON base64.
-        guard let data = Data(base64Encoded: string),
+        guard let data = Data(base64Encoded: string), data.count <= maxJSONBytes,
               let match = try? JSONDecoder().decode(Match.self, from: data)
         else { return nil }
         return match
@@ -100,7 +108,7 @@ public enum MatchPayloadCodec {
     /// truncation / corruption.
     private static func decompress(_ input: Data) -> Data? {
         guard !input.isEmpty else { return Data() }
-        let capacity = max(input.count * 8, 64 * 1024)
+        let capacity = min(max(input.count * 8, 64 * 1024), maxJSONBytes)
         let destination = UnsafeMutablePointer<UInt8>.allocate(capacity: capacity)
         defer { destination.deallocate() }
         let written = input.withUnsafeBytes { (src: UnsafeRawBufferPointer) -> Int in

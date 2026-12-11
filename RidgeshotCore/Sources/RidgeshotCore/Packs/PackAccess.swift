@@ -14,7 +14,7 @@ public enum PackAccess {
     /// nothing existing is taken away from a payer and no pack is ever
     /// gifted to them: every new pack costs money for everyone. The store
     /// still records the flag so a future change cannot forget them.
-    public static let firstPaidBuild = 61
+    public static let firstPaidBuild = 63
 
     /// `AppTransaction.originalAppVersion` is the CFBundleVersion of the first
     /// install on iOS. Unknown or unparsable means not grandfathered.
