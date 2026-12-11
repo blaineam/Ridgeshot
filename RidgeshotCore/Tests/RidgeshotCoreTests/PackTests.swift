@@ -98,7 +98,7 @@ final class FreeClaimLedgerTests: XCTestCase {
         let keychain = MemoryClaim("tracers"), cloud = MemoryClaim("ladder")
         XCTAssertEqual(FreeClaimLedger(stores: [keychain, cloud]).current(), .tracers)
         XCTAssertEqual(cloud.read(), "tracers")
-        let junk = MemoryClaim("not-a-pack"), good = MemoryClaim("finishes")
+        let junk = MemoryClaim("not-a-pack"), good = MemoryClaim("stocks")
         XCTAssertEqual(FreeClaimLedger(stores: [junk, good]).current(), .stocks)
     }
 }
