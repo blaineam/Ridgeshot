@@ -19,6 +19,12 @@ public enum RangeBuilder {
 
     public static func stations(for match: Match) -> [ShotStation] {
         let total = match.format.endsCount * match.format.shotsPerEnd
+        // A curated range pack fixes the stations; no seed involved. An
+        // unknown slug (a pack from a newer build) falls back to the random
+        // range below rather than failing.
+        if let range = RangeCatalog.definition(slug: match.rangePack) {
+            return range.stations(total: total)
+        }
         var rng = SeededRNG(seed: match.rangeSeed)
 
         // Theme, time-of-day and weather are picked ONCE per match. They

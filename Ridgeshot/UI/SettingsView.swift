@@ -13,6 +13,9 @@ struct SettingsView: View {
     /// True while the Declared Age Range sheet is up — disables the row
     /// so a double-tap can't fire two overlapping system requests.
     @State private var ageCheckRunning = false
+    @AppStorage("rifleFinish", store: SharedDefaults.store) private var rifleFinish: String = GearCatalog.StockFinish.standard.rawValue
+    @ObservedObject private var packs = PackStore.shared
+    @State private var showPacks = false
 
     var body: some View {
         NavigationStack {
@@ -45,13 +48,16 @@ struct SettingsView: View {
                     // `foregroundStyle(c.swiftUIColor)` we set on
                     // the icon.
                     NavigationLink {
-                        BulletTrailColorPickerList(selection: $bulletTrailColor)
+                        BulletTrailColorPickerList(selection: $bulletTrailColor,
+                                                   unlocked: packs.isUnlocked(.tracers),
+                                                   onLocked: { showPacks = true })
                     } label: {
                         HStack {
                             Text("Bullet trail")
                                 .foregroundStyle(.primary)
                             Spacer()
-                            let current = BulletTrailColor(rawValue: bulletTrailColor) ?? .amber
+                            let current = BulletTrailColor(rawValue: GearCatalog.effectiveTracer(
+                                saved: bulletTrailColor, unlocked: packs.unlocked)) ?? .amber
                             Image(systemName: "circle.fill")
                                 .foregroundStyle(current.swiftUIColor)
                                 .shadow(color: .black.opacity(0.15), radius: 1)
@@ -60,6 +66,21 @@ struct SettingsView: View {
                         }
                     }
                     .accessibilityIdentifier("settings.bulletTrail")
+                    NavigationLink {
+                        StockFinishPickerList(selection: $rifleFinish,
+                                              unlocked: packs.isUnlocked(.stocks),
+                                              onLocked: { showPacks = true })
+                    } label: {
+                        HStack {
+                            Text("Stock finish")
+                                .foregroundStyle(.primary)
+                            Spacer()
+                            Text(StockFinishName.name(GearCatalog.effectiveFinish(saved: rifleFinish, unlocked: packs.unlocked)))
+                                .foregroundStyle(.secondary)
+                                .accessibilityIdentifier("settings.stockFinish.value")
+                        }
+                    }
+                    .accessibilityIdentifier("settings.stockFinish")
                 } header: {
                     Text("Cinematic")
                 } footer: {
@@ -99,6 +120,20 @@ struct SettingsView: View {
                             .font(.footnote)
                     }
                 }
+                Section {
+                    Button {
+                        haptics.uiSelect()
+                        showPacks = true
+                    } label: {
+                        Label("Packs", systemImage: "shippingbox")
+                    }
+                    .accessibilityIdentifier("settings.packs")
+                } header: {
+                    Text("Packs")
+                } footer: {
+                    Text("Optional extra gear and curated ranges. Every mode, scene and leaderboard is free.")
+                        .font(.footnote)
+                }
                 Section("Help") {
                     Button("Replay tutorial") {
                         session.resetTutorial()
@@ -118,6 +153,10 @@ struct SettingsView: View {
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
+            .sheet(isPresented: $showPacks) {
+                PackSheet(isPresented: $showPacks)
+                    .environmentObject(ageGate)
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }
@@ -151,14 +190,22 @@ struct SettingsView: View {
 /// renders its actual shade.
 private struct BulletTrailColorPickerList: View {
     @Binding var selection: String
+    /// Tracers pack owned (or covered). Paid colours stay visible when locked
+    /// and open the pack sheet instead of changing the setting.
+    let unlocked: Bool
+    let onLocked: () -> Void
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         List {
             ForEach(BulletTrailColor.allCases) { c in
                 Button {
-                    selection = c.rawValue
-                    dismiss()
+                    if c.isPaid && !unlocked {
+                        onLocked()
+                    } else {
+                        selection = c.rawValue
+                        dismiss()
+                    }
                 } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "circle.fill")
@@ -168,7 +215,9 @@ private struct BulletTrailColorPickerList: View {
                         Text(c.displayName)
                             .foregroundStyle(.primary)
                         Spacer()
-                        if selection == c.rawValue {
+                        if c.isPaid && !unlocked {
+                            Image(systemName: "lock.fill").foregroundStyle(.secondary)
+                        } else if selection == c.rawValue {
                             Image(systemName: "checkmark")
                                 .foregroundStyle(.tint)
                                 .fontWeight(.semibold)
@@ -182,6 +231,67 @@ private struct BulletTrailColorPickerList: View {
             }
         }
         .navigationTitle("Bullet trail")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Display names for stock finishes (kept here so the catalog stays UI-free).
+enum StockFinishName {
+    static func name(_ finish: GearCatalog.StockFinish) -> String {
+        switch finish {
+        case .standard: return String(localized: "Standard")
+        case .walnut:   return String(localized: "Walnut")
+        case .carbon:   return String(localized: "Carbon")
+        case .gold:     return String(localized: "Gold")
+        case .teal:     return String(localized: "Teal")
+        case .copper:   return String(localized: "Copper")
+        }
+    }
+
+    static func color(_ finish: GearCatalog.StockFinish) -> Color {
+        guard let hex = finish.hex, let v = UInt32(hex, radix: 16) else { return .gray }
+        return Color(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
+    }
+}
+
+/// Destination list for the `Stock finish` setting.
+private struct StockFinishPickerList: View {
+    @Binding var selection: String
+    let unlocked: Bool
+    let onLocked: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        List {
+            ForEach(GearCatalog.StockFinish.allCases, id: \.self) { f in
+                Button {
+                    if f.isPaid && !unlocked {
+                        onLocked()
+                    } else {
+                        selection = f.rawValue
+                        dismiss()
+                    }
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: f.isPaid ? "circle.fill" : "circle.lefthalf.filled")
+                            .font(.title3)
+                            .foregroundStyle(f.isPaid ? StockFinishName.color(f) : .white)
+                        Text(StockFinishName.name(f)).foregroundStyle(.primary)
+                        Spacer()
+                        if f.isPaid && !unlocked {
+                            Image(systemName: "lock.fill").foregroundStyle(.secondary)
+                        } else if selection == f.rawValue {
+                            Image(systemName: "checkmark").foregroundStyle(.tint).fontWeight(.semibold)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("stockFinish.option.\(f.rawValue)")
+                .accessibilityAddTraits(selection == f.rawValue ? .isSelected : [])
+            }
+        }
+        .navigationTitle("Stock finish")
         .navigationBarTitleDisplayMode(.inline)
     }
 }

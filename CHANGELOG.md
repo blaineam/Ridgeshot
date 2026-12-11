@@ -26,6 +26,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Optional packs (one-time, $1.99 each).** Ridgeshot stays fully playable for
+  free: every mode, scene, target, tracer colour and leaderboard it has today is
+  still free. Six optional, non-consumable packs add looks and curated ranges:
+  **Rifle Stocks** (five stock finishes) and **Tracers** (five more tracer
+  colours), plus the ranges **Distance Ladder**, **Crosswind Course**, **Steel
+  Run** and **Nightfall**. Nothing is consumable; no timers, ads or pay-to-win.
+- **One free pick.** Every player may keep any one pack for free, chosen once,
+  stored in the keychain and iCloud, never changed.
+- **Player Won.** A Player Won subscription (shared `MillerSuite`) unlocks every
+  pack while it is active. Every paywall carries the optional-support note in
+  all nine languages.
+- Pack ranges are fixed curated courses that travel with the match. Joining a
+  friend's match is never gated, and pack-range rounds keep a local best per
+  range instead of posting to Game Center.
+- Tests: pure pack logic in `RidgeshotCore` (`PackTests`), `PackStoreTests` and
+  range/gear selection tests, `PackUITests`; see `docs/PACKS.md`.
+
 - **Play with friends (invite by link).** A new main-menu entry hosts a turn-based
   match a friend joins from a link or QR code — on another iPhone/iPad or in any
   web browser (Android included, no install). Matches run over the free Tether

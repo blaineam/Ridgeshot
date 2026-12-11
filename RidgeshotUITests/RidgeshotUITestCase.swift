@@ -37,7 +37,8 @@ class RidgeshotUITestCase: XCTestCase {
                 age: String? = nil,
                 tutorialSeen: Bool = true,
                 replay: Bool = false,
-                keepDefaults: Bool = false) -> XCUIApplication {
+                keepDefaults: Bool = false,
+                extraArgs: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         var args = ["-UITestMode",
                     "-UITestRoute", route,
@@ -47,6 +48,7 @@ class RidgeshotUITestCase: XCTestCase {
         if let age { args += ["-UITestAgeGate", age] }
         if replay { args += ["-UITestReplay", "YES"] }
         if keepDefaults { args += ["-UITestKeepDefaults", "YES"] }
+        args += extraArgs
         app.launchArguments = args
         app.launch()
         self.app = app

@@ -35,6 +35,9 @@ packages:
   # Cross-play lobby client (relay + LobbyView). Local path: lives in the Tether repo.
   TetherKit:
     path: ../Tether/swift/TetherKit
+  # Player Won subscription coverage (shared across the Miller games).
+  MillerSuite:
+    path: ../_shared/MillerSuite
 
 targets:
   Ridgeshot:
@@ -58,6 +61,7 @@ targets:
     dependencies:
       - package: MillerKit
       - package: TetherKit
+      - package: MillerSuite
       - package: RidgeshotCore
         product: RidgeshotCore
       - target: RidgeshotMessages

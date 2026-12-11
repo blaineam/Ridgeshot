@@ -192,7 +192,10 @@ extension TargetMode {
 extension Match {
     /// True when this match's deterministic station sequence will include
     /// 3D animal targets.
-    public var containsAnimalTargets: Bool { targetMode.containsAnimalTargets }
+    public var containsAnimalTargets: Bool {
+        if let range = RangeCatalog.definition(slug: rangePack) { return range.containsAnimalTargets }
+        return targetMode.containsAnimalTargets
+    }
 }
 
 // MARK: - Content gate
@@ -218,6 +221,18 @@ public enum ContentGate {
     /// a non-verified user always seeds Olympic in place of 3D Animals.
     public static func sanitizedTargetMode(_ mode: TargetMode, isAdultVerified: Bool) -> TargetMode {
         (mode.containsAnimalTargets && !isAdultVerified) ? .olympic : mode
+    }
+
+    /// Coerce a requested range pack to one the local user may start: a range
+    /// with animal targets would need adult verification (none ships today).
+    public static func sanitizedRange(_ pack: PackID?, isAdultVerified: Bool) -> PackID? {
+        guard let pack else { return nil }
+        return (pack.containsAnimalTargets && !isAdultVerified) ? nil : pack
+    }
+
+    /// Range packs the local user may ever be shown.
+    public static func allowedRangePacks(isAdultVerified: Bool) -> [PackID] {
+        PackID.rangePacks.filter { isAdultVerified || !$0.containsAnimalTargets }
     }
 
     /// Whether an EXISTING match (incoming iMessage bubble, Game Center
