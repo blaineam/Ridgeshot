@@ -45,7 +45,10 @@ final class PackUITests: RidgeshotUITestCase {
         openSettings()
         waitFor(button("settings.packs"))
         button("settings.bulletTrail").tap()
-        waitFor(button("trail.teal")).tap()
+        let teal = button("trail.teal")
+        var swipes = 0
+        while !teal.isHittable && swipes < 6 { app.swipeUp(); swipes += 1 }
+        waitFor(teal).tap()
         waitFor(text("PackTitle"))
         button("PackDoneButton").tap()
     }
