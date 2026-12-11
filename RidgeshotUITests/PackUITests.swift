@@ -43,11 +43,9 @@ final class PackUITests: RidgeshotUITestCase {
         launch(extraArgs: free)
         waitForMenu()
         openSettings()
-        waitFor(button("settings.bulletTrail")).tap()
-        let teal = button("trail.teal")
-        var swipes = 0
-        while !teal.isHittable && swipes < 6 { app.swipeUp(); swipes += 1 }
-        waitFor(teal).tap()
+        let row = app.buttons.matching(NSPredicate(format: "identifier == 'settings.bulletTrail' OR label BEGINSWITH 'Bullet trail'")).firstMatch
+        scrollTo(row).tap()
+        scrollTo(button("trail.teal")).tap()
         waitFor(text("PackTitle"))
         button("PackDoneButton").tap()
     }
