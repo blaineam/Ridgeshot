@@ -230,102 +230,42 @@ struct PackSheet: View {
 
 // MARK: - Art
 
-/// Little painted previews so a pack reads at a glance. Drawn, not photographed.
+/// Real in-game scope pictures, captured from the range each pack adds, so the
+/// tile shows what you will actually be shooting at. Gear packs wear their
+/// colours over a real scene.
 private struct PackArt: View {
     let pack: PackID
 
     var body: some View {
-        ZStack {
-            background
-            foreground
+        ZStack(alignment: .bottom) {
+            Image("PackArt-\(pack.rawValue)")
+                .resizable()
+                .scaledToFill()
+            if let colors = swatchColors {
+                HStack(spacing: 6) {
+                    ForEach(colors.indices, id: \.self) { i in
+                        Circle().fill(colors[i]).frame(width: 22, height: 22)
+                            .overlay(Circle().stroke(.white.opacity(0.7), lineWidth: 1.5))
+                    }
+                }
+                .padding(.horizontal, 10).padding(.vertical, 6)
+                .background(.black.opacity(0.45), in: Capsule())
+                .padding(.bottom, 8)
+            }
         }
         .frame(maxWidth: .infinity)
         .clipped()
         .accessibilityHidden(true)
     }
 
-    private func grad(_ a: Color, _ b: Color) -> AnyView {
-        AnyView(LinearGradient(colors: [a, b], startPoint: .top, endPoint: .bottom))
-    }
-
-    private var background: some View {
-        switch pack {
-        case .stocks:    return grad(Color(white: 0.16), Color(white: 0.1))
-        case .tracers:   return grad(Color(red: 0.06, green: 0.07, blue: 0.14), Color(red: 0.03, green: 0.03, blue: 0.08))
-        case .ladder:    return grad(Color(red: 0.2, green: 0.3, blue: 0.2), Color(red: 0.08, green: 0.14, blue: 0.1))
-        case .crosswind: return grad(Color(red: 0.2, green: 0.4, blue: 0.5), Color(red: 0.1, green: 0.2, blue: 0.3))
-        case .steelrun:  return grad(Color(red: 0.3, green: 0.3, blue: 0.34), Color(red: 0.12, green: 0.12, blue: 0.16))
-        case .nightfall: return grad(Color(red: 0.04, green: 0.05, blue: 0.16), Color(red: 0.08, green: 0.16, blue: 0.14))
-        }
-    }
-
-    @ViewBuilder private var foreground: some View {
+    private var swatchColors: [Color]? {
         switch pack {
         case .stocks:
-            swatches([Color(red: 0.45, green: 0.3, blue: 0.18), Color(white: 0.22),
-                      Color(red: 0.95, green: 0.78, blue: 0.3), Color(red: 0.1, green: 0.65, blue: 0.65),
-                      Color(red: 0.8, green: 0.45, blue: 0.25)])
+            return GearCatalog.StockFinish.allCases.compactMap(\.hex).map { Color(uiColor: UIColor(hex: $0)) }
         case .tracers:
-            VStack(spacing: 9) {
-                ForEach([Color.orange, .teal, .pink, .yellow, .cyan].indices, id: \.self) { i in
-                    let c = [Color.orange, .teal, .pink, .yellow, .cyan][i]
-                    Capsule()
-                        .fill(LinearGradient(colors: [c.opacity(0), c], startPoint: .leading, endPoint: .trailing))
-                        .frame(width: 110 - CGFloat(i % 2) * 24, height: 5)
-                        .offset(x: CGFloat(i % 2) * 12)
-                }
-            }
-        case .ladder:
-            HStack(alignment: .bottom, spacing: 7) {
-                ForEach(0..<6, id: \.self) { i in
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(Color.white.opacity(0.35 + Double(i) * 0.1))
-                        .frame(width: 14, height: CGFloat(20 + i * 12))
-                }
-            }
-        case .crosswind:
-            ZStack {
-                ForEach(0..<3, id: \.self) { i in
-                    Image(systemName: "wind")
-                        .font(.system(size: 40 - CGFloat(i) * 8, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.85 - Double(i) * 0.2))
-                        .offset(x: CGFloat(i - 1) * 22, y: CGFloat(i - 1) * 24)
-                }
-            }
-        case .steelrun:
-            HStack(spacing: 10) {
-                ForEach(0..<3, id: \.self) { i in
-                    Circle()
-                        .fill(Color(white: 0.8 - Double(i) * 0.12))
-                        .frame(width: CGFloat(44 - i * 9), height: CGFloat(44 - i * 9))
-                        .overlay(Circle().stroke(.white.opacity(0.5), lineWidth: 2))
-                        .offset(y: CGFloat(i) * -8)
-                }
-            }
-        case .nightfall:
-            ZStack {
-                Image(systemName: "moon.stars.fill")
-                    .font(.system(size: 54))
-                    .symbolRenderingMode(.palette)
-                    .foregroundStyle(Color(red: 1, green: 0.95, blue: 0.7), .white)
-                HStack(spacing: 4) {
-                    ForEach(0..<5, id: \.self) { i in
-                        Image(systemName: "tree.fill")
-                            .font(.system(size: CGFloat(12 + (i * 5) % 8)))
-                            .foregroundStyle(Color.black.opacity(0.55))
-                    }
-                }
-                .frame(maxHeight: .infinity, alignment: .bottom)
-            }
-        }
-    }
-
-    private func swatches(_ colors: [Color]) -> some View {
-        HStack(spacing: 6) {
-            ForEach(colors.indices, id: \.self) { i in
-                Circle().fill(colors[i]).frame(width: 26, height: 26)
-                    .overlay(Circle().stroke(.white.opacity(0.25), lineWidth: 1))
-            }
+            return [.orange, .teal, .pink, .yellow, .cyan]
+        default:
+            return nil
         }
     }
 }

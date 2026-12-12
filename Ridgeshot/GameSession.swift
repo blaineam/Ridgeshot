@@ -740,6 +740,26 @@ final class GameSession: ObservableObject {
             route = .menu
             screenshotShowsPacks = true
 
+        case "pack-ladder", "pack-crosswind", "pack-steelrun", "pack-nightfall":
+            // A real round on each paid range, scoped, for the pack-sheet artwork.
+            let slug = String(name.dropFirst("pack-".count))
+            let match = Match(format: .classic, player1: hero, player2: villain,
+                              targetMode: .olympic, rangeSeed: 4242, rangePack: slug)
+            matchOrigin = .local
+            screenshotAutoScope = true
+            route = .game(match)
+
+        case "pack-stocks", "pack-tracers":
+            // The scoped view with the paid stock finish / tracer colour on the hero.
+            var star = hero
+            if name == "pack-stocks" { star.rifleColorHex = GearCatalog.StockFinish.gold.hex ?? "C9A227" }
+            else { star.trailColorRaw = "pink" }
+            let match = Match(format: .classic, player1: star, player2: villain,
+                              targetMode: .olympic, rangeSeed: 4242)
+            matchOrigin = .local
+            screenshotAutoScope = true
+            route = .game(match)
+
         case "lobby":
             route = .lobby(.classic)
 
