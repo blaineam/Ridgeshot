@@ -81,7 +81,8 @@ the shot.
 UNIVERSAL & QUIET
 
 • iPhone and iPad, iOS 17 or later
-• No ads. No tracking. No in-app purchases. No subscriptions.
+• Free to play. No ads. No tracking.
+• Optional one-time packs ($1.99 each, in-app purchase): Rifle Stocks and Tracers (looks), plus the Distance Ladder, Crosswind Course, Steel Run and Nightfall ranges. Pick one pack free, once. An optional Player Won subscription unlocks every pack while you subscribe. Nothing you buy changes how the game plays.
 • No real-world weapon instruction. No human targets. No glorification.
 
 Settle in. The light is fading. The wind is moving in the aspens. Take
@@ -94,7 +95,7 @@ marksman,rifle,sniper,shooting,target,scope,reticle,hunt,wildlife,wind,olympic,1
 Read the wind. Trust the reticle. Place one clean shot at 600 yards. Olympic rings, walking wildlife, and full iMessage 1v1 — your move is in the bubble.
 
 ## whats_new
-Security and stability: Ridgeshot now safely rejects damaged or tampered match data from Messages, links and Play with friends, so a bad match can no longer crash the game or post a forged score.
+Ridgeshot is now free to download. Everything you could already do stays free. New optional one-time packs add rifle stocks, tracer colours and curated ranges (Distance Ladder, Crosswind Course, Steel Run, Nightfall), and you can pick one pack free. A Player Won subscription is optional and unlocks every pack while subscribed.
 
 ## marketing_url
 https://wemiller.com/apps/ridgeshot/
@@ -117,4 +118,4 @@ new_territories: yes
 
 ## price
 <!-- Base-territory (USA) customer price — applied by: rocket price "Ridgeshot" --apply -->
-4.99
+free

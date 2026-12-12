@@ -5,24 +5,9 @@ All notable changes to Ridgeshot will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.3.8] - 2026-12-09
+## [1.4.0] - 2026-12-11
 
-### Security
-
-- Hardened decoding of hostile match data (iMessage bubble, `ridgeshot://` link, Game Center
-  match data, cross-play relay). A crafted payload could crash the app (integer overflow or
-  out-of-range index from `endIndex`/`shotIndex`, `Int()` of a huge or NaN double in a cross-play
-  shot script) or hang it (a shot script with a giant tick count). `Match` decode now range-checks
-  indices, shot counts, scores and geometry and bounds string lengths; shot-script wire decoding and
-  replay are bounded; payload size is capped before base64/LZFSE work. Opponent-forged scores can no
-  longer exceed legal ranges before reaching leaderboard submission.
-- Closed an age-gate bypass in hostile match data: a payload marked Olympic/Steel/Bottle could carry
-  a recorded opponent shot at an animal target, and the opponent-shot replay swaps the scene to that
-  shot's station, so a non-verified user could be shown 3D animal targets. `Match` decode now rejects
-  animal-target shots in a non-animal match. Shot wind speed/heading is also range-checked (a forged
-  1e308 wind fed the replay trajectory and SceneKit).
-
-## [1.3.7]
+Ridgeshot is now free to download. Optional one-time packs and the optional Player Won subscription are new; everything that existed before stays free.
 
 ### Added
 
@@ -58,6 +43,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Tests: golden vectors replayed bit-for-bit against the Rust core
     (`ShotSimGoldenTests`), the deterministic engine mode, the wire format and the
     shot-verification guards (`CrossPlayTests`).
+
+## [1.3.8] - 2026-12-09
+
+### Security
+
+- Hardened decoding of hostile match data (iMessage bubble, `ridgeshot://` link, Game Center
+  match data, cross-play relay). A crafted payload could crash the app (integer overflow or
+  out-of-range index from `endIndex`/`shotIndex`, `Int()` of a huge or NaN double in a cross-play
+  shot script) or hang it (a shot script with a giant tick count). `Match` decode now range-checks
+  indices, shot counts, scores and geometry and bounds string lengths; shot-script wire decoding and
+  replay are bounded; payload size is capped before base64/LZFSE work. Opponent-forged scores can no
+  longer exceed legal ranges before reaching leaderboard submission.
+- Closed an age-gate bypass in hostile match data: a payload marked Olympic/Steel/Bottle could carry
+  a recorded opponent shot at an animal target, and the opponent-shot replay swaps the scene to that
+  shot's station, so a non-verified user could be shown 3D animal targets. `Match` decode now rejects
+  animal-target shots in a non-animal match. Shot wind speed/heading is also range-checked (a forged
+  1e308 wind fed the replay trajectory and SceneKit).
+
+## [1.3.7]
 
 ## [1.3.6] - 2026-11-06
 
