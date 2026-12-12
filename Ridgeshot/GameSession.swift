@@ -704,6 +704,9 @@ final class GameSession: ObservableObject {
     /// Used by Tools/capture_screenshots.sh. Read from UserDefaults so the
     /// caller can set it once via `-ridgeshotScreenshotRoute <name>` launch
     /// argument and we pick it up at bootstrap time.
+    /// Screenshot route "packs": the menu presents the pack sheet on appear.
+    var screenshotShowsPacks = false
+
     private func applyScreenshotRoute(_ name: String) {
         // Mark the session as screenshot-driven for ANY route — the
         // GameView's replay queue checks this and skips queuing the
@@ -731,6 +734,11 @@ final class GameSession: ObservableObject {
         switch name {
         case "menu":
             route = .menu
+
+        case "packs":
+            // The pack sheet over the menu (IAP review screenshots).
+            route = .menu
+            screenshotShowsPacks = true
 
         case "lobby":
             route = .lobby(.classic)
