@@ -434,6 +434,13 @@ struct GameView: View {
                 // on the target (sway is zeroed in screenshot mode).
                 engine.aimAdjustTarget = -engine.sightOffset
             }
+            // Keep re-centring for a few seconds so the scope circle ends up
+            // dead centre however the anchor offset settles.
+            for tick in 1...16 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5 + Double(tick) * 0.5) {
+                    engine.aimAdjustTarget = -engine.sightOffset
+                }
+            }
         }
     }
 
