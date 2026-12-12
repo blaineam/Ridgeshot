@@ -71,9 +71,6 @@ struct PackSheet: View {
                     Text("Packs")
                         .font(.largeTitle.bold())
                         .accessibilityIdentifier("PackTitle")
-                    Text("Every mode, scene and leaderboard is free. Packs add looks and curated ranges only. One purchase per pack, yours on every device signed in to your Apple Account. No timers, no ads.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
                     freePickBanner
                     section("Gear", PackID.gearPacks)
                     section("Ranges", ContentGate.allowedRangePacks(isAdultVerified: ageGate.isAdultVerified))
@@ -129,23 +126,35 @@ struct PackSheet: View {
     }
 
     private func section(_ title: LocalizedStringKey, _ packs: [PackID]) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             Text(title).font(.title3.bold())
-            ForEach(packs, id: \.self) { row($0) }
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 14) {
+                ForEach(packs, id: \.self) { tile($0) }
+            }
         }
     }
 
-    private func row(_ pack: PackID) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            Image(systemName: pack.symbol).font(.title2).frame(width: 34).foregroundStyle(.tint)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(pack.title).font(.headline)
-                Text(pack.detail).font(.subheadline).foregroundStyle(.secondary)
-                actions(for: pack)
+    /// A pack is a picture first: big art, the name, one button.
+    private func tile(_ pack: PackID) -> some View {
+        VStack(spacing: 10) {
+            ZStack(alignment: .topTrailing) {
+                PackArt(pack: pack)
+                    .frame(height: 110)
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                if store.isUnlocked(pack) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.title2)
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(.white, .green)
+                        .padding(8)
+                        .accessibilityIdentifier("PackUnlocked.\(pack.rawValue)")
+                }
             }
-            Spacer(minLength: 0)
+            Text(pack.title).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+            actions(for: pack)
         }
         .accessibilityElement(children: .contain)
+        .accessibilityHint(Text(pack.detail))
         .accessibilityIdentifier("PackRow.\(pack.rawValue)")
     }
 
@@ -153,37 +162,34 @@ struct PackSheet: View {
         if store.isUnlocked(pack) {
             Group {
                 if store.freeClaim == pack {
-                    Label("Your free pack", systemImage: "checkmark.circle.fill")
+                    Label("Your free pack", systemImage: "gift.fill")
                 } else {
-                    Label("Unlocked", systemImage: "checkmark.circle.fill")
+                    Label("Unlocked", systemImage: "checkmark")
                 }
             }
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(.green)
-            .accessibilityIdentifier("PackUnlocked.\(pack.rawValue)")
+            .frame(minHeight: 34)
         } else {
-            HStack(spacing: 10) {
+            VStack(spacing: 6) {
                 Button {
                     Task { await store.buy(pack) }
                 } label: {
-                    Text(buyTitle(pack))
+                    Text(store.offers[pack]?.displayPrice ?? "—").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(store.isWorking || store.offers[pack] == nil)
                 .accessibilityIdentifier("PackBuy.\(pack.rawValue)")
                 if store.canClaimFree && !store.bundleActive {
-                    Button("Free pick") { pendingClaim = pack }
-                        .buttonStyle(.bordered)
-                        .accessibilityIdentifier("PackClaim.\(pack.rawValue)")
+                    Button { pendingClaim = pack } label: {
+                        Label("Free pick", systemImage: "gift").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("PackClaim.\(pack.rawValue)")
                 }
             }
-            .padding(.top, 2)
+            .controlSize(.regular)
         }
-    }
-
-    private func buyTitle(_ pack: PackID) -> String {
-        if let price = store.offers[pack]?.displayPrice { return String(localized: "Unlock for \(price)") }
-        return String(localized: "Unlock")
     }
 
     // MARK: Player Won
@@ -217,6 +223,108 @@ struct PackSheet: View {
                 Text(String(localized: "A subscription. Cancel any time in your Apple Account settings; a one-time unlock inside each app remains available."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+// MARK: - Art
+
+/// Little painted previews so a pack reads at a glance. Drawn, not photographed.
+private struct PackArt: View {
+    let pack: PackID
+
+    var body: some View {
+        ZStack {
+            background
+            foreground
+        }
+        .frame(maxWidth: .infinity)
+        .clipped()
+        .accessibilityHidden(true)
+    }
+
+    private func grad(_ a: Color, _ b: Color) -> AnyView {
+        AnyView(LinearGradient(colors: [a, b], startPoint: .top, endPoint: .bottom))
+    }
+
+    private var background: some View {
+        switch pack {
+        case .stocks:    return grad(Color(white: 0.16), Color(white: 0.1))
+        case .tracers:   return grad(Color(red: 0.06, green: 0.07, blue: 0.14), Color(red: 0.03, green: 0.03, blue: 0.08))
+        case .ladder:    return grad(Color(red: 0.2, green: 0.3, blue: 0.2), Color(red: 0.08, green: 0.14, blue: 0.1))
+        case .crosswind: return grad(Color(red: 0.2, green: 0.4, blue: 0.5), Color(red: 0.1, green: 0.2, blue: 0.3))
+        case .steelrun:  return grad(Color(red: 0.3, green: 0.3, blue: 0.34), Color(red: 0.12, green: 0.12, blue: 0.16))
+        case .nightfall: return grad(Color(red: 0.04, green: 0.05, blue: 0.16), Color(red: 0.08, green: 0.16, blue: 0.14))
+        }
+    }
+
+    @ViewBuilder private var foreground: some View {
+        switch pack {
+        case .stocks:
+            swatches([Color(red: 0.45, green: 0.3, blue: 0.18), Color(white: 0.22),
+                      Color(red: 0.95, green: 0.78, blue: 0.3), Color(red: 0.1, green: 0.65, blue: 0.65),
+                      Color(red: 0.8, green: 0.45, blue: 0.25)])
+        case .tracers:
+            VStack(spacing: 9) {
+                ForEach([Color.orange, .teal, .pink, .yellow, .cyan].indices, id: \.self) { i in
+                    let c = [Color.orange, .teal, .pink, .yellow, .cyan][i]
+                    Capsule()
+                        .fill(LinearGradient(colors: [c.opacity(0), c], startPoint: .leading, endPoint: .trailing))
+                        .frame(width: 110 - CGFloat(i % 2) * 24, height: 5)
+                        .offset(x: CGFloat(i % 2) * 12)
+                }
+            }
+        case .ladder:
+            HStack(alignment: .bottom, spacing: 7) {
+                ForEach(0..<6, id: \.self) { i in
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(Color.white.opacity(0.35 + Double(i) * 0.1))
+                        .frame(width: 14, height: CGFloat(20 + i * 12))
+                }
+            }
+        case .crosswind:
+            ZStack {
+                ForEach(0..<3, id: \.self) { i in
+                    Image(systemName: "wind")
+                        .font(.system(size: 40 - CGFloat(i) * 8, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.85 - Double(i) * 0.2))
+                        .offset(x: CGFloat(i - 1) * 22, y: CGFloat(i - 1) * 24)
+                }
+            }
+        case .steelrun:
+            HStack(spacing: 10) {
+                ForEach(0..<3, id: \.self) { i in
+                    Circle()
+                        .fill(Color(white: 0.8 - Double(i) * 0.12))
+                        .frame(width: CGFloat(44 - i * 9), height: CGFloat(44 - i * 9))
+                        .overlay(Circle().stroke(.white.opacity(0.5), lineWidth: 2))
+                        .offset(y: CGFloat(i) * -8)
+                }
+            }
+        case .nightfall:
+            ZStack {
+                Image(systemName: "moon.stars.fill")
+                    .font(.system(size: 54))
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(Color(red: 1, green: 0.95, blue: 0.7), .white)
+                HStack(spacing: 4) {
+                    ForEach(0..<5, id: \.self) { i in
+                        Image(systemName: "tree.fill")
+                            .font(.system(size: CGFloat(12 + (i * 5) % 8)))
+                            .foregroundStyle(Color.black.opacity(0.55))
+                    }
+                }
+                .frame(maxHeight: .infinity, alignment: .bottom)
+            }
+        }
+    }
+
+    private func swatches(_ colors: [Color]) -> some View {
+        HStack(spacing: 6) {
+            ForEach(colors.indices, id: \.self) { i in
+                Circle().fill(colors[i]).frame(width: 26, height: 26)
+                    .overlay(Circle().stroke(.white.opacity(0.25), lineWidth: 1))
             }
         }
     }
