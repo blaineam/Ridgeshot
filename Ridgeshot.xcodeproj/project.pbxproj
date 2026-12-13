@@ -28,6 +28,7 @@
 		14AB50CF8895AB93FC3C6AD8 /* InMessageAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89E86D0B2534896EEBF08DC7 /* InMessageAudio.swift */; };
 		1608FC66524D436BAE913511 /* AVAudioFormat+Usable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F84E6FF85EDF2F4B4D487C7 /* AVAudioFormat+Usable.swift */; };
 		1DD6EF1E476002063CD6E382 /* PackUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C488956E998BEAC68A4F4926 /* PackUITests.swift */; };
+		1FAEB24D9DE06374004A5A41 /* PlayerWonRegistryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE61ECFDDFD1BC4FF13489DA /* PlayerWonRegistryTests.swift */; };
 		218D0EAD2E0914BA28CEBE08 /* AudioManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F007834BEC99BCC1C8EA83C4 /* AudioManager.swift */; };
 		220069DEAE4BF2B0BB43C664 /* iPadAdapt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E79ED6616861D9ABF5040EF /* iPadAdapt.swift */; };
 		236EE3CCB8558D427E73E7C6 /* MenuUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 963ED7372F240A46D5CE9638 /* MenuUITests.swift */; };
@@ -44,6 +45,7 @@
 		3043CB02DF0E1F33B4797E27 /* MarksmanSceneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 570A22EA06AA7D23D38A56A0 /* MarksmanSceneView.swift */; };
 		3165ED33FD304EE3C87B4B17 /* InMessageGameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3326BE834DD158AD9B990B16 /* InMessageGameView.swift */; };
 		32E6B38427DE09372CD4E710 /* LeaderboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B41DCE6190C29E63C56C9D79 /* LeaderboardView.swift */; };
+		3435759E0AEE9155FAEBD0D7 /* miller-suite-registry.json in Resources */ = {isa = PBXBuildFile; fileRef = B048F0403773B54A6296C526 /* miller-suite-registry.json */; };
 		35AEA45F3C07D5E4AF49847F /* MessagesLandingViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFA2C88009D49AF862E4B61B /* MessagesLandingViewController.swift */; };
 		3A3E07FEFE18059E5D33DBF8 /* PackSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 028156EF8ADFD87D12116B61 /* PackSheet.swift */; };
 		3AA5F7C683D0CE56E1767F6E /* TreeMaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6597D4438F085719B18EBDC /* TreeMaker.swift */; };
@@ -278,6 +280,7 @@
 		AA9A7566E47F46FEF374FAFA /* MessageImageBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageImageBuilder.swift; sourceTree = "<group>"; };
 		AAEB14A4CAF79B429DA399AA /* AgeGateStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgeGateStore.swift; sourceTree = "<group>"; };
 		AB2051161393333D7553A38D /* LeaderboardStats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LeaderboardStats.swift; sourceTree = "<group>"; };
+		B048F0403773B54A6296C526 /* miller-suite-registry.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "miller-suite-registry.json"; sourceTree = "<group>"; };
 		B222E2ED8920B412350948B3 /* AppleRootCA-G3.cer */ = {isa = PBXFileReference; path = "AppleRootCA-G3.cer"; sourceTree = "<group>"; };
 		B2B702E6808FEC929625A309 /* RidgeshotTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = RidgeshotTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B2C9F750CF9F81E1CDCC457E /* GameSessionRoutingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameSessionRoutingTests.swift; sourceTree = "<group>"; };
@@ -303,6 +306,7 @@
 		E0C0C7A1257DC0C641BD7281 /* HUDView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HUDView.swift; sourceTree = "<group>"; };
 		E88762BBF76FD776949519FE /* PackEntitlement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PackEntitlement.swift; sourceTree = "<group>"; };
 		EAA8C1F78D3CC662EB924A0F /* WeatherMaker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherMaker.swift; sourceTree = "<group>"; };
+		EE61ECFDDFD1BC4FF13489DA /* PlayerWonRegistryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerWonRegistryTests.swift; sourceTree = "<group>"; };
 		EE8BF6A5E92CC412711605B3 /* CrossPlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrossPlayView.swift; sourceTree = "<group>"; };
 		EF4EF08400F6A3E5144944BD /* RidgeshotUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = RidgeshotUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		EF8481463032BB15C3DD65A0 /* AgeGateServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgeGateServiceTests.swift; sourceTree = "<group>"; };
@@ -405,6 +409,7 @@
 				D05045084C2B845D36D30148 /* LeaderboardStatsTests.swift */,
 				1F0CE6613D66E8905E79769C /* MatchPayloadCodecTests.swift */,
 				15ECCF6FF927C0B442AEADE9 /* PackStoreTests.swift */,
+				EE61ECFDDFD1BC4FF13489DA /* PlayerWonRegistryTests.swift */,
 				09B244FF8787AD27FD71E387 /* PresentationHelpersTests.swift */,
 				FF0105E0F8AB70F68F4F3EE0 /* TestSupport.swift */,
 				314D5E9051CB4CFA7601AC00 /* TreeMakerTests.swift */,
@@ -531,6 +536,7 @@
 			children = (
 				B222E2ED8920B412350948B3 /* AppleRootCA-G3.cer */,
 				0A7E411D20BA294DA7BD47B1 /* Localizable.xcstrings */,
+				B048F0403773B54A6296C526 /* miller-suite-registry.json */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -817,6 +823,7 @@
 				48C45C934B0A335E2DCDA322 /* AppleRootCA-G3.cer in Resources */,
 				FA1C91CD9654B66F104F8065 /* Assets.xcassets in Resources */,
 				D54D7C9013EDD062582C8CA5 /* Localizable.xcstrings in Resources */,
+				3435759E0AEE9155FAEBD0D7 /* miller-suite-registry.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1015,6 +1022,7 @@
 				8D998864C91F05E9348FE6E0 /* LeaderboardStatsTests.swift in Sources */,
 				13DFF850CE6339DB9B8A2536 /* MatchPayloadCodecTests.swift in Sources */,
 				3FF3F400663F3EA0FEB43E07 /* PackStoreTests.swift in Sources */,
+				1FAEB24D9DE06374004A5A41 /* PlayerWonRegistryTests.swift in Sources */,
 				ED125C2753641288CD289820 /* PresentationHelpersTests.swift in Sources */,
 				5F64FF7284CB99D3F72E0941 /* TestSupport.swift in Sources */,
 				FDAC1A539BE83E00A1F4A705 /* TreeMakerTests.swift in Sources */,
@@ -1197,7 +1205,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 63;
+				CURRENT_PROJECT_VERSION = 65;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -1213,7 +1221,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.4.0;
+				MARKETING_VERSION = 1.4.1;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1280,7 +1288,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 63;
+				CURRENT_PROJECT_VERSION = 65;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -1302,7 +1310,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.4.0;
+				MARKETING_VERSION = 1.4.1;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

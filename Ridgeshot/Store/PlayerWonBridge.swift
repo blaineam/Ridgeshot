@@ -37,6 +37,15 @@ final class PlayerWonEntitlement: PackEntitlementSource, @unchecked Sendable {
         return now
     }
 
+    /// The owner's private app registry ships inside the app (never in the public MillerSuite
+    /// package). If it is somehow missing the catalog is empty: nothing is covered, which fails safe.
+    static let catalog: SuiteCatalog = {
+        guard let url = Bundle.main.url(forResource: "miller-suite-registry", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let catalog = try? SuiteCatalog(registryJSON: data) else { return SuiteCatalog() }
+        return catalog
+    }()
+
     /// Production wiring: Apple Root CA G3 bundled with the app, the shared
     /// keychain access group, this app's own StoreKit subscriptions.
     static func make() -> PlayerWonEntitlement {
@@ -53,13 +62,14 @@ final class PlayerWonEntitlement: PackEntitlementSource, @unchecked Sendable {
         let environments: Set<SuiteEnvironment> = [.production, .sandbox]
         #endif
         let verifier = SuiteVerifier(trust: AppleChainTrust(rootCertificateDER: der),
-                                     allowedBundleIDs: Set(SuiteCatalog.seeded.sellingBundleIDs),
+                                     allowedBundleIDs: catalog.sellingBundleIDs,
                                      acceptedEnvironments: environments)
         let access = SuiteAccess(
             verifier: verifier,
-            stores: [KeychainEntitlementStore(accessGroup: "8ZVSPZYSVF.com.blainemiller.suite")],
+            stores: [KeychainEntitlementStore(accessGroup: "8ZVSPZYSVF.com.blainemiller.suite",
+                                                  service: "com.blainemiller.suite.entitlement")],
             own: StoreKitSuiteSource(bundleID: PackBundle.id),
-            catalog: .seeded)
+            catalog: catalog)
         return PlayerWonEntitlement(access: access)
     }
 
