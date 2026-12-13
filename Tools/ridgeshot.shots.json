@@ -36,6 +36,76 @@
      ]
     },
     {
+     "name": "packs",
+     "settleMs": 6000,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.blainemiller.ridgeshot -ridgeshotScreenshotRoute packs {locale_args}"
+      }
+     ]
+    },
+    {
+     "name": "pack-stocks",
+     "settleMs": 9000,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.blainemiller.ridgeshot -ridgeshotScreenshotRoute pack-stocks {locale_args}"
+      }
+     ]
+    },
+    {
+     "name": "pack-tracers",
+     "settleMs": 9000,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.blainemiller.ridgeshot -ridgeshotScreenshotRoute pack-tracers {locale_args}"
+      }
+     ]
+    },
+    {
+     "name": "pack-ladder",
+     "settleMs": 9000,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.blainemiller.ridgeshot -ridgeshotScreenshotRoute pack-ladder {locale_args}"
+      }
+     ]
+    },
+    {
+     "name": "pack-crosswind",
+     "settleMs": 9000,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.blainemiller.ridgeshot -ridgeshotScreenshotRoute pack-crosswind {locale_args}"
+      }
+     ]
+    },
+    {
+     "name": "pack-steelrun",
+     "settleMs": 9000,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.blainemiller.ridgeshot -ridgeshotScreenshotRoute pack-steelrun {locale_args}"
+      }
+     ]
+    },
+    {
+     "name": "pack-nightfall",
+     "settleMs": 9000,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.blainemiller.ridgeshot -ridgeshotScreenshotRoute pack-nightfall {locale_args}"
+      }
+     ]
+    },
+    {
      "name": "scope-aim",
      "settleMs": 9000,
      "steps": [

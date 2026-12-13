@@ -364,7 +364,9 @@ struct GameView: View {
         // Screenshot captures hold the scope picture indefinitely with a
         // near-still reticle, so a slow simulator can't miss the window and
         // capture the post-shot lane view instead.
-        let baseConfig: ShotConfig = session.screenshotAutoScope
+        let baseConfig: ShotConfig = session.screenshotShowsRig
+            ? ShotConfig(aimRampDuration: 25, holdToOverheld: 600, baseSwayRadiusMeters: 0, swayGrowthPerSecond: 0)
+            : session.screenshotAutoScope
             ? ShotConfig(holdToOverheld: 600, baseSwayRadiusMeters: 0, swayGrowthPerSecond: 0)
             : .default
         #if DEBUG
@@ -427,12 +429,23 @@ struct GameView: View {
         // App Store screenshot capture path: auto-drive the engine into
         // the scope-picture state so the snapshot taken ~6 s later shows
         // the reticle on target rather than the lane view.
+        if session.screenshotShowsRig {
+            // Slow raise: the rifle is in view, unzoomed, ~30% up at capture.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { engine.beginAim() }
+        }
         if session.screenshotAutoScope {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                 engine.beginAim()
                 // Cancel the per-shot anchor offset so the crosshair sits
                 // on the target (sway is zeroed in screenshot mode).
                 engine.aimAdjustTarget = -engine.sightOffset
+            }
+            // Keep re-centring for a few seconds so the scope circle ends up
+            // dead centre however the anchor offset settles.
+            for tick in 1...16 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5 + Double(tick) * 0.5) {
+                    engine.aimAdjustTarget = -engine.sightOffset
+                }
             }
         }
     }

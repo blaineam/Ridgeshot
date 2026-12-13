@@ -71,9 +71,6 @@ struct PackSheet: View {
                     Text("Packs")
                         .font(.largeTitle.bold())
                         .accessibilityIdentifier("PackTitle")
-                    Text("Every mode, scene and leaderboard is free. Packs add looks and curated ranges only. One purchase per pack, yours on every device signed in to your Apple Account. No timers, no ads.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
                     freePickBanner
                     section("Gear", PackID.gearPacks)
                     section("Ranges", ContentGate.allowedRangePacks(isAdultVerified: ageGate.isAdultVerified))
@@ -129,23 +126,35 @@ struct PackSheet: View {
     }
 
     private func section(_ title: LocalizedStringKey, _ packs: [PackID]) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             Text(title).font(.title3.bold())
-            ForEach(packs, id: \.self) { row($0) }
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 14) {
+                ForEach(packs, id: \.self) { tile($0) }
+            }
         }
     }
 
-    private func row(_ pack: PackID) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            Image(systemName: pack.symbol).font(.title2).frame(width: 34).foregroundStyle(.tint)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(pack.title).font(.headline)
-                Text(pack.detail).font(.subheadline).foregroundStyle(.secondary)
-                actions(for: pack)
+    /// A pack is a picture first: big art, the name, one button.
+    private func tile(_ pack: PackID) -> some View {
+        VStack(spacing: 10) {
+            ZStack(alignment: .topTrailing) {
+                PackArt(pack: pack)
+                    .frame(height: 110)
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                if store.isUnlocked(pack) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.title2)
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(.white, .green)
+                        .padding(8)
+                        .accessibilityIdentifier("PackUnlocked.\(pack.rawValue)")
+                }
             }
-            Spacer(minLength: 0)
+            Text(pack.title).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+            actions(for: pack)
         }
         .accessibilityElement(children: .contain)
+        .accessibilityHint(Text(pack.detail))
         .accessibilityIdentifier("PackRow.\(pack.rawValue)")
     }
 
@@ -153,37 +162,34 @@ struct PackSheet: View {
         if store.isUnlocked(pack) {
             Group {
                 if store.freeClaim == pack {
-                    Label("Your free pack", systemImage: "checkmark.circle.fill")
+                    Label("Your free pack", systemImage: "gift.fill")
                 } else {
-                    Label("Unlocked", systemImage: "checkmark.circle.fill")
+                    Label("Unlocked", systemImage: "checkmark")
                 }
             }
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(.green)
-            .accessibilityIdentifier("PackUnlocked.\(pack.rawValue)")
+            .frame(minHeight: 34)
         } else {
-            HStack(spacing: 10) {
+            VStack(spacing: 6) {
                 Button {
                     Task { await store.buy(pack) }
                 } label: {
-                    Text(buyTitle(pack))
+                    Text(store.offers[pack]?.displayPrice ?? "—").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(store.isWorking || store.offers[pack] == nil)
                 .accessibilityIdentifier("PackBuy.\(pack.rawValue)")
                 if store.canClaimFree && !store.bundleActive {
-                    Button("Free pick") { pendingClaim = pack }
-                        .buttonStyle(.bordered)
-                        .accessibilityIdentifier("PackClaim.\(pack.rawValue)")
+                    Button { pendingClaim = pack } label: {
+                        Label("Free pick", systemImage: "gift").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("PackClaim.\(pack.rawValue)")
                 }
             }
-            .padding(.top, 2)
+            .controlSize(.regular)
         }
-    }
-
-    private func buyTitle(_ pack: PackID) -> String {
-        if let price = store.offers[pack]?.displayPrice { return String(localized: "Unlock for \(price)") }
-        return String(localized: "Unlock")
     }
 
     // MARK: Player Won
@@ -218,6 +224,48 @@ struct PackSheet: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+        }
+    }
+}
+
+// MARK: - Art
+
+/// Real in-game scope pictures, captured from the range each pack adds, so the
+/// tile shows what you will actually be shooting at. Gear packs wear their
+/// colours over a real scene.
+private struct PackArt: View {
+    let pack: PackID
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            Image("PackArt-\(pack.rawValue)")
+                .resizable()
+                .scaledToFill()
+            if let colors = swatchColors {
+                HStack(spacing: 6) {
+                    ForEach(colors.indices, id: \.self) { i in
+                        Circle().fill(colors[i]).frame(width: 22, height: 22)
+                            .overlay(Circle().stroke(.white.opacity(0.7), lineWidth: 1.5))
+                    }
+                }
+                .padding(.horizontal, 10).padding(.vertical, 6)
+                .background(.black.opacity(0.45), in: Capsule())
+                .padding(.bottom, 8)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .clipped()
+        .accessibilityHidden(true)
+    }
+
+    private var swatchColors: [Color]? {
+        switch pack {
+        case .stocks:
+            return GearCatalog.StockFinish.allCases.compactMap(\.hex).map { Color(uiColor: UIColor(hex: $0)) }
+        case .tracers:
+            return [.orange, .teal, .pink, .yellow, .cyan]
+        default:
+            return nil
         }
     }
 }

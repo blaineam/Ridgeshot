@@ -66,6 +66,8 @@ final class GameSession: ObservableObject {
     /// short delay so the DisplayLink can stabilise before the engine
     /// transitions raising → holding (~0.3 s).
     var screenshotAutoScope: Bool = false
+    /// Pack-sheet artwork: hold the rifle mid-raise so its colours are visible.
+    var screenshotShowsRig: Bool = false
     /// True iff the app was launched with `-ridgeshotScreenshotRoute`
     /// (i.e. the App Store capture script is running). Used to
     /// suppress the opponent-shot replay in gameplay routes —
@@ -704,6 +706,9 @@ final class GameSession: ObservableObject {
     /// Used by Tools/capture_screenshots.sh. Read from UserDefaults so the
     /// caller can set it once via `-ridgeshotScreenshotRoute <name>` launch
     /// argument and we pick it up at bootstrap time.
+    /// Screenshot route "packs": the menu presents the pack sheet on appear.
+    var screenshotShowsPacks = false
+
     private func applyScreenshotRoute(_ name: String) {
         // Mark the session as screenshot-driven for ANY route — the
         // GameView's replay queue checks this and skips queuing the
@@ -731,6 +736,30 @@ final class GameSession: ObservableObject {
         switch name {
         case "menu":
             route = .menu
+
+        case "packs":
+            // The pack sheet over the menu (IAP review screenshots).
+            route = .menu
+            screenshotShowsPacks = true
+
+        case "pack-ladder", "pack-crosswind", "pack-steelrun", "pack-nightfall":
+            // A real round on each paid range, for the pack-sheet artwork.
+            let slug = String(name.dropFirst("pack-".count))
+            let match = Match(format: .classic, player1: hero, player2: villain,
+                              targetMode: .olympic, rangeSeed: 4242, rangePack: slug)
+            matchOrigin = .local
+            route = .game(match)
+
+        case "pack-stocks", "pack-tracers":
+            // The rifle raised, with the paid stock finish / tracer colour on the hero.
+            var star = hero
+            if name == "pack-stocks" { star.rifleColorHex = GearCatalog.StockFinish.gold.hex ?? "C9A227" }
+            else { star.trailColorRaw = "pink" }
+            let match = Match(format: .classic, player1: star, player2: villain,
+                              targetMode: .olympic, rangeSeed: 4242)
+            matchOrigin = .local
+            screenshotShowsRig = true
+            route = .game(match)
 
         case "lobby":
             route = .lobby(.classic)
