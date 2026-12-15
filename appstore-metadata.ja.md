@@ -66,6 +66,9 @@ Game Center
 
 腰を落ち着けて。光は薄れていきます。ポプラの葉が風に揺れています。じっくりどうぞ。
 
+利用規約 (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+プライバシーポリシー: https://wemiller.com/privacy/
+
 ## keywords
 射撃,狙撃,スナイパー,銃,ライフル,弾道,風,標的,的当て,ハンティング,狩猟,スポーツ,対戦,iMessage
 

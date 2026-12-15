@@ -66,6 +66,9 @@ UNIVERSALE E DISCRETO
 
 Mettiti comodo. La luce sta calando. Il vento si muove tra i pioppi. Prenditi il tuo tempo.
 
+Termini di utilizzo (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Informativa sulla privacy: https://wemiller.com/privacy/
+
 ## keywords
 tiro,fucile,cecchino,bersaglio,mirino,ottica,caccia,vento,olimpico,sfida,imessage,sport
 

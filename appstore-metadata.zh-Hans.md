@@ -66,6 +66,9 @@ GAME CENTER
 
 坐稳。光线正在消退。风在白杨林间移动。慢慢来。
 
+使用条款 (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+隐私政策: https://wemiller.com/privacy/
+
 ## keywords
 狙击,射击,打靶,步枪,瞄准镜,准星,狩猎,野生动物,风偏,奥运,1v1,imessage,运动,神枪手
 

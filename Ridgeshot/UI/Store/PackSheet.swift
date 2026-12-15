@@ -86,6 +86,14 @@ struct PackSheet: View {
                         .frame(maxWidth: .infinity)
                         .disabled(store.isWorking)
                         .accessibilityIdentifier("PackRestoreButton")
+                    HStack(spacing: 16) {
+                        Link("Terms of Use", destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!)
+                            .accessibilityIdentifier("PackTermsLink")
+                        Link("Privacy Policy", destination: URL(string: "https://wemiller.com/privacy/")!)
+                            .accessibilityIdentifier("PackPrivacyLink")
+                    }
+                    .font(.footnote)
+                    .frame(maxWidth: .infinity)
                     if let message = store.message {
                         Text(message).font(.footnote).foregroundStyle(.secondary)
                     }

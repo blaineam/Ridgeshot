@@ -88,6 +88,9 @@ UNIVERSAL E DISCRETO
 
 Acomode-se. A luz está indo embora. O vento move os álamos. Vá com calma.
 
+Termos de Uso (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Política de Privacidade: https://wemiller.com/privacy/
+
 ## keywords
 atirador,rifle,franco atirador,tiro,alvo,mira,retícula,caça,vento,olímpico,esporte,duelo,precisão
 

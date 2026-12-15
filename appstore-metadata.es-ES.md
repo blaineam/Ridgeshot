@@ -66,6 +66,9 @@ UNIVERSAL Y DISCRETO
 
 Acomódate. La luz se apaga. El viento mueve los álamos. Tómate tu tiempo.
 
+Términos de uso (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Política de privacidad: https://wemiller.com/privacy/
+
 ## keywords
 tirador,francotirador,rifle,puntería,disparos,diana,caza,mira,viento,olímpico,1v1,imessage,deporte
 

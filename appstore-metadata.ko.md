@@ -66,6 +66,9 @@ Game Center
 
 자리를 잡으세요. 빛이 저물어 갑니다. 사시나무 사이로 바람이 움직입니다. 천천히 하세요.
 
+이용 약관 (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+개인정보 처리방침: https://wemiller.com/privacy/
+
 ## keywords
 사격,저격,라이플,명중,조준경,과녁,사냥,바람,올림픽,1대1,아이메시지,스나이퍼,총게임,사격게임
 

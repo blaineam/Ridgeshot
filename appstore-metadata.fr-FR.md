@@ -89,6 +89,9 @@ UNIVERSEL & DISCRET
 Installez-vous. La lumière décline. Le vent bouge dans les trembles. Prenez
 votre temps.
 
+Conditions d'utilisation (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Politique de confidentialité: https://wemiller.com/privacy/
+
 ## keywords
 tir,carabine,sniper,cible,lunette,réticule,chasse,gibier,vent,olympique,1v1,imessage,sport
 

@@ -93,6 +93,9 @@ UNIVERSELL & LEISE
 Mach es dir bequem. Das Licht schwindet. Der Wind geht durch die Espen. Lass
 dir Zeit.
 
+Nutzungsbedingungen (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Datenschutzerklärung: https://wemiller.com/privacy/
+
 ## keywords
 Schütze,Gewehr,Scharfschütze,Schießen,Zielscheibe,Zielfernrohr,Jagd,Wind,Duell,Sport,Präzision
 

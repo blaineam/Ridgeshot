@@ -88,6 +88,9 @@ UNIVERSAL & QUIET
 Settle in. The light is fading. The wind is moving in the aspens. Take
 your time.
 
+Terms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Privacy Policy: https://wemiller.com/privacy/
+
 ## keywords
 marksman,rifle,sniper,shooting,target,scope,reticle,hunt,wildlife,wind,olympic,1v1,imessage,sport
 
