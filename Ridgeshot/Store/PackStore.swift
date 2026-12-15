@@ -24,6 +24,16 @@ struct PackOffer: Equatable, Identifiable {
     let id: String          // product id
     let displayName: String
     let displayPrice: String
+    /// Billing facts for a subscription, read from StoreKit (never hard-coded):
+    /// App Review 3.1.2(c) wants the trial length, the price billed after it
+    /// and the renewal terms next to the subscribe button.
+    var billing: Billing? = nil
+
+    struct Billing: Equatable {
+        enum Period: Equatable { case monthly, yearly }
+        let period: Period
+        let trialDays: Int
+    }
 }
 
 /// Where entitlement facts come from, so tests can drive the store.
@@ -51,7 +61,28 @@ struct StoreKitPackSource: PackStoreSource {
 
     func offers(for ids: [String]) async -> [PackOffer] {
         let products = (try? await Product.products(for: ids)) ?? []
-        return products.map { PackOffer(id: $0.id, displayName: $0.displayName, displayPrice: $0.displayPrice) }
+        return products.map { product in
+            PackOffer(id: product.id, displayName: product.displayName, displayPrice: product.displayPrice,
+                      billing: Self.billing(for: product))
+        }
+    }
+
+    /// Period and free-trial length straight from the product; nil for one-time packs.
+    static func billing(for product: Product) -> PackOffer.Billing? {
+        guard let sub = product.subscription else { return nil }
+        let period: PackOffer.Billing.Period = sub.subscriptionPeriod.unit == .year ? .yearly : .monthly
+        var trialDays = 0
+        if let intro = sub.introductoryOffer, intro.paymentMode == .freeTrial {
+            let v = intro.period.value
+            switch intro.period.unit {
+            case .day: trialDays = v
+            case .week: trialDays = v * 7
+            case .month: trialDays = v * 30
+            case .year: trialDays = v * 365
+            @unknown default: trialDays = 0
+            }
+        }
+        return PackOffer.Billing(period: period, trialDays: trialDays)
     }
 
     func purchase(_ productID: String) async throws -> Bool {

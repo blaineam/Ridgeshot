@@ -98,7 +98,7 @@ marksman,rifle,sniper,shooting,target,scope,reticle,hunt,wildlife,wind,olympic,1
 Read the wind. Trust the reticle. Place one clean shot at 600 yards. Olympic rings, walking wildlife, and full iMessage 1v1 — your move is in the bubble.
 
 ## whats_new
-Ridgeshot is now free to download. Everything you could already do stays free. New optional one-time packs add rifle stocks, tracer colours and curated ranges (Distance Ladder, Crosswind Course, Steel Run, Nightfall), and you can pick one pack free. A Player Won subscription is optional and unlocks every pack while subscribed.
+Fixes the optional packs so they can be purchased, and adds Terms of Use and Privacy Policy links to the pack sheet. Paid features stay completely optional and the free game is unchanged.
 
 ## marketing_url
 https://wemiller.com/apps/ridgeshot/

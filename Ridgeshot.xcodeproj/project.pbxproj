@@ -94,6 +94,7 @@
 		808781DDE2CD74BC9DB35520 /* DeviceScreenCorner.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4C16193F4E86908E53FFADD /* DeviceScreenCorner.swift */; };
 		86312DAA180B8BB3593DD2D6 /* GrassField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 554B2FF0E433C9B05A4145F6 /* GrassField.swift */; };
 		8BD8828A0DDB78A40DFA2BAC /* IMessageScreenshotStub.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1D42CD671ED8654391EBD7E /* IMessageScreenshotStub.swift */; };
+		8C115CB144915E5FBFA3669A /* PackBillingDisclosureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEDDA5A7641DC668C3F28F0E /* PackBillingDisclosureTests.swift */; };
 		8D998864C91F05E9348FE6E0 /* LeaderboardStatsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D05045084C2B845D36D30148 /* LeaderboardStatsTests.swift */; };
 		8E118E47DAF253C38B05DFC3 /* TutorialOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = C72624E05E106A36695806EC /* TutorialOverlay.swift */; };
 		8E85CB313FCE0452EA115573 /* SFXGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 146F660D71F2C29D7962A336 /* SFXGenerator.swift */; };
@@ -294,6 +295,7 @@
 		C72624E05E106A36695806EC /* TutorialOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorialOverlay.swift; sourceTree = "<group>"; };
 		C82190F233717E53EBF3D12B /* MessagesUIHostApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessagesUIHostApp.swift; sourceTree = "<group>"; };
 		CE27643C930DFE47CDEE0AC8 /* FreeClaimStorages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FreeClaimStorages.swift; sourceTree = "<group>"; };
+		CEDDA5A7641DC668C3F28F0E /* PackBillingDisclosureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PackBillingDisclosureTests.swift; sourceTree = "<group>"; };
 		D05045084C2B845D36D30148 /* LeaderboardStatsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LeaderboardStatsTests.swift; sourceTree = "<group>"; };
 		D1107CDC418F6452DFEBF6B7 /* GameplayUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameplayUITests.swift; sourceTree = "<group>"; };
 		D1D42CD671ED8654391EBD7E /* IMessageScreenshotStub.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IMessageScreenshotStub.swift; sourceTree = "<group>"; };
@@ -408,6 +410,7 @@
 				73EDF800BB081F8948E1D2BE /* IMessageMatchBridgeTests.swift */,
 				D05045084C2B845D36D30148 /* LeaderboardStatsTests.swift */,
 				1F0CE6613D66E8905E79769C /* MatchPayloadCodecTests.swift */,
+				CEDDA5A7641DC668C3F28F0E /* PackBillingDisclosureTests.swift */,
 				15ECCF6FF927C0B442AEADE9 /* PackStoreTests.swift */,
 				EE61ECFDDFD1BC4FF13489DA /* PlayerWonRegistryTests.swift */,
 				09B244FF8787AD27FD71E387 /* PresentationHelpersTests.swift */,
@@ -1021,6 +1024,7 @@
 				2CD33CF5AEA86B8C6E8FEEC4 /* IMessageMatchBridgeTests.swift in Sources */,
 				8D998864C91F05E9348FE6E0 /* LeaderboardStatsTests.swift in Sources */,
 				13DFF850CE6339DB9B8A2536 /* MatchPayloadCodecTests.swift in Sources */,
+				8C115CB144915E5FBFA3669A /* PackBillingDisclosureTests.swift in Sources */,
 				3FF3F400663F3EA0FEB43E07 /* PackStoreTests.swift in Sources */,
 				1FAEB24D9DE06374004A5A41 /* PlayerWonRegistryTests.swift in Sources */,
 				ED125C2753641288CD289820 /* PresentationHelpersTests.swift in Sources */,
@@ -1205,7 +1209,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 66;
+				CURRENT_PROJECT_VERSION = 67;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -1288,7 +1292,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 66;
+				CURRENT_PROJECT_VERSION = 67;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;

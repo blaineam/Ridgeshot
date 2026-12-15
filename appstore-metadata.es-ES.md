@@ -76,7 +76,7 @@ tirador,francotirador,rifle,puntería,disparos,diana,caza,mira,viento,olímpico,
 Lee el viento. Confía en la retícula. Un disparo limpio a 600 yardas. Dianas olímpicas, fauna en movimiento y 1v1 completo en iMessage: tu jugada va en la burbuja.
 
 ## whats_new
-Ridgeshot ahora es gratis. Todo lo que ya podías hacer sigue siendo gratis. Nuevos paquetes opcionales de pago único añaden culatas, colores de trazadoras y campos seleccionados (Escalera de distancias, Curso de viento cruzado, Carrera de acero, Anochecer), y puedes elegir un paquete gratis. La suscripción a Player Won es opcional y desbloquea todos los paquetes mientras estés suscrito.
+Corrige las compras de los paquetes opcionales y añade enlaces a los Términos de uso y a la Política de privacidad en la hoja de paquetes. Las funciones de pago siguen siendo totalmente opcionales y el juego gratuito no cambia.
 
 ## marketing_url
 https://wemiller.com/apps/ridgeshot/

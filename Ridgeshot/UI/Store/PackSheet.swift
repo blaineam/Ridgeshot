@@ -227,6 +227,14 @@ struct PackSheet: View {
                     .buttonStyle(.bordered)
                     .disabled(store.isWorking)
                     .accessibilityIdentifier("PackSuite.\(offer.id)")
+                    // App Review 3.1.2(c): trial length, the price billed after it and renewal terms, from StoreKit.
+                    if let note = Self.billingDisclosure(offer) {
+                        Text(note)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("PackBillingNote.\(offer.id)")
+                    }
                 }
                 Text(String(localized: "A subscription. Cancel any time in your Apple Account settings; a one-time unlock inside each app remains available."))
                     .font(.footnote)
@@ -234,9 +242,18 @@ struct PackSheet: View {
             }
         }
     }
+    /// Trial length, the price billed after it, and the auto-renew and cancel wording.
+    static func billingDisclosure(_ offer: PackOffer) -> String? {
+        guard let billing = offer.billing else { return nil }
+        let per = billing.period == .yearly ? String(localized: "per year") : String(localized: "per month")
+        return billing.trialDays > 0
+            ? String(localized: "\(billing.trialDays)-day free trial, then \(offer.displayPrice) \(per). Renews automatically until you cancel in your Apple Account settings.")
+            : String(localized: "\(offer.displayPrice) \(per). Renews automatically until you cancel in your Apple Account settings.")
+    }
 }
 
 // MARK: - Art
+
 
 /// Real in-game scope pictures, captured from the range each pack adds, so the
 /// tile shows what you will actually be shooting at. Gear packs wear their

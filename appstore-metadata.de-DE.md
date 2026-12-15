@@ -103,7 +103,7 @@ Schütze,Gewehr,Scharfschütze,Schießen,Zielscheibe,Zielfernrohr,Jagd,Wind,Duel
 Wind lesen. Fadenkreuz vertrauen. Ein sauberer Schuss auf 550 m. Olympische Ringe, wandernde Tiere und iMessage-1v1 – du bist am Zug.
 
 ## whats_new
-Ridgeshot ist jetzt kostenlos. Alles, was du schon konntest, bleibt gratis. Neue optionale Einmal-Pakete bieten Gewehrschäfte, Leuchtspurfarben und kuratierte Ranges (Distanzleiter, Seitenwind-Parcours, Stahlparcours, Nachtanbruch), und ein Paket wählst du gratis. Ein Player-Won-Abo ist optional und schaltet alle Pakete frei, solange du abonniert bist.
+Behebt, dass sich die optionalen Pakete nicht kaufen ließen, und ergänzt Links zu den Nutzungsbedingungen und zur Datenschutzerklärung im Paket-Fenster. Bezahlfunktionen bleiben völlig optional, das kostenlose Spiel ist unverändert.
 
 ## marketing_url
 https://wemiller.com/apps/ridgeshot/

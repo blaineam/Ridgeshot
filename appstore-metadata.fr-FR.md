@@ -99,7 +99,7 @@ tir,carabine,sniper,cible,lunette,réticule,chasse,gibier,vent,olympique,1v1,ime
 Lisez le vent. Fiez-vous au réticule. Un tir net à 600 mètres. Anneaux olympiques, gibier en mouvement et duels iMessage — à vous de jouer dans la bulle.
 
 ## whats_new
-Ridgeshot est désormais gratuit. Tout ce que vous pouviez déjà faire reste gratuit. De nouveaux packs facultatifs à achat unique ajoutent des crosses, des couleurs de traçantes et des parcours choisis (Échelle de distances, Parcours plein vent, Course d'acier, Tombée de la nuit), et vous pouvez choisir un pack gratuit. L'abonnement Player Won est facultatif et débloque tous les packs tant que vous êtes abonné.
+Corrige l'achat des packs optionnels et ajoute des liens vers les Conditions d'utilisation et la Politique de confidentialité dans la fenêtre des packs. Les fonctions payantes restent entièrement facultatives et le jeu gratuit ne change pas.
 
 ## marketing_url
 https://wemiller.com/apps/ridgeshot/

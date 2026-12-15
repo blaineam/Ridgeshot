@@ -76,7 +76,7 @@ tiro,fucile,cecchino,bersaglio,mirino,ottica,caccia,vento,olimpico,sfida,imessag
 Leggi il vento. Fidati del reticolo. Un colpo perfetto a 600 iarde. Anelli olimpici, animali in movimento e 1v1 su iMessage: tocca a te.
 
 ## whats_new
-Ridgeshot ora è gratis. Tutto ciò che potevi già fare resta gratis. Nuovi pacchetti facoltativi a pagamento unico aggiungono calci, colori dei traccianti e campi di tiro selezionati (Scala delle distanze, Percorso con vento laterale, Corsa d'acciaio, Calar della notte), e puoi scegliere un pacchetto gratis. L'abbonamento a Player Won è facoltativo e sblocca tutti i pacchetti finché sei abbonato.
+Corregge l'acquisto dei pacchetti opzionali e aggiunge i link ai Termini di utilizzo e all'Informativa sulla privacy nella schermata dei pacchetti. Le funzioni a pagamento restano del tutto facoltative e il gioco gratuito non cambia.
 
 ## marketing_url
 https://wemiller.com/apps/ridgeshot/
