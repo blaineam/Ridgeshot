@@ -98,9 +98,14 @@ enum PlansOffer {
             ownership: {
                 let store = PackStore.shared
                 await store.refresh()
-                return await .check(alreadyPaid: store.isLegacyBuyer || store.bundleActive)
+                return await .check(alreadyPaid: store.hasPaid)
             })
         center.isEnabled = !UITestMode.isActive
         return center
     }()
+}
+
+extension PackStore {
+    /// Whether anything was ever paid for here: the game while it had a price, a pack or a plan. The free pack is not a purchase.
+    var hasPaid: Bool { isLegacyBuyer || bundleActive }
 }
