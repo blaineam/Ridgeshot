@@ -7,6 +7,7 @@
 //  of it is optional. Nothing here blocks a game.
 //
 
+import MillerSuite
 import SwiftUI
 import StoreKit
 import RidgeshotCore
@@ -65,6 +66,10 @@ struct PackSheet: View {
     @State private var pendingClaim: PackID?
 
     var body: some View {
+        page.onAppear { PlansOffer.center.plansOpened() }
+    }
+
+    private var page: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {

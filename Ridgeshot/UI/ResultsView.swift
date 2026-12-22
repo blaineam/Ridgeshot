@@ -1,3 +1,4 @@
+import MillerSuite
 import SwiftUI
 import GameKit
 import RidgeshotCore
@@ -162,8 +163,9 @@ struct ResultsView: View {
             didAppear = true
             // Reaching results means a match was shot through to the end.
             rating.recordSignificantAction()
+            PlansOffer.center.finishedSomething()
         }
-        .requestReviewAfterSuccess(rating, when: didAppear)
+        .requestReviewAfterSuccess(rating, when: didAppear && PlansOffer.center.mayAskForReview)
     }
 
     /// Open the system Game Center sheet focused on the universal solo
