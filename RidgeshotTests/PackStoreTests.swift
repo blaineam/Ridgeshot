@@ -148,7 +148,7 @@ final class PackStoreTests: XCTestCase {
 
     func testSellsTheGameTiers() {
         let ids = PlayerWonEntitlement.sellableProductIDs
-        XCTAssertEqual(ids.count, 4)
+        XCTAssertEqual(ids.count, 5, "two tiers times two periods, plus the Ultimate lifetime")
         XCTAssertTrue(ids.allSatisfy { $0.hasPrefix("com.blainemiller.ridgeshot.suite.") })
         XCTAssertTrue(ids.contains("com.blainemiller.ridgeshot.suite.playerwon.monthly"))
         XCTAssertFalse(ids.contains { $0.contains(".suite.suite.") })
