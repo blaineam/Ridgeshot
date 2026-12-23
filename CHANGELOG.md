@@ -5,6 +5,10 @@ All notable changes to Ridgeshot will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+Ultimate Lifetime now has its own card in the pack sheet: one payment, no subscription, every app and game, with the price straight from the store. The card stays hidden until the store returns the product, and a Redeem offer code button opens Apple's own sheet for gifted codes. It no longer sits as a plain button above the subscription note.
+
 ## [1.4.0] - 2026-12-11
 
 Ridgeshot is now free to download. Optional one-time packs and the optional Player Won subscription are new; everything that existed before stays free.
