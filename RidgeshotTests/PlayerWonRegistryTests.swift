@@ -26,8 +26,8 @@ final class PlayerWonRegistryTests: XCTestCase {
         XCTAssertTrue(SuiteCatalog().sellingBundleIDs.isEmpty)
     }
 
-    func testProductIDsAreTheTwoGameTiersTimesTwoPeriods() {
-        XCTAssertEqual(PlayerWonEntitlement.sellableProductIDs.count, 4)
+    func testProductIDsAreTheTwoGameTiersTimesTwoPeriodsPlusTheLifetime() {
+        XCTAssertEqual(PlayerWonEntitlement.sellableProductIDs.count, 5)
         XCTAssertTrue(PlayerWonEntitlement.sellableProductIDs.allSatisfy { SuiteProductID.parse($0) != nil })
     }
 }

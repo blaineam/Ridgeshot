@@ -5,6 +5,11 @@ All notable changes to Ridgeshot will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Fixed
+- Paywall support note no longer says "in his spare time" (matches the shared wording); the sellable-product tests count the Ultimate Lifetime id.
+
 ## [1.4.0] - 2026-12-11
 
 Ridgeshot is now free to download. Optional one-time packs and the optional Player Won subscription are new; everything that existed before stays free.
