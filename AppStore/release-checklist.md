@@ -6,7 +6,7 @@
 - [ ] App Store Connect → Game Center → enable, create leaderboard `ridgeshot.global.wins`
 - [ ] Apple Developer → register the bundle ID, enable Game Center + App Groups (no group needed yet but reserve `group.com.blainemiller.ridgeshot`)
 - [ ] Set Team ID in `project.yml` and regenerate
-- [ ] Add app icon (1024 + all sizes) to `Ridgeshot/Assets.xcassets/AppIcon.appiconset`
+- [ ] App icon is `Ridgeshot/AppIcon.icon` (Icon Composer), one file for every size and platform
 - [ ] Add Messages icon set to `RidgeshotMessages/Assets.xcassets/iMessage App Icon.stickersiconset`
 - [ ] Add Launch background color to `Ridgeshot/Assets.xcassets/LaunchBackground.colorset`
 

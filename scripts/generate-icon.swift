@@ -3,7 +3,7 @@
 // scripts/generate-icon.swift
 //
 // Renders the Ridgeshot app icon as a 1024×1024 PNG and writes it to
-// Ridgeshot/Assets.xcassets/AppIcon.appiconset/icon-1024.png (plus every
+// scripts/icon/icon-1024.png (plus every
 // other size Apple expects, including iMessage 4:3 letterbox slots).
 //
 // Design: a Christmas-tree reticle etched in bone cream with a brass
@@ -255,26 +255,12 @@ func generateAll() {
 
     // App icon set (square)
     let appIconDir = projectRoot
-        .appendingPathComponent("Ridgeshot")
-        .appendingPathComponent("Assets.xcassets")
-        .appendingPathComponent("AppIcon.appiconset")
+        .appendingPathComponent("scripts")
+        .appendingPathComponent("icon")
     try? FileManager.default.createDirectory(at: appIconDir, withIntermediateDirectories: true)
 
     let appSizes: [(Int, String)] = [
-        (40,   "icon-20@2x.png"),
-        (60,   "icon-20@3x.png"),
-        (58,   "icon-29@2x.png"),
-        (87,   "icon-29@3x.png"),
-        (80,   "icon-40@2x.png"),
-        (120,  "icon-40@3x.png"),
-        (120,  "icon-60@2x.png"),
-        (180,  "icon-60@3x.png"),
-        (20,   "icon-20.png"),
-        (29,   "icon-29.png"),
-        (40,   "icon-40.png"),
-        (76,   "icon-76.png"),
-        (152,  "icon-152.png"),
-        (167,  "icon-167.png"),
+        // The app ships AppIcon.icon; this flat picture is for the README and other flat uses.
         (1024, "icon-1024.png")
     ]
     var written = Set<String>()

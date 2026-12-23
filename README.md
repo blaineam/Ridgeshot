@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="Ridgeshot/Assets.xcassets/AppIcon.appiconset/icon-1024.png" width="160" alt="Ridgeshot" />
+<img src="scripts/icon/icon-1024.png" width="160" alt="Ridgeshot" />
 
 # Ridgeshot
 
