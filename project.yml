@@ -248,3 +248,19 @@ schemes:
           parallelizable: false
         - name: RidgeshotMessagesUITests
           parallelizable: false
+
+  # App Review screenshot of the Ultimate Lifetime: the real pack sheet against the local StoreKit configuration
+  # (Tools/review-shot/run-pack-review-shot.sh, guest only).
+  RidgeshotReview:
+    build:
+      targets:
+        Ridgeshot: all
+        RidgeshotUITests: [test]
+    run:
+      config: Debug
+      storeKitConfiguration: Ridgeshot.storekit
+    test:
+      config: Debug
+      storeKitConfiguration: Ridgeshot.storekit
+      targets:
+        - RidgeshotUITests
