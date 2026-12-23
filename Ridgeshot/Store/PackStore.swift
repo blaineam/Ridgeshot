@@ -198,8 +198,8 @@ final class PackStore: ObservableObject {
     /// The Player Won / Ultimate subscriptions, without the one-time lifetime.
     var subscriptionOffers: [PackOffer] { suiteOffers.filter { !Self.isLifetime($0.id) } }
 
-    static func isLifetime(_ productID: String) -> Bool { SuiteProductID.parse(productID)?.period == .lifetime }
-    static func lifetimeOffer(in offers: [PackOffer]) -> PackOffer? { offers.first { isLifetime($0.id) } }
+    nonisolated static func isLifetime(_ productID: String) -> Bool { SuiteProductID.parse(productID)?.period == .lifetime }
+    nonisolated static func lifetimeOffer(in offers: [PackOffer]) -> PackOffer? { offers.first { isLifetime($0.id) } }
 
     func buy(_ pack: PackID) async { await purchase(pack.productID) }
     func buySuite(_ offer: PackOffer) async { await purchase(offer.id) }
