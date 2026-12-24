@@ -78,7 +78,7 @@ struct PackSheet: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                     playerWon
-                    Text(String(localized: "Paid features are completely optional. This is one of more than 24 apps maintained by one person in spare time, and they don't earn enough to live on. Your support funds new features and the fixes each new device and software update requires. If you find it useful, it is appreciated, and the free app stays free either way."))
+                    Text(String(localized: "Paid features are completely optional. This is one of more than 24 apps that one person makes as a hobby project, not as a full-time job. Your support funds new features and the fixes each new device and software update requires. If you find it useful, it is appreciated, and the free app stays free either way."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("PackSupportNote")
