@@ -161,6 +161,7 @@
 		F512B120F6B6BCF2526A1567 /* SettingsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BA2C48A599EB18AADAACD5B /* SettingsUITests.swift */; };
 		F89467FDDBAD23524DA96DD3 /* ReticleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F63EE2930EAE5470AB4D546 /* ReticleView.swift */; };
 		FA1C91CD9654B66F104F8065 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 27B6A40A6584C3AF0F662803 /* Assets.xcassets */; };
+		9FE79CFEC0EE01731B74F82B /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = C60E5D2F4AD1B22D90CDDF5C /* AppIcon.icon */; };
 		FB51743BD012BB8BB743FBAA /* MessagesUIHostApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C82190F233717E53EBF3D12B /* MessagesUIHostApp.swift */; };
 		FD8F8CBB95A19063E4530FB0 /* IMessageMatchBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FB873E98AFE0C9D5A3F05AD /* IMessageMatchBridge.swift */; };
 		FDAC1A539BE83E00A1F4A705 /* TreeMakerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 314D5E9051CB4CFA7601AC00 /* TreeMakerTests.swift */; };
@@ -231,6 +232,7 @@
 		24B95F7C5177567FA4716174 /* GameCenterManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameCenterManager.swift; sourceTree = "<group>"; };
 		274E6378E501310C8EE56720 /* TargetMover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TargetMover.swift; sourceTree = "<group>"; };
 		27B6A40A6584C3AF0F662803 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		C60E5D2F4AD1B22D90CDDF5C /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		2B75E0BCEB35580BA220D394 /* PackStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PackStore.swift; sourceTree = "<group>"; };
 		2DEF72BA061654A8533C09A9 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		314D5E9051CB4CFA7601AC00 /* TreeMakerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TreeMakerTests.swift; sourceTree = "<group>"; };
@@ -364,6 +366,7 @@
 				D38E161ABE7B05FEA2AFE103 /* Store */,
 				1AF95084AD213409D0FBB3A4 /* UI */,
 				43946D9C87D47190E570BB40 /* AgeGateService.swift */,
+				C60E5D2F4AD1B22D90CDDF5C /* AppIcon.icon */,
 				27B6A40A6584C3AF0F662803 /* Assets.xcassets */,
 				7E7258E2F7A97F29E301127C /* ContentView.swift */,
 				2021F1082BA9AC73E02D3930 /* GameSession.swift */,
@@ -824,6 +827,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				48C45C934B0A335E2DCDA322 /* AppleRootCA-G3.cer in Resources */,
+				9FE79CFEC0EE01731B74F82B /* AppIcon.icon in Resources */,
 				FA1C91CD9654B66F104F8065 /* Assets.xcassets in Resources */,
 				D54D7C9013EDD062582C8CA5 /* Localizable.xcstrings in Resources */,
 				3435759E0AEE9155FAEBD0D7 /* miller-suite-registry.json in Resources */,
@@ -1209,7 +1213,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 67;
+				CURRENT_PROJECT_VERSION = 68;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -1292,7 +1296,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 67;
+				CURRENT_PROJECT_VERSION = 68;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;

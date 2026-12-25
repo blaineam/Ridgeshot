@@ -1,5 +1,6 @@
 import Foundation
 import MillerSuite
+import RidgeshotCore
 import StoreKit
 
 /// Player Won (and Ultimate) subscription coverage, from the shared
@@ -82,4 +83,31 @@ final class PlayerWonEntitlement: PackEntitlementSource, @unchecked Sendable {
 
 enum PackBundle {
     static let id = "com.blainemiller.ridgeshot"
+}
+
+// MARK: - Offering the plans
+
+/// Shows the packs and plans on its own, rarely, to someone who keeps playing and has bought nothing (the shared rule: MillerSuite, SuiteOffer.swift).
+/// A finished match is the win; the menu is the calm moment, so it can never land on a match or a result.
+@MainActor
+enum PlansOffer {
+    static let center = makeCenter()
+
+    private static func makeCenter() -> SuiteOfferCenter {
+        let center = SuiteOfferCenter(
+            policy: SuiteOfferPolicy(appID: PackBundle.id, rules: .game),
+            productIDs: PlayerWonEntitlement.sellableProductIDs + PackID.allCases.map(\.productID),
+            ownership: {
+                let store = PackStore.shared
+                await store.refresh()
+                return await .check(alreadyPaid: store.hasPaid)
+            })
+        center.isEnabled = !UITestMode.isActive
+        return center
+    }
+}
+
+extension PackStore {
+    /// Whether anything was ever paid for here: the game while it had a price, a pack or a plan. The free pack is not a purchase.
+    var hasPaid: Bool { isLegacyBuyer || bundleActive }
 }

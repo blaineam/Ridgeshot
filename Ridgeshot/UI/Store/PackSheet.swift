@@ -7,6 +7,7 @@
 //  of it is optional. Nothing here blocks a game.
 //
 
+import MillerSuite
 import SwiftUI
 import StoreKit
 import RidgeshotCore
@@ -65,6 +66,10 @@ struct PackSheet: View {
     @State private var pendingClaim: PackID?
 
     var body: some View {
+        page.onAppear { PlansOffer.center.plansOpened() }
+    }
+
+    private var page: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
@@ -78,7 +83,9 @@ struct PackSheet: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                     playerWon
-                    Text(String(localized: "Paid features are completely optional. This is one of more than 24 apps that one person makes as a hobby project, not as a full-time job. Your support funds new features and the fixes each new device and software update requires. If you find it useful, it is appreciated, and the free app stays free either way."))
+                    lifetimeCard
+                    redeemButton
+                                        Text(String(localized: "Paid features are completely optional. This is one of more than 24 apps that one person makes as a hobby project, not as a full-time job. Your support funds new features and the fixes each new device and software update requires. If you find it useful, it is appreciated, and the free app stays free either way."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("PackSupportNote")
@@ -208,13 +215,13 @@ struct PackSheet: View {
                 .font(.headline)
                 .foregroundStyle(.green)
                 .accessibilityIdentifier("PackPlayerWonActive")
-        } else if !store.suiteOffers.isEmpty {
+        } else if !store.subscriptionOffers.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Player Won").font(.title3.bold())
                 Text("Unlocks every pack, including new ones, in Ridgeshot and the other Player Won games while you are subscribed. Packs you buy outright are always yours.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                ForEach(store.suiteOffers) { offer in
+                ForEach(store.subscriptionOffers) { offer in
                     Button {
                         Task { await store.buySuite(offer) }
                     } label: {
@@ -240,6 +247,48 @@ struct PackSheet: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+        }
+    }
+
+    /// Ultimate Lifetime: one payment, no subscription. Hidden until the store returns the product;
+    /// the price is StoreKit's own `displayPrice`, never written here.
+    @ViewBuilder private var lifetimeCard: some View {
+        if let offer = store.lifetimeOffer {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Ultimate Lifetime").font(.title3.bold())
+                Text("One payment. Every app and game, for good.")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.tint)
+                Text(String(localized: String.LocalizationValue(SuiteCopy.lifetimeNote)))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button {
+                    Task { await store.buySuite(offer) }
+                } label: {
+                    Text("Buy for \(offer.displayPrice)").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(store.isWorking)
+                .accessibilityIdentifier("PackSuite.\(offer.id)")
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white.opacity(0.06))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.white.opacity(0.14), lineWidth: 1)))
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("PackLifetimeCard")
+        }
+    }
+
+    /// Apple's own redeem sheet: how a gifted offer code is claimed. The purchase arrives through Transaction.updates.
+    @ViewBuilder private var redeemButton: some View {
+        if SuiteOfferCode.isSupported {
+            Button { Task { await SuiteOfferCode.present() } } label: {
+                Label("Redeem offer code", systemImage: "gift").font(.subheadline.weight(.semibold))
+            }
+            .frame(maxWidth: .infinity)
+            .accessibilityIdentifier("PackRedeemOfferCode")
         }
     }
     /// Trial length, the price billed after it, and the auto-renew and cancel wording.

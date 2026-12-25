@@ -1,3 +1,4 @@
+import MillerSuite
 import SwiftUI
 import RidgeshotCore
 
@@ -54,6 +55,7 @@ struct MainMenuView: View {
             pinlog("MainMenuView.onAppear")
             animateIn()
             if session.screenshotShowsPacks { showPacks = true }
+            PlansOffer.center.calmMoment()
             pinlog("MainMenuView.onAppear DONE")
         }
         .sheet(isPresented: $showSettings) {
@@ -62,6 +64,11 @@ struct MainMenuView: View {
         }
         .sheet(isPresented: $showPacks) {
             PackSheet(isPresented: $showPacks)
+                .environmentObject(session.ageGate)
+        }
+        .onDisappear { PlansOffer.center.startedSomething() }
+        .suiteOffer(PlansOffer.center) {
+            PackSheet(isPresented: PlansOffer.center.presentation)
                 .environmentObject(session.ageGate)
         }
     }

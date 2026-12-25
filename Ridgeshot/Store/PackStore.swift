@@ -18,6 +18,7 @@
 
 import Foundation
 import StoreKit
+import MillerSuite
 import RidgeshotCore
 
 struct PackOffer: Equatable, Identifiable {
@@ -191,6 +192,14 @@ final class PackStore: ObservableObject {
         let sub = await source.offers(for: PlayerWonEntitlement.sellableProductIDs)
         suiteOffers = sub.sorted { $0.id < $1.id }
     }
+
+    /// The one-time Ultimate Lifetime offer, once the store returns it; nil hides its card.
+    var lifetimeOffer: PackOffer? { Self.lifetimeOffer(in: suiteOffers) }
+    /// The Player Won / Ultimate subscriptions, without the one-time lifetime.
+    var subscriptionOffers: [PackOffer] { suiteOffers.filter { !Self.isLifetime($0.id) } }
+
+    nonisolated static func isLifetime(_ productID: String) -> Bool { SuiteProductID.parse(productID)?.period == .lifetime }
+    nonisolated static func lifetimeOffer(in offers: [PackOffer]) -> PackOffer? { offers.first { isLifetime($0.id) } }
 
     func buy(_ pack: PackID) async { await purchase(pack.productID) }
     func buySuite(_ offer: PackOffer) async { await purchase(offer.id) }
