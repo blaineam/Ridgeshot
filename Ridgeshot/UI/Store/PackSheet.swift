@@ -125,7 +125,8 @@ final class PackShowcaseStore: SuiteShowcaseStore {
     private var revision = 0
     @ObservationIgnored private var watch: AnyCancellable?
 
-    init(packs: PackStore = .shared) {
+    init(packs: PackStore? = nil) {
+        let packs = packs ?? .shared
         self.packs = packs
         watch = packs.objectWillChange.sink { [weak self] _ in
             Task { @MainActor in self?.revision &+= 1 }
