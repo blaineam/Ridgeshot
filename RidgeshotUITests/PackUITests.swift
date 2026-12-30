@@ -10,18 +10,31 @@ final class PackUITests: RidgeshotUITestCase {
 
     private func el(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
 
+    private func pack(_ name: String) -> String { "com.blainemiller.ridgeshot.pack.\(name)" }
+    private func any(_ id: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: id).firstMatch }
+    /// Scrolls the paywall until the element sits clear of the buy panel.
+    private func reveal(_ e: XCUIElement) {
+        for _ in 0..<14 {
+            if e.exists && e.isHittable { return }
+            any("SuiteShowcasePage").swipeUp(velocity: .slow)
+        }
+    }
+
     func testLockedRangeOpensThePackSheetWithTheOptionalNote() {
         launch(extraArgs: free)
         waitForMenu()
         waitFor(button("menu.range.random"))
         button("menu.range.ladder").tap()
-        waitFor(text("PackTitle"))
-        let note = waitFor(text("PackSupportNote"))
-        XCTAssertTrue(note.label.contains("completely optional"))
-        XCTAssertTrue(el("PackRestoreButton").exists)
-        XCTAssertTrue(el("PackFreePickBanner").exists, "the one free pick is offered")
-        XCTAssertTrue(el("PackRow.tracers").exists && el("PackRow.ladder").exists)
-        button("PackDoneButton").tap()
+        waitFor(any("SuiteShowcaseHeadline"))
+        XCTAssertTrue(waitFor(any("SuiteOffer.\(pack("ladder"))")).isSelected, "the tapped range is the one offered")
+        XCTAssertTrue(any("SuiteShowcaseRestore").exists)
+        XCTAssertTrue(any("SuiteShowcaseFreePick").exists, "the one free pick is offered")
+        XCTAssertTrue(any("SuiteShowcaseTerms").exists && any("SuiteShowcasePrivacy").exists)
+        reveal(any("SuitePack.\(pack("tracers"))"))
+        XCTAssertTrue(any("SuitePack.\(pack("tracers"))").exists)
+        reveal(any("SuiteSupportNote"))
+        XCTAssertTrue(waitFor(any("SuiteSupportNote")).label.contains("completely optional"))
+        button("SuiteShowcaseClose").tap()
         waitForMenu()
     }
 
@@ -36,7 +49,9 @@ final class PackUITests: RidgeshotUITestCase {
         launch(extraArgs: free)
         waitForMenu()
         button("menu.packs").tap()
-        waitFor(text("PackTitle"))
+        waitFor(any("SuiteShowcaseHeadline"))
+        reveal(any("SuiteBundle.ultimate"))
+        XCTAssertTrue(any("SuiteBundle.playerWon").exists && any("SuiteBundle.ultimate").exists, "both bundles are offered")
     }
 
     func testLockedTracerOpensThePackSheet() {
@@ -46,15 +61,16 @@ final class PackUITests: RidgeshotUITestCase {
         let row = app.buttons.matching(NSPredicate(format: "identifier == 'settings.bulletTrail' OR label BEGINSWITH 'Bullet trail'")).firstMatch
         scrollTo(row).tap()
         scrollTo(button("trail.teal")).tap()
-        waitFor(text("PackTitle"))
-        button("PackDoneButton").tap()
+        waitFor(any("SuiteShowcaseHeadline"))
+        XCTAssertTrue(waitFor(any("SuiteOffer.\(pack("tracers"))")).isSelected, "the tapped gear is the one offered")
+        button("SuiteShowcaseClose").tap()
     }
 
     func testHermeticModeRunsUnlockedAndPlaysARange() {
         launch()
         waitForMenu()
         button("menu.range.ladder").tap()
-        XCTAssertFalse(text("PackTitle").waitForExistence(timeout: 2))
+        XCTAssertFalse(any("SuiteShowcaseHeadline").waitForExistence(timeout: 2))
         waitUntilSelected(button("menu.range.ladder"))
         button("menu.solo").tap()
         waitForRange()

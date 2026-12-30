@@ -15,7 +15,7 @@ struct SettingsView: View {
     @State private var ageCheckRunning = false
     @AppStorage("rifleFinish", store: SharedDefaults.store) private var rifleFinish: String = GearCatalog.StockFinish.standard.rawValue
     @ObservedObject private var packs = PackStore.shared
-    @State private var showPacks = false
+    @State private var packRequest: PacksRequest?
 
     var body: some View {
         NavigationStack {
@@ -50,7 +50,7 @@ struct SettingsView: View {
                     NavigationLink {
                         BulletTrailColorPickerList(selection: $bulletTrailColor,
                                                    unlocked: packs.isUnlocked(.tracers),
-                                                   onLocked: { showPacks = true })
+                                                   onLocked: { packRequest = PacksRequest(focus: .tracers) })
                     } label: {
                         HStack {
                             Text("Bullet trail")
@@ -69,7 +69,7 @@ struct SettingsView: View {
                     NavigationLink {
                         StockFinishPickerList(selection: $rifleFinish,
                                               unlocked: packs.isUnlocked(.stocks),
-                                              onLocked: { showPacks = true })
+                                              onLocked: { packRequest = PacksRequest(focus: .stocks) })
                     } label: {
                         HStack {
                             Text("Stock finish")
@@ -123,7 +123,7 @@ struct SettingsView: View {
                 Section {
                     Button {
                         haptics.uiSelect()
-                        showPacks = true
+                        packRequest = PacksRequest()
                     } label: {
                         Label("Packs and plans", systemImage: "shippingbox")
                     }
@@ -153,10 +153,7 @@ struct SettingsView: View {
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
-            .sheet(isPresented: $showPacks) {
-                PackSheet(isPresented: $showPacks)
-                    .environmentObject(ageGate)
-            }
+            .packSheet($packRequest, ageGate: ageGate)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }

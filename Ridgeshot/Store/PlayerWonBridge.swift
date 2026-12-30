@@ -13,11 +13,15 @@ final class PlayerWonEntitlement: PackEntitlementSource, @unchecked Sendable {
     static let bundleID = PackBundle.id
     private let lock = NSLock()
     private var covered: Bool
+    private var held: (tier: SuiteTier?, ownsForGood: Bool) = (nil, false)
     private let defaults: UserDefaults
     private static let cacheKey = "ridgeshot.playerWon.cached"
     private let access: SuiteAccess?
 
     var isActive: Bool { lock.withLock { covered } }
+
+    /// The plan in force, as of the last refresh, so the paywall never sells it twice.
+    var plan: (tier: SuiteTier?, ownsForGood: Bool) { lock.withLock { held } }
 
     /// `access` is nil when the verifier cannot be built (no bundled Apple
     /// root); the bridge then never unlocks anything, which is the safe side.
@@ -33,7 +37,9 @@ final class PlayerWonEntitlement: PackEntitlementSource, @unchecked Sendable {
         guard let access else { return isActive }
         await access.refresh()
         let now = await access.covers(bundleID: Self.bundleID)
-        lock.withLock { covered = now }
+        let current = await access.current
+        let plan: (tier: SuiteTier?, ownsForGood: Bool) = now ? (current?.tier, current?.isLifetime == true) : (nil, false)
+        lock.withLock { covered = now; held = plan }
         defaults.set(now, forKey: Self.cacheKey)
         return now
     }
@@ -95,7 +101,7 @@ enum PlansOffer {
 
     private static func makeCenter() -> SuiteOfferCenter {
         let center = SuiteOfferCenter(
-            policy: SuiteOfferPolicy(appID: PackBundle.id, rules: .game),
+            policy: SuiteOfferPolicy(appID: PackBundle.id, rules: SuiteOfferRules(daysOfUse: 1, wins: 1, repeats: [.init(days: 30, wins: 20), .init(days: 90, wins: 20)])),
             productIDs: PlayerWonEntitlement.sellableProductIDs + PackID.allCases.map(\.productID),
             ownership: {
                 let store = PackStore.shared

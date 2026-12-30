@@ -153,6 +153,9 @@ final class PackStore: ObservableObject {
 
     func isUnlocked(_ pack: PackID) -> Bool { unlocked.contains(pack) }
 
+    /// The Player Won or Ultimate plan in force, as of the last refresh.
+    var playerWonPlan: (tier: SuiteTier?, ownsForGood: Bool) { playerWon?.plan ?? (nil, false) }
+
     /// Wire the Player Won subscription bundle. Call once at launch.
     func attachPlayerWon(_ entitlement: PlayerWonEntitlement) {
         playerWon = entitlement

@@ -4,34 +4,33 @@ import MillerSuite
 
 /// App Review 3.1.2(c): a subscription button must be followed by the trial
 /// length, the price billed after it and the auto-renew and cancel wording.
-/// Every number comes from StoreKit, so these tests feed in fake offers.
+/// The shared paywall writes that line from the offer the App Store gave.
 final class PackBillingDisclosureTests: XCTestCase {
-    private func offer(_ billing: PackOffer.Billing?) -> PackOffer {
-        PackOffer(id: "x", displayName: "Player Won", displayPrice: "$49.99", billing: billing)
+    private func note(_ term: SuiteShowcaseOffer.Term) -> String {
+        SuiteShowcaseCopy.terms(SuiteShowcaseOffer(id: "x", name: "Player Won", displayPrice: "$49.99", price: 49.99, term: term))
     }
 
     func testOneTimePackHasNoSubscriptionNote() {
-        XCTAssertNil(PackSheet.billingDisclosure(offer(nil)))
+        XCTAssertFalse(note(.once).localizedCaseInsensitiveContains("cancel"), note(.once))
+        XCTAssertFalse(note(.once).contains("free trial"), note(.once))
     }
 
-    func testTrialNoteNamesLengthPriceAndRenewal() throws {
-        let note = try XCTUnwrap(PackSheet.billingDisclosure(offer(.init(period: .yearly, trialDays: 7))))
-        XCTAssertTrue(note.contains("7"), note)
-        XCTAssertTrue(note.contains("$49.99"), note)
-        XCTAssertTrue(note.localizedCaseInsensitiveContains("cancel"), note)
+    func testTrialNoteNamesLengthPriceAndRenewal() {
+        let text = note(.yearly(trialDays: 7))
+        XCTAssertTrue(text.contains("7"), text)
+        XCTAssertTrue(text.contains("$49.99"), text)
+        XCTAssertTrue(text.localizedCaseInsensitiveContains("cancel"), text)
     }
 
-    func testNoTrialNoteStillStatesPriceAndRenewal() throws {
-        let note = try XCTUnwrap(PackSheet.billingDisclosure(offer(.init(period: .monthly, trialDays: 0))))
-        XCTAssertTrue(note.contains("$49.99"), note)
-        XCTAssertTrue(note.localizedCaseInsensitiveContains("cancel"), note)
-        XCTAssertFalse(note.contains("free trial"), note)
+    func testNoTrialNoteStillStatesPriceAndRenewal() {
+        let text = note(.monthly(trialDays: nil))
+        XCTAssertTrue(text.contains("$49.99"), text)
+        XCTAssertTrue(text.localizedCaseInsensitiveContains("cancel"), text)
+        XCTAssertFalse(text.contains("free trial"), text)
     }
 
-    func testMonthlyAndYearlyReadDifferently() throws {
-        let m = try XCTUnwrap(PackSheet.billingDisclosure(offer(.init(period: .monthly, trialDays: 0))))
-        let y = try XCTUnwrap(PackSheet.billingDisclosure(offer(.init(period: .yearly, trialDays: 0))))
-        XCTAssertNotEqual(m, y)
+    func testMonthlyAndYearlyReadDifferently() {
+        XCTAssertNotEqual(note(.monthly(trialDays: nil)), note(.yearly(trialDays: nil)))
     }
 }
 
