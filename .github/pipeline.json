@@ -1,0 +1,94 @@
+{
+  "app": "Ridgeshot",
+  "xcodegen": true,
+  "siblings": [
+    {
+      "repo": "blaineam/Tether",
+      "ref": "aed5599feb1ecf245f0068e6895514286bcea0d4",
+      "path": "Tether"
+    },
+    {
+      "repo": "blaineam/ark",
+      "ref": "1ec8b2b64bc011b49c717d56cf093174d15bc583",
+      "path": "_shared/MillerSuite",
+      "from": "MillerSuite"
+    },
+    {
+      "repo": "blaineam/MillerKit",
+      "ref": "022e105031aadf39592580234863668091b46492",
+      "path": "Libraries/MillerKit"
+    }
+  ],
+  "simulators": [
+    {
+      "os": "iOS",
+      "type": "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro",
+      "name": "Wave iPhone"
+    },
+    {
+      "os": "iOS",
+      "type": "com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M5-12GB",
+      "name": "Wave iPad"
+    }
+  ],
+  "builds": {
+    "app": {
+      "suite": "wave-unit"
+    },
+    "ui": {
+      "suite": "wave-ui-iphone"
+    }
+  },
+  "lint": [
+    {
+      "name": "strings",
+      "suites": [
+        "l10n"
+      ],
+      "on": "linux",
+      "timeout": 10
+    }
+  ],
+  "unit": [
+    {
+      "name": "engine",
+      "suites": [
+        "core"
+      ],
+      "timeout": 45
+    },
+    {
+      "name": "purchases",
+      "suites": [
+        "wave-unit"
+      ],
+      "build": "app"
+    }
+  ],
+  "qa": [
+    {
+      "name": "upgrade",
+      "suites": [
+        "wave-upgrade"
+      ],
+      "timeout": 60
+    }
+  ],
+  "e2e": [
+    {
+      "name": "iphone",
+      "suites": [
+        "wave-ui-iphone"
+      ],
+      "build": "ui"
+    },
+    {
+      "name": "ipad",
+      "suites": [
+        "wave-ui-ipad"
+      ],
+      "build": "ui"
+    }
+  ],
+  "cross-device": "not part of this change: nothing between two devices was touched"
+}
