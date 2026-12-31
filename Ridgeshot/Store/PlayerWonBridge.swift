@@ -74,7 +74,8 @@ final class PlayerWonEntitlement: PackEntitlementSource, @unchecked Sendable {
         let access = SuiteAccess(
             verifier: verifier,
             stores: [KeychainEntitlementStore(accessGroup: "8ZVSPZYSVF.com.blainemiller.suite",
-                                                  service: "com.blainemiller.suite.entitlement")],
+                                                  service: "com.blainemiller.suite.entitlement"),
+                     CloudKitEntitlementStore(containerID: "iCloud.com.blainemiller.suite")],
             own: StoreKitSuiteSource(bundleID: PackBundle.id),
             catalog: catalog)
         return PlayerWonEntitlement(access: access)

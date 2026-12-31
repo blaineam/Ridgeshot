@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **A new screen for packs and plans**, drawn with the game's own pictures: the packs, the free pick, and Player Won or Ultimate with the price, terms, Restore and legal links always in view. The plans are offered by themselves after the first finished game, never over a result.
+- **A Player Won or Ultimate plan bought in another of the apps now follows you** to your other devices through your own iCloud.
 
 ### Fixed
 - Paywall support note no longer says "in his spare time" (matches the shared wording); the sellable-product tests count the Ultimate Lifetime id.
