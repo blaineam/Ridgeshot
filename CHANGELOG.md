@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## Unreleased
 
 ### Changed
+- Cleaner pictures on the plans screen.
 - The gem that opens plans and packs now shows on every screen, and the note about optional paid features is translated again.
 - **Packs and plans is one tap from the main screen.** Once you own something it becomes a small quiet icon in the same place.
 - **The plans screen no longer waits forever** when the App Store does not answer: after a moment it says so and offers **Try again**, Restore stays usable, and prices are asked for before anything else.
