@@ -357,12 +357,7 @@ A few decisions worth flagging:
 
 ## License
 
-All Rights Reserved. © 2026 Blaine Miller.
-
-Source visible at [github.com/blaineam/Ridgeshot](https://github.com/blaineam/Ridgeshot);
-redistribution, re-publishing, or derivative re-skins require written
-permission.
-
----
-
-<sub>Built with patience and a calm trigger finger by [Blaine Miller](https://wemiller.com)</sub>
+Ridgeshot is free software under the [GNU AGPL, version 3 or later](LICENSE). Copyright (C) Blaine Miller.
+The name, icon and artwork are not part of that license: see [TRADEMARKS.md](TRADEMARKS.md).
+Third-party parts keep their own licenses: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Outside contributions need the [contributor agreement](CLA.md).
