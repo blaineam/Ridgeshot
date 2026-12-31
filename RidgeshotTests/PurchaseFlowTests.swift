@@ -4,6 +4,19 @@ import StoreKitTest
 import RidgeshotCore
 @testable import Ridgeshot
 
+/// The real StoreKit source, except for the one call a simulator with no Apple Account can't finish: `AppStore.sync()`
+/// waits there for a sign-in that never comes. That restore asks for it is still checked.
+private struct NoAccountSource: PackStoreSource {
+    final class Asked: @unchecked Sendable { var sync = false }
+    let real = StoreKitPackSource()
+    let asked = Asked()
+    func originalAppVersion() async -> String? { await real.originalAppVersion() }
+    func ownedProductIDs() async -> Set<String> { await real.ownedProductIDs() }
+    func offers(for ids: [String]) async -> [PackOffer] { await real.offers(for: ids) }
+    func purchase(_ productID: String) async throws -> Bool { try await real.purchase(productID) }
+    func sync() async { asked.sync = true }
+}
+
 /// Every purchase the paywall sells, made for real against Ridgeshot.storekit: each pack through the app's own store
 /// (buy, unlock, then restore on a fresh install), and each plan as a StoreKit entitlement. What a plan unlocks needs
 /// an Apple-signed receipt, so that is covered by the entitlement tests with a test trust, not here.
@@ -37,18 +50,22 @@ final class PurchaseFlowTests: XCTestCase {
     func testEveryPackBuysUnlocksAndRestores() async throws {
         let session = try session()
         defer { session.clearTransactions() }
-        let make = { PackStore(source: StoreKitPackSource(), ledger: FreeClaimLedger(stores: []),
+        let source = NoAccountSource()
+        let make = { PackStore(source: source, ledger: FreeClaimLedger(stores: []),
                                cache: PackUnlockCache(defaults: self.scratch())) }
         let store = make()
         XCTAssertEqual(PackID.allCases.count, 6)
         for pack in PackID.allCases {
             XCTAssertFalse(store.isUnlocked(pack), "\(pack.productID) starts locked")
+            print("paywall step: buying \(pack)")
             await store.buy(pack)
             XCTAssertNil(store.message)
             XCTAssertTrue(store.isUnlocked(pack), "\(pack.productID) unlocks when bought")
         }
         let reinstalled = make()
+        print("paywall step: restoring")
         await reinstalled.restore()
+        XCTAssertTrue(source.asked.sync, "restore asks Apple")
         for pack in PackID.allCases { XCTAssertTrue(reinstalled.isUnlocked(pack), "\(pack.productID) comes back") }
     }
 
