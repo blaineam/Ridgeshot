@@ -126,6 +126,16 @@ export default {
     //    AgeGateStore) — so no separate `messages` suite is needed; `ios`
     //    still compile-gates the extension itself. iPad shares the same
     //    universal binary and logic, so one iPhone destination covers it.
+    // Run before app: a new simulator's first StoreKit test process cannot buy. Its own build folder, so the unit
+    // suite's coverage report is not changed by it.
+    'storekit-prime': {
+      type: 'xcodebuild-test', project: 'Ridgeshot.xcodeproj', scheme: 'Ridgeshot',
+      destination: `platform=iOS Simulator,name=iPhone 17 Pro,OS=${process.env.GITHUB_ACTIONS ? 'latest' : '27.0'}`, xcodegen: true,
+      derivedDataPath: `${process.env.HOME}/Library/Developer/Xcode/DerivedData/soren-ridgeshot-prime`,
+      extraArgs: ['-only-testing:RidgeshotTests/StoreKitPrimeTests', '-collect-test-diagnostics', 'never'],
+      description: 'Opens the local StoreKit store once on a new simulator',
+    },
+
     app: {
       type: 'xcodebuild-test',
       project: 'Ridgeshot.xcodeproj',
