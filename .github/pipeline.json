@@ -19,26 +19,6 @@
       "path": "Libraries/MillerKit"
     }
   ],
-  "simulators": [
-    {
-      "os": "iOS",
-      "type": "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro",
-      "name": "Wave iPhone"
-    },
-    {
-      "os": "iOS",
-      "type": "com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M5-12GB",
-      "name": "Wave iPad"
-    }
-  ],
-  "builds": {
-    "app": {
-      "suite": "wave-unit"
-    },
-    "ui": {
-      "suite": "wave-ui-iphone"
-    }
-  },
   "lint": [
     {
       "name": "strings",
@@ -53,16 +33,18 @@
     {
       "name": "engine",
       "suites": [
-        "core"
+        "core",
+        "coverage"
       ],
-      "timeout": 45
+      "timeout": 90
     },
     {
-      "name": "purchases",
+      "name": "app",
       "suites": [
-        "wave-unit"
+        "app",
+        "ios"
       ],
-      "build": "app"
+      "timeout": 90
     }
   ],
   "qa": [
@@ -78,17 +60,17 @@
     {
       "name": "iphone",
       "suites": [
-        "wave-ui-iphone"
+        "ui-iphone"
       ],
-      "build": "ui"
+      "timeout": 120
     },
     {
       "name": "ipad",
       "suites": [
-        "wave-ui-ipad"
+        "ui-ipad"
       ],
-      "build": "ui"
+      "timeout": 120
     }
   ],
-  "cross-device": "not part of this change: nothing between two devices was touched"
+  "cross-device": "needs two signed-in devices; nothing between devices changed"
 }

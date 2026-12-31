@@ -10,7 +10,7 @@ dd="$(mktemp -d)"
 sim="$(xcrun simctl create "Upgrade $$" com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro)"
 trap 'xcrun simctl shutdown "$sim" >/dev/null 2>&1 || true; xcrun simctl delete "$sim" || true; rm -rf "$dd" "$old"' EXIT
 xcrun simctl bootstatus "$sim" -b >/dev/null
-build() { (cd "$1" && xcodebuild build -quiet -project Ridgeshot.xcodeproj -scheme Ridgeshot -destination "platform=iOS Simulator,id=$sim" -derivedDataPath "$2" CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=); }
+build() { (cd "$1" && xcodegen generate -q && xcodebuild build -quiet -project Ridgeshot.xcodeproj -scheme Ridgeshot -destination "platform=iOS Simulator,id=$sim" -derivedDataPath "$2" CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=); }
 build "$old" "$dd/old"
 build "$app" "$dd/new"
 id=com.blainemiller.ridgeshot

@@ -1,5 +1,7 @@
 name: Ridgeshot
 options:
+  preGenCommand: |
+    if [ -n "${GITHUB_ACTIONS:-}" ] && [ ! -f Ridgeshot/Resources/miller-suite-registry.json ]; then echo '{"games":["com.blainemiller.ridgeshot"],"utilities":[]}' > Ridgeshot/Resources/miller-suite-registry.json; fi
   bundleIdPrefix: com.blainemiller
   deploymentTarget:
     iOS: "17.0"
