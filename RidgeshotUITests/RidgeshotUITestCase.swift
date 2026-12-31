@@ -1,4 +1,5 @@
 import XCTest
+import StoreKitTest
 
 /// Base class for the Ridgeshot XCUITests. Every launch goes through the
 /// DEBUG-only `-UITestMode` path (Ridgeshot/UITestMode.swift): wiped
@@ -6,6 +7,19 @@ import XCTest
 /// English / US locale. No test sleeps — every wait is on an element or a
 /// predicate.
 class RidgeshotUITestCase: XCTestCase {
+
+    /// The scheme's StoreKit configuration applies to Run only, so each UI test opens the local store itself.
+    private var store: SKTestSession?
+
+    private func openStore() {
+        do {
+            let session = try SKTestSession(configurationFileNamed: "Ridgeshot")
+            session.resetToDefaultState()
+            session.disableDialogs = true
+            session.clearTransactions()
+            store = session
+        } catch { XCTFail("the local store did not open: \(error)") }
+    }
 
     var app: XCUIApplication!
 
@@ -15,6 +29,7 @@ class RidgeshotUITestCase: XCTestCase {
     let sceneTimeout: TimeInterval = 60
 
     override func setUp() {
+        openStore()
         super.setUp()
         continueAfterFailure = false
     }

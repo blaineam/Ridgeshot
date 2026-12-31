@@ -161,8 +161,12 @@ targets:
     platform: iOS
     sources:
       - path: RidgeshotUITests
+      - path: Ridgeshot.storekit
+        buildPhase: resources
     settings:
       base:
+        # StoreKitTest's own header uses a deprecated StoreKit type (see the unit tests). Swift warnings are still errors.
+        OTHER_SWIFT_FLAGS: "$(inherited) -Xcc -Wno-error=deprecated-declarations"
         PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.ridgeshot.uitests
         GENERATE_INFOPLIST_FILE: YES
         TARGETED_DEVICE_FAMILY: "1,2"
@@ -244,8 +248,6 @@ schemes:
         RidgeshotMessagesUIHost: [test]
     test:
       config: Debug
-      # The paywall shows real purchase rows, so the UI suite loads the local StoreKit configuration.
-      storeKitConfiguration: Ridgeshot.storekit
       gatherCoverageData: true
       coverageTargets:
         - Ridgeshot
