@@ -153,6 +153,9 @@ final class PackStore: ObservableObject {
 
     func isUnlocked(_ pack: PackID) -> Bool { unlocked.contains(pack) }
 
+    /// Paid for something: a pack, a plan, or the app when it was paid. The free pick alone does not count.
+    var ownsSomething: Bool { isLegacyBuyer || bundleActive || !owned.isEmpty }
+
     /// The Player Won or Ultimate plan in force, as of the last refresh.
     var playerWonPlan: (tier: SuiteTier?, ownsForGood: Bool) { playerWon?.plan ?? (nil, false) }
 
@@ -178,6 +181,8 @@ final class PackStore: ObservableObject {
         #if DEBUG
         if Self.hermeticUnlocked { return }
         #endif
+        // Prices are asked for at once: nothing below (Apple's install record, the plan's iCloud copy) may hold them back.
+        async let prices: Void = loadMissingOffers()
         let original = await source.originalAppVersion()
         isLegacyBuyer = PackAccess.isGrandfathered(originalAppVersion: original)
         let ids = await source.ownedProductIDs()
@@ -185,6 +190,10 @@ final class PackStore: ObservableObject {
         freeClaim = ledger.current()
         if let playerWon { await playerWon.refresh() }
         recompute()
+        await prices
+    }
+
+    private func loadMissingOffers() async {
         if offers.isEmpty || suiteOffers.isEmpty { await loadOffers() }
     }
 
