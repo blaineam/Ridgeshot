@@ -135,6 +135,7 @@
 		C187A5648E00AE9A5E567D24 /* ResultsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EBADF010DAD9F2EBAE5FB66 /* ResultsUITests.swift */; };
 		C1A670DF735EA87E0AF02499 /* RifleControlOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B7503CA1DC5E7A4A83C846F /* RifleControlOverlay.swift */; };
 		C6041BA45BAFA56788C102C5 /* TreeMaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6597D4438F085719B18EBDC /* TreeMaker.swift */; };
+		C639A5757628C51FD4B0B919 /* PurchaseFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AD792234C4E61D988611C0A /* PurchaseFlowTests.swift */; };
 		C85EE862DD08D0F98E4A09FD /* IMessageMatchBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FB873E98AFE0C9D5A3F05AD /* IMessageMatchBridge.swift */; };
 		CD2CFF962A267B25FE586ED6 /* SFXGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 146F660D71F2C29D7962A336 /* SFXGenerator.swift */; };
 		D1B0A7B7B47EAECAA592C279 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 88011DCEED37BB342527788E /* Assets.xcassets */; };
@@ -238,6 +239,7 @@
 		24B95F7C5177567FA4716174 /* GameCenterManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameCenterManager.swift; sourceTree = "<group>"; };
 		274E6378E501310C8EE56720 /* TargetMover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TargetMover.swift; sourceTree = "<group>"; };
 		27B6A40A6584C3AF0F662803 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		2AD792234C4E61D988611C0A /* PurchaseFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseFlowTests.swift; sourceTree = "<group>"; };
 		2B75E0BCEB35580BA220D394 /* PackStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PackStore.swift; sourceTree = "<group>"; };
 		2DEF72BA061654A8533C09A9 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		314D5E9051CB4CFA7601AC00 /* TreeMakerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TreeMakerTests.swift; sourceTree = "<group>"; };
@@ -427,6 +429,7 @@
 				15ECCF6FF927C0B442AEADE9 /* PackStoreTests.swift */,
 				EE61ECFDDFD1BC4FF13489DA /* PlayerWonRegistryTests.swift */,
 				09B244FF8787AD27FD71E387 /* PresentationHelpersTests.swift */,
+				2AD792234C4E61D988611C0A /* PurchaseFlowTests.swift */,
 				FF0105E0F8AB70F68F4F3EE0 /* TestSupport.swift */,
 				314D5E9051CB4CFA7601AC00 /* TreeMakerTests.swift */,
 			);
@@ -1052,6 +1055,7 @@
 				3FF3F400663F3EA0FEB43E07 /* PackStoreTests.swift in Sources */,
 				1FAEB24D9DE06374004A5A41 /* PlayerWonRegistryTests.swift in Sources */,
 				ED125C2753641288CD289820 /* PresentationHelpersTests.swift in Sources */,
+				C639A5757628C51FD4B0B919 /* PurchaseFlowTests.swift in Sources */,
 				5F64FF7284CB99D3F72E0941 /* TestSupport.swift in Sources */,
 				FDAC1A539BE83E00A1F4A705 /* TreeMakerTests.swift in Sources */,
 			);
@@ -1157,6 +1161,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
+				OTHER_SWIFT_FLAGS = "$(inherited) -Xcc -Wno-error=deprecated-declarations";
 				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ridgeshot.tests;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -1191,6 +1196,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
+				OTHER_SWIFT_FLAGS = "$(inherited) -Xcc -Wno-error=deprecated-declarations";
 				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ridgeshot.tests;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
