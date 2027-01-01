@@ -51,7 +51,7 @@ final class PackUITests: RidgeshotUITestCase {
         button("menu.packs").tap()
         waitFor(any("SuiteShowcaseHeadline"))
         reveal(any("SuiteBundle.ultimate"))
-        XCTAssertTrue(any("SuiteBundle.playerWon").exists && any("SuiteBundle.ultimate").exists, "both bundles are offered")
+        XCTAssertTrue(any("SuiteBundle.playerwon").exists && any("SuiteBundle.ultimate").exists, "both bundles are offered")
     }
 
     func testLockedTracerOpensThePackSheet() {
