@@ -159,10 +159,9 @@ public struct Match: Codable, Sendable, Equatable, Identifiable {
             guard list.count <= total + Self.maxExtraShots else { throw DecodingError.dataCorrupted(ctx) }
             for shot in list where !shot.isWithinBounds { throw DecodingError.dataCorrupted(ctx) }
             // Age gate: the opponent's last shot is replayed by swapping the scene to
-            // the SHOT's station, so a payload whose mode is not an animal mode (and
-            // so passes ContentGate.isMatchPlayable) must not smuggle in an animal
-            // target through a recorded shot.
-            if !targetMode.containsAnimalTargets {
+            // the SHOT's station, so a recorded shot may hold an animal target only
+            // when the match's own stations do (its range, or else its mode).
+            if !seedsAnimalTargets {
                 for shot in list where shot.station.target.isAnimal { throw DecodingError.dataCorrupted(ctx) }
             }
         }

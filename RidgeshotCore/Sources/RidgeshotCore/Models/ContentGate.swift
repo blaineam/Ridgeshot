@@ -190,11 +190,20 @@ extension TargetMode {
 }
 
 extension Match {
-    /// True when this match's deterministic station sequence will include
-    /// 3D animal targets.
-    public var containsAnimalTargets: Bool {
+    /// True when this match's deterministic station sequence includes 3D
+    /// animal targets. A known range builds its own stations, so it decides
+    /// and the mode counts only without one.
+    var seedsAnimalTargets: Bool {
         if let range = RangeCatalog.definition(slug: rangePack) { return range.containsAnimalTargets }
         return targetMode.containsAnimalTargets
+    }
+
+    /// True when playing or replaying this match can show a 3D animal target:
+    /// one of its own stations, or the station of a shot already recorded
+    /// (the opponent-shot replay renders each shot's own station).
+    public var containsAnimalTargets: Bool {
+        seedsAnimalTargets
+            || shotsByPlayer.values.contains { $0.contains { $0.station.target.isAnimal } }
     }
 }
 

@@ -144,6 +144,12 @@ final class RangeCatalogTests: XCTestCase {
         Match(format: format, player1: .localGuest, player2: .localChallenger, rangeSeed: seed, rangePack: pack?.rawValue)
     }
 
+    private func shot(at station: ShotStation) -> Shot {
+        Shot(endIndex: 0, shotIndex: 0, station: station, chosenHoldoverYards: 200,
+             aimOffset: AimOffset(xMeters: 0, yMeters: 0), hitPoint: HitPoint(xMeters: 0, yMeters: 0),
+             score: 10, holdSeconds: 1)
+    }
+
     func testStationsAreIdenticalForBothClientsRegardlessOfSeed() {
         for pack in PackID.rangePacks {
             let a = RangeBuilder.stations(for: match(pack, seed: 1))
@@ -197,8 +203,40 @@ final class RangeCatalogTests: XCTestCase {
         // A range pack overrides the mode: an animals-mode match on a pack range has no animals.
         let m = Match(format: .classic, player1: .localGuest, player2: .localChallenger, targetMode: .animalsOnly, rangePack: "ladder")
         XCTAssertFalse(m.containsAnimalTargets)
+        XCTAssertTrue(ContentGate.isMatchPlayable(m, isAdultVerified: false))
         let plain = Match(format: .classic, player1: .localGuest, player2: .localChallenger, targetMode: .animalsOnly)
         XCTAssertFalse(ContentGate.isMatchPlayable(plain, isAdultVerified: false))
+    }
+
+    /// Every mode on every range: a recorded shot at an animal gates the match and keeps the payload from decoding.
+    func testAnimalShotsAreGatedAndRefusedOnRangesWithoutAnimals() throws {
+        for mode in TargetMode.allCases {
+            for pack in PackID.rangePacks {
+                var m = Match(format: .classic, player1: .localGuest, player2: .localChallenger,
+                              targetMode: mode, rangeSeed: 7, rangePack: pack.rawValue)
+                let own = RangeBuilder.stations(for: m)[0]
+                m.shotsByPlayer[.two] = [shot(at: own)]
+                XCTAssertTrue(ContentGate.isMatchPlayable(m, isAdultVerified: false), "\(mode) on \(pack)")
+                XCTAssertNoThrow(try JSONDecoder().decode(Match.self, from: JSONEncoder().encode(m)), "\(mode) on \(pack)")
+
+                let animal = RangeBuilder.stations(for: Match(format: .classic, player1: .localGuest, player2: .localChallenger,
+                                                              targetMode: .animalsOnly, rangeSeed: 7))[0]
+                m.shotsByPlayer[.two] = [shot(at: animal)]
+                XCTAssertTrue(m.containsAnimalTargets, "\(mode) on \(pack)")
+                XCTAssertFalse(ContentGate.isMatchPlayable(m, isAdultVerified: false), "\(mode) on \(pack)")
+                XCTAssertThrowsError(try JSONDecoder().decode(Match.self, from: JSONEncoder().encode(m)), "\(mode) on \(pack)")
+            }
+        }
+    }
+
+    /// The 3D Animals mode without a range keeps its own shots, for players who may see them.
+    func testAnimalModeMatchKeepsItsRecordedShots() throws {
+        var m = Match(format: .classic, player1: .localGuest, player2: .localChallenger, targetMode: .animalsOnly, rangeSeed: 7)
+        m.shotsByPlayer[.two] = [shot(at: RangeBuilder.stations(for: m)[0])]
+        let decoded = try JSONDecoder().decode(Match.self, from: JSONEncoder().encode(m))
+        XCTAssertEqual(decoded, m)
+        XCTAssertTrue(ContentGate.isMatchPlayable(decoded, isAdultVerified: true))
+        XCTAssertFalse(ContentGate.isMatchPlayable(decoded, isAdultVerified: false))
     }
 
     func testRangeMatchPlaysToCompletion() {

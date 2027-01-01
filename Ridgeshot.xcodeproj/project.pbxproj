@@ -86,6 +86,7 @@
 		6FD4852560697A9D1B2CA281 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E2DC4E99AF7D0DBBA16530B /* SettingsView.swift */; };
 		6FF85D7AD02E61BF2893AD59 /* CelestialMaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FBAAD299FB1D7A6F4DE5341 /* CelestialMaker.swift */; };
 		70DCBE21C0D1F61B4C40CE48 /* RifleControlOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B7503CA1DC5E7A4A83C846F /* RifleControlOverlay.swift */; };
+		721FAAFA4EC47AE661679B76 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F5A1DD8DF10FBCCB4FCE7006 /* PrivacyInfo.xcprivacy */; };
 		72E33BB1EE063796CB2EDCC6 /* LeaderboardStats.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2051161393333D7553A38D /* LeaderboardStats.swift */; };
 		768F105CA2520D87AD9C2909 /* WeatherMaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAA8C1F78D3CC662EB924A0F /* WeatherMaker.swift */; };
 		779B38118A01A85F742F6A74 /* MountainMaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B149AEDFC38E505500ED826 /* MountainMaker.swift */; };
@@ -104,6 +105,7 @@
 		8D998864C91F05E9348FE6E0 /* LeaderboardStatsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D05045084C2B845D36D30148 /* LeaderboardStatsTests.swift */; };
 		8E118E47DAF253C38B05DFC3 /* TutorialOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = C72624E05E106A36695806EC /* TutorialOverlay.swift */; };
 		8E85CB313FCE0452EA115573 /* SFXGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 146F660D71F2C29D7962A336 /* SFXGenerator.swift */; };
+		8E860FFABF2804E1003C205F /* PrivacyManifestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 799C54D08D79CC48AD02CEC9 /* PrivacyManifestTests.swift */; };
 		8EFFD15EEE953C38827E690C /* InMessageAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89E86D0B2534896EEBF08DC7 /* InMessageAudio.swift */; };
 		923E7FDA613E28B361199C15 /* ContrastColor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BFB6A162B267B6F63339390 /* ContrastColor.swift */; };
 		959B35AC995803F2AD1C9BE1 /* MountainMaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B149AEDFC38E505500ED826 /* MountainMaker.swift */; };
@@ -148,6 +150,7 @@
 		D54D7C9013EDD062582C8CA5 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0A7E411D20BA294DA7BD47B1 /* Localizable.xcstrings */; };
 		D57DE48FD97400DEFE9B3928 /* SFXGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 146F660D71F2C29D7962A336 /* SFXGenerator.swift */; };
 		D8D89DF4B4F63E9E55FAF8F2 /* FirstPersonRig.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0B24BA5993D84AF011CC1F3 /* FirstPersonRig.swift */; };
+		D900E074FDC45BD8D09BADAC /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A745743AD44709D4BD6FB260 /* PrivacyInfo.xcprivacy */; };
 		DA51B71334C1FA62B6BAFFA1 /* GameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F25F0B87C5A733B352E81897 /* GameView.swift */; };
 		DAA795F63D7823615F9C6302 /* MessageImageBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA9A7566E47F46FEF374FAFA /* MessageImageBuilder.swift */; };
 		DC27467112B3BB0CC41B1814 /* IMessageMatchBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FB873E98AFE0C9D5A3F05AD /* IMessageMatchBridge.swift */; };
@@ -270,6 +273,7 @@
 		723881BE06C07F5E95D714BC /* UnitsPreference.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnitsPreference.swift; sourceTree = "<group>"; };
 		73EDF800BB081F8948E1D2BE /* IMessageMatchBridgeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IMessageMatchBridgeTests.swift; sourceTree = "<group>"; };
 		797CC605B3A0940006BDD514 /* MatchPayloadCodec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchPayloadCodec.swift; sourceTree = "<group>"; };
+		799C54D08D79CC48AD02CEC9 /* PrivacyManifestTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyManifestTests.swift; sourceTree = "<group>"; };
 		7E7258E2F7A97F29E301127C /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		7FF502F8781FE29AAC8D21A4 /* RidgeshotMessages.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = RidgeshotMessages.entitlements; sourceTree = "<group>"; };
 		824A37220E5DABC134E5264D /* PlayerWonBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerWonBridge.swift; sourceTree = "<group>"; };
@@ -292,6 +296,7 @@
 		9F63EE2930EAE5470AB4D546 /* ReticleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReticleView.swift; sourceTree = "<group>"; };
 		A425BCCFFE2633AC49C27AD6 /* MainMenuView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainMenuView.swift; sourceTree = "<group>"; };
 		A6597D4438F085719B18EBDC /* TreeMaker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TreeMaker.swift; sourceTree = "<group>"; };
+		A745743AD44709D4BD6FB260 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A7CF0E131D03A611EB21F410 /* PaywallContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallContent.swift; sourceTree = "<group>"; };
 		AA9A7566E47F46FEF374FAFA /* MessageImageBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageImageBuilder.swift; sourceTree = "<group>"; };
 		AAEB14A4CAF79B429DA399AA /* AgeGateStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgeGateStore.swift; sourceTree = "<group>"; };
@@ -333,6 +338,7 @@
 		F25F0B87C5A733B352E81897 /* GameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameView.swift; sourceTree = "<group>"; };
 		F47742FC79B216552482A0B0 /* Ridgeshot.storekit */ = {isa = PBXFileReference; path = Ridgeshot.storekit; sourceTree = "<group>"; };
 		F5847833DB4611E02420443A /* ProceduralTextures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProceduralTextures.swift; sourceTree = "<group>"; };
+		F5A1DD8DF10FBCCB4FCE7006 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		FB81092AFC950929CBACE29E /* TurnBasedLobbyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TurnBasedLobbyView.swift; sourceTree = "<group>"; };
 		FBB332EDB9ED46A92F5B53A2 /* OnlineUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnlineUITests.swift; sourceTree = "<group>"; };
 		FC7600F44C7E833FFF2ACCE6 /* CrossPlayModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrossPlayModel.swift; sourceTree = "<group>"; };
@@ -433,6 +439,7 @@
 				15ECCF6FF927C0B442AEADE9 /* PackStoreTests.swift */,
 				EE61ECFDDFD1BC4FF13489DA /* PlayerWonRegistryTests.swift */,
 				09B244FF8787AD27FD71E387 /* PresentationHelpersTests.swift */,
+				799C54D08D79CC48AD02CEC9 /* PrivacyManifestTests.swift */,
 				2AD792234C4E61D988611C0A /* PurchaseFlowTests.swift */,
 				45002C852C559A29FAF50EF7 /* StoreKitPrimeTests.swift */,
 				FF0105E0F8AB70F68F4F3EE0 /* TestSupport.swift */,
@@ -445,6 +452,7 @@
 			isa = PBXGroup;
 			children = (
 				2DEF72BA061654A8533C09A9 /* Localizable.xcstrings */,
+				F5A1DD8DF10FBCCB4FCE7006 /* PrivacyInfo.xcprivacy */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -563,6 +571,7 @@
 				067EA21E57EB332D34EDBDAA /* Bundle icons.xcassets */,
 				0A7E411D20BA294DA7BD47B1 /* Localizable.xcstrings */,
 				B048F0403773B54A6296C526 /* miller-suite-registry.json */,
+				A745743AD44709D4BD6FB260 /* PrivacyInfo.xcprivacy */,
 				E0AED0CBAEC89E63CEBC4A58 /* Ridgeshot paywall.xcassets */,
 			);
 			path = Resources;
@@ -844,6 +853,7 @@
 			files = (
 				D1B0A7B7B47EAECAA592C279 /* Assets.xcassets in Resources */,
 				B5FC80213E0AD1D908F3D6A2 /* Localizable.xcstrings in Resources */,
+				721FAAFA4EC47AE661679B76 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -864,6 +874,7 @@
 				FA1C91CD9654B66F104F8065 /* Assets.xcassets in Resources */,
 				D3249855EC28235E458F82F1 /* Bundle icons.xcassets in Resources */,
 				D54D7C9013EDD062582C8CA5 /* Localizable.xcstrings in Resources */,
+				D900E074FDC45BD8D09BADAC /* PrivacyInfo.xcprivacy in Resources */,
 				39DBCF6B5ACB392094A34B4D /* Ridgeshot paywall.xcassets in Resources */,
 				3435759E0AEE9155FAEBD0D7 /* miller-suite-registry.json in Resources */,
 			);
@@ -1070,6 +1081,7 @@
 				3FF3F400663F3EA0FEB43E07 /* PackStoreTests.swift in Sources */,
 				1FAEB24D9DE06374004A5A41 /* PlayerWonRegistryTests.swift in Sources */,
 				ED125C2753641288CD289820 /* PresentationHelpersTests.swift in Sources */,
+				8E860FFABF2804E1003C205F /* PrivacyManifestTests.swift in Sources */,
 				C639A5757628C51FD4B0B919 /* PurchaseFlowTests.swift in Sources */,
 				D0043F9BF0C371BC5ED74D55 /* StoreKitPrimeTests.swift in Sources */,
 				5F64FF7284CB99D3F72E0941 /* TestSupport.swift in Sources */,
@@ -1255,7 +1267,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 72;
+				CURRENT_PROJECT_VERSION = 73;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -1338,7 +1350,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 72;
+				CURRENT_PROJECT_VERSION = 73;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;

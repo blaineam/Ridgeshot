@@ -1,4 +1,5 @@
 import XCTest
+import MillerSuite
 import RidgeshotCore
 @testable import Ridgeshot
 
@@ -155,10 +156,44 @@ final class PackStoreTests: XCTestCase {
     }
 
     func testPlayerWonWithoutVerifierNeverUnlocks() async {
-        let bridge = PlayerWonEntitlement(access: nil, defaults: scratch.defaults)
+        let bridge = PlayerWonEntitlement(coverage: nil, defaults: scratch.defaults)
         XCTAssertFalse(bridge.isActive)
         let refreshed = await bridge.refresh()
         XCTAssertFalse(refreshed)
+    }
+
+    /// A Release bridge whose only purchase was made in `purchase`, installed from `install`.
+    private func bridge(purchase: SuiteEnvironment?, install: SuiteEnvironment?) -> PlayerWonEntitlement {
+        PlayerWonEntitlement(coverage: { accepted in purchase.map { accepted.contains($0) } ?? false },
+                             install: { install }, isDebug: false, defaults: scratch.defaults)
+    }
+
+    func testAnAppStoreInstallCountsStorePurchasesOnly() async {
+        let paid = await bridge(purchase: .production, install: .production).refresh()
+        XCTAssertTrue(paid)
+        let sandbox = bridge(purchase: .sandbox, install: .production)
+        XCTAssertTrue(sandbox.isActive, "starts from the last answer")
+        let covered = await sandbox.refresh()
+        XCTAssertFalse(covered)
+        XCTAssertFalse(sandbox.isActive)
+    }
+
+    func testBetaAndReviewInstallsUnlockWithTheirOwnPurchases() async {
+        for purchase in [SuiteEnvironment.sandbox, .production] {
+            let covered = await bridge(purchase: purchase, install: .sandbox).refresh()
+            XCTAssertTrue(covered, "\(purchase)")
+        }
+    }
+
+    func testAnUnreadableInstallKeepsWhatIsUnlockedAndAddsOnlyStorePurchases() async {
+        let new = await bridge(purchase: .sandbox, install: nil).refresh()
+        XCTAssertFalse(new, "nothing new unlocks from the sandbox")
+        let paid = await bridge(purchase: .production, install: nil).refresh()
+        XCTAssertTrue(paid)
+        let kept = await bridge(purchase: .sandbox, install: nil).refresh()
+        XCTAssertTrue(kept, "already unlocked, and its purchase still counts")
+        let lapsed = await bridge(purchase: nil, install: nil).refresh()
+        XCTAssertFalse(lapsed, "a purchase that ended ends here too")
     }
 }
 

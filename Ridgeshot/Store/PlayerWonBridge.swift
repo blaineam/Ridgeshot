@@ -13,20 +13,28 @@ final class PlayerWonEntitlement: PackEntitlementSource, @unchecked Sendable {
     static let bundleID = PackBundle.id
     private let lock = NSLock()
     private var covered: Bool
-    private var held: (tier: SuiteTier?, ownsForGood: Bool) = (nil, false)
+    private var planBox = PlanBox()
     private let defaults: UserDefaults
     private static let cacheKey = "ridgeshot.playerWon.cached"
-    private let access: SuiteAccess?
+    /// Re-reads every source, counting only purchases from these environments, and says whether this game is covered.
+    typealias Coverage = @Sendable (Set<SuiteEnvironment>) async -> Bool
+    private let coverage: Coverage?
+    private let install: @Sendable () async -> SuiteEnvironment?
+    private let isDebug: Bool
 
     var isActive: Bool { lock.withLock { covered } }
 
     /// The plan in force, as of the last refresh, so the paywall never sells it twice.
-    var plan: (tier: SuiteTier?, ownsForGood: Bool) { lock.withLock { held } }
+    var plan: (tier: SuiteTier?, ownsForGood: Bool) { lock.withLock { covered } ? planBox.value : (nil, false) }
 
-    /// `access` is nil when the verifier cannot be built (no bundled Apple
+    /// `coverage` is nil when the verifier cannot be built (no bundled Apple
     /// root); the bridge then never unlocks anything, which is the safe side.
-    init(access: SuiteAccess?, defaults: UserDefaults = .standard) {
-        self.access = access
+    /// `install` says which store this copy came from, nil when that can't be read.
+    init(coverage: Coverage?, install: @escaping @Sendable () async -> SuiteEnvironment? = { await InstallEnvironment.current() },
+         isDebug: Bool = PlayerWonEntitlement.isDebugBuild, defaults: UserDefaults = .standard) {
+        self.coverage = coverage
+        self.install = install
+        self.isDebug = isDebug
         self.defaults = defaults
         self.covered = defaults.bool(forKey: Self.cacheKey)
     }
@@ -34,14 +42,33 @@ final class PlayerWonEntitlement: PackEntitlementSource, @unchecked Sendable {
     /// Re-reads every source and caches the answer. Returns the new value.
     @discardableResult
     func refresh() async -> Bool {
-        guard let access else { return isActive }
-        await access.refresh()
-        let now = await access.covers(bundleID: Self.bundleID)
-        let current = await access.current
-        let plan: (tier: SuiteTier?, ownsForGood: Bool) = now ? (current?.tier, current?.isLifetime == true) : (nil, false)
-        lock.withLock { covered = now; held = plan }
+        guard let coverage else { return isActive }
+        let now: Bool
+        if isDebug {
+            now = await coverage([.production, .sandbox, .xcode])
+        } else if let environment = await install() {
+            now = await coverage(Self.accepted(by: environment))
+        } else {
+            // Not known yet: a store purchase counts, and what is unlocked stays for as long as its own purchase lasts.
+            now = await coverage(isActive ? [.production, .sandbox] : [.production])
+        }
+        lock.withLock { covered = now }
         defaults.set(now, forKey: Self.cacheKey)
         return now
+    }
+
+    /// An App Store install counts store purchases only. TestFlight and App Review installs run in Apple's sandbox,
+    /// where a purchase is a sandbox one, so there it has to unlock too.
+    static func accepted(by install: SuiteEnvironment) -> Set<SuiteEnvironment> {
+        install == .production ? [.production] : [.production, .sandbox]
+    }
+
+    static var isDebugBuild: Bool {
+        #if DEBUG
+        return true
+        #else
+        return false
+        #endif
     }
 
     /// The owner's private app registry ships inside the app (never in the public MillerSuite
@@ -58,33 +85,64 @@ final class PlayerWonEntitlement: PackEntitlementSource, @unchecked Sendable {
     static func make() -> PlayerWonEntitlement {
         guard let url = Bundle.main.url(forResource: "AppleRootCA-G3", withExtension: "cer"),
               let der = try? Data(contentsOf: url) else {
-            return PlayerWonEntitlement(access: nil)
+            return PlayerWonEntitlement(coverage: nil)
         }
-        #if DEBUG
-        let environments: Set<SuiteEnvironment> = [.production, .sandbox, .xcode]
-        #else
-        // TestFlight purchases are sandbox transactions; allowing them keeps
-        // review and beta builds testable, and a sandbox entitlement can only
-        // be minted by Apple's sandbox, never by a production purchase.
-        let environments: Set<SuiteEnvironment> = [.production, .sandbox]
-        #endif
-        let verifier = SuiteVerifier(trust: AppleChainTrust(rootCertificateDER: der),
-                                     allowedBundleIDs: catalog.sellingBundleIDs,
-                                     acceptedEnvironments: environments)
-        let access = SuiteAccess(
-            verifier: verifier,
-            stores: [KeychainEntitlementStore(accessGroup: "8ZVSPZYSVF.com.blainemiller.suite",
+        let box = PlanBox()
+        let bridge = PlayerWonEntitlement(coverage: { environments in
+            let access = SuiteAccess(
+                verifier: SuiteVerifier(trust: AppleChainTrust(rootCertificateDER: der),
+                                        allowedBundleIDs: catalog.sellingBundleIDs,
+                                        acceptedEnvironments: environments),
+                stores: [KeychainEntitlementStore(accessGroup: "8ZVSPZYSVF.com.blainemiller.suite",
                                                   service: "com.blainemiller.suite.entitlement"),
-                     CloudKitEntitlementStore(containerID: "iCloud.com.blainemiller.suite")],
-            own: StoreKitSuiteSource(bundleID: PackBundle.id),
-            catalog: catalog)
-        return PlayerWonEntitlement(access: access)
+                         CloudKitEntitlementStore(containerID: "iCloud.com.blainemiller.suite")],
+                own: StoreKitSuiteSource(bundleID: PackBundle.id),
+                catalog: catalog)
+            await access.refresh()
+            let covered = await access.covers(bundleID: bundleID)
+            let current = await access.current
+            box.value = covered ? (current?.tier, current?.isLifetime == true) : (nil, false)
+            return covered
+        })
+        bridge.planBox = box
+        return bridge
     }
 
     /// Subscription products this game sells: Player Won and Ultimate, monthly
     /// and yearly (`SuiteProductID.sellable(in: .game)`).
     static var sellableProductIDs: [String] {
         StoreKitSuiteSource.productIDs(bundleID: PackBundle.id, family: .game)
+    }
+}
+
+/// The plan found by the last look, handed from the look itself to the bridge.
+private final class PlanBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var plan: (tier: SuiteTier?, ownsForGood: Bool) = (nil, false)
+    var value: (tier: SuiteTier?, ownsForGood: Bool) {
+        get { lock.withLock { plan } }
+        set { lock.withLock { plan = newValue } }
+    }
+}
+
+/// Which App Store this copy was installed from, as Apple signed it.
+enum InstallEnvironment {
+    static func current() async -> SuiteEnvironment? {
+        if case .verified(let app)? = try? await AppTransaction.shared { return map(app.environment) }
+        // No app receipt to read: StoreKit still signs each purchase of this copy with the store it was made in.
+        for await result in Transaction.currentEntitlements {
+            if case .verified(let tx) = result { return map(tx.environment) }
+        }
+        return nil
+    }
+
+    private static func map(_ environment: AppStore.Environment) -> SuiteEnvironment? {
+        switch environment {
+        case .production: return .production
+        case .sandbox: return .sandbox
+        case .xcode: return .xcode
+        default: return nil
+        }
     }
 }
 

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Security
+- The app ships Apple's privacy manifest.
+- Refunded plans and packs are recognised, and purchases are checked more strictly.
+- Purchases count only from the App Store this copy came from.
+- Locked 3D animal targets can no longer be played through a received match.
+
 ### Changed
 - Cleaner pictures on the plans screen.
 - The gem that opens plans and packs now shows on every screen, and the note about optional paid features is translated again.
