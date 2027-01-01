@@ -162,7 +162,15 @@ class RidgeshotUITestCase: XCTestCase {
                   file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         var swipes = 0
         while !(element.exists && element.isHittable) && swipes < maxSwipes {
-            app.swipeUp()
+            // Drag inside the list: on iPad a swipe on the whole app can miss the sheet.
+            let list = app.collectionViews.firstMatch
+            if list.exists {
+                list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+                    .press(forDuration: 0.05, thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)),
+                           withVelocity: .slow, thenHoldForDuration: 0.1)
+            } else {
+                app.swipeUp()
+            }
             swipes += 1
         }
         XCTAssertTrue(element.exists && element.isHittable,
