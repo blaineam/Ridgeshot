@@ -16,7 +16,7 @@ final class PackUITests: RidgeshotUITestCase {
     private func reveal(_ e: XCUIElement) {
         for _ in 0..<14 {
             if e.exists && e.isHittable { return }
-            any("SuiteShowcasePage").swipeUp(velocity: .slow)
+            app.swipeUp(velocity: .slow)
         }
     }
 
