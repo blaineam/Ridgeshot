@@ -66,5 +66,10 @@
             </array>
         </dict>
     </array>
+	<!-- Where the apps find each other's plans (MillerSuite, ADOPTING-SHARING.md). The iCloud flag goes with the entitlement. -->
+	<key>MillerSuiteIdentifier</key>
+	<string>com.blainemiller.suite</string>
+	<key>MillerSuiteCloudKit</key>
+	<true/>
 </dict>
 </plist>

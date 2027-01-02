@@ -80,8 +80,11 @@ final class PlayerWonEntitlement: PackEntitlementSource, @unchecked Sendable {
         return catalog
     }()
 
+    /// Where the shared plan is read from and saved to: both keychain places and iCloud, as every app of the Suite does.
+    static var suiteStores: [any SuiteEntitlementStore] { SuiteSharing.stores() }
+
     /// Production wiring: Apple Root CA G3 bundled with the app, the shared
-    /// keychain access group, this app's own StoreKit subscriptions.
+    /// stores, this app's own StoreKit subscriptions.
     static func make() -> PlayerWonEntitlement {
         guard let url = Bundle.main.url(forResource: "AppleRootCA-G3", withExtension: "cer"),
               let der = try? Data(contentsOf: url) else {
@@ -93,9 +96,7 @@ final class PlayerWonEntitlement: PackEntitlementSource, @unchecked Sendable {
                 verifier: SuiteVerifier(trust: AppleChainTrust(rootCertificateDER: der),
                                         allowedBundleIDs: catalog.sellingBundleIDs,
                                         acceptedEnvironments: environments),
-                stores: [KeychainEntitlementStore(accessGroup: "8ZVSPZYSVF.com.blainemiller.suite",
-                                                  service: "com.blainemiller.suite.entitlement"),
-                         CloudKitEntitlementStore(containerID: "iCloud.com.blainemiller.suite")],
+                stores: suiteStores,
                 own: StoreKitSuiteSource(bundleID: PackBundle.id),
                 catalog: catalog)
             await access.refresh()

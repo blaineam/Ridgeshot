@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Fixed
+- A plan bought in another app now shows here with iCloud off, and one bought here shows there: the shared
+  plan is read from and saved to both places it has been kept.
+
 ### Security
 - The app ships Apple's privacy manifest.
 - Refunded plans and packs are recognised, and purchases are checked more strictly.
